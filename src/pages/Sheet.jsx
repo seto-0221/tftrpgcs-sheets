@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import V2Frame from "@/components/V2Frame";
+import V2Stage from "@/components/V2Stage";
+import V2Share from "@/components/V2Share";
+import V2SheetBody from "@/components/V2SheetBody";
+import useSheets from "@/components/useSheets";
+import { LEDGERS, ledgerOf, inLedger, imgsOf, pad, getSheet, setPublic } from "@/lib/sheets";
+import { exportHumanCharacter, exportKaiiCharacter, downloadJson } from "@/lib/tfcsExport";
+import KomaOptions from "@/components/koma/KomaOptions";
+import { loadNote, mergeSections } from "@/lib/privateNotes";
+
+// 人物照会DB v2 シート（閲覧・共有・コマ出力）
+export default function V2Sheet() {
+  const [sp] = useSearchParams();
+  const t = sp.get("type") === "kaii" ? "kaii" : "human";
+  const id = sp.get("id");
+  const { data, reload } = useSheets();
+  const [r, setR] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [share, setShare] = useState(false);
+  const [secs, setSecs] = useState(null);
+  const [komaOpen, setKomaOpen] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    const hit = data.items.find((x) => x.t === t && x.r.id === id);
+    if (hit) { setR(hit.r); return; }
+    getSheet(id).then((x) => (x && x.t === t ? setR(x.r) : setMissing(true)), () => setMissing(true));
+  }, [data, t, id]);
+
+  const isOwner = !!(r && data?.isOwner(r));
+  useEffect(() => {
+    if (!isOwner) return setSecs(null);
+    loadNote(t, r.id).then((n) => setSecs(mergeSections(r, n)));
+  }, [isOwner, r, t]);
+  const blocked = r && !r.is_public && !isOwner;
+  const l = r ? ledgerOf(t, r) : "exorcist";
+  const list = data ? inLedger(data.items, l) : [];
+  const no = r ? list.findIndex((x) => x.r.id === r.id) + 1 : 0;
+
+  const copyUrl = async (msg) => {
+    try { await navigator.clipboard.writeText(window.location.href); toast.success(msg); }
+    catch { toast.error("コピーできませんでした。アドレス欄からコピーしてください"); }
+  };
+  const publish = async () => {
+    try { await setPublic(r.id, true); } catch { return toast.error("公開にできませんでした"); }
+    setR({ ...r, is_public: true }); setShare(false); reload();
+    copyUrl("公開にしてURLをコピーしました");
+  };
+
+  const json = () => downloadJson(t === "kaii" ? exportKaiiCharacter(r) : exportHumanCharacter(r), `TFCS_${r.name}.json`);
+
+  return (
+    <V2Frame user={data?.user} active="ledger">
+      {!r && !missing && <p className="loading">LOADING RECORD…</p>}
+      {(missing || blocked) && (
+        <div className="wrap narrow" style={{ padding: "48px 16px 80px" }}>
+          <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>{missing ? "シートが見つかりません" : "このシートは非公開です"}</h1>
+          <p style={{ color: "var(--sub)", margin: "0 0 20px" }}>{missing ? "削除されたか、URLが間違っているか、持ち主だけが開ける非公開のシートです。" : "持ち主がログインしているときだけ開けます。"}</p>
+          <Link className="btn press" to="/">ホームへ戻る</Link>
+        </div>
+      )}
+      {r && !blocked && (
+        <div className="sh">
+          <V2Stage imgs={imgsOf(r)} name={r.name} rec={r.is_public && no ? `${pad(no)} / ${pad(list.length)}` : "非公開"} />
+          <div className="pane">
+            <div className="crumb">
+              <Link to={`/ledger?l=${l}`}>← {LEDGERS[l].n}台帳</Link>
+              <span className={`vis${r.is_public ? "" : " priv"}`}><b />{r.is_public ? "公開" : "非公開"}</span>
+            </div>
+            <h1 className="big"><i>[</i>{r.name}<i>]</i></h1>
+            {r.name_furigana && <p className="furi">{r.name_furigana}</p>}
+            <div className="tri" aria-hidden="true"><i /><i /><i /></div>
+            <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
+            <div className="acts2">
+              <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
+              <button type="button" className="btn press" onClick={() => setKomaOpen(true)}>コマ出力</button>
+              {isOwner
+                ? <Link className="btn fill press" to={`/edit?type=${t}&id=${r.id}`}>編集</Link>
+                : <button type="button" className="btn fill press" onClick={json}>JSON</button>}
+            </div>
+          </div>
+        </div>
+      )}
+      <KomaOptions open={komaOpen} t={t} r={r} onClose={() => setKomaOpen(false)} />
+      <V2Share open={share} isOwner={isOwner} onKeep={() => { setShare(false); copyUrl("非公開のままURLをコピーしました"); }} onPublish={publish} onClose={() => setShare(false)} />
+    </V2Frame>
+  );
+}

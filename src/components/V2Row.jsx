@@ -1,0 +1,41 @@
+import { Link } from "react-router-dom";
+import { imgsOf, sheetPath, pad } from "@/lib/sheets";
+import { selection } from "@/lib/koma";
+
+const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]];
+
+// 台帳の1行。チェックで複数選択、行を押すとシートを開く
+export default function V2Row({ x, no, total, checked }) {
+  const { t, r, key } = x;
+  const img = imgsOf(r)[0];
+  const af = t === "kaii"
+    ? r.rank || "号級未設定"
+    : r.classification
+      ? [r.classification === "その他" ? r.classification_custom || "その他" : r.classification,
+         r.affiliation === "その他" ? r.affiliation_custom : r.affiliation].filter(Boolean).join("／")
+      : null;
+  return (
+    <li className="it">
+      <label className="ck">
+        <input type="checkbox" checked={checked} onChange={() => selection.toggle(key)} aria-label={`${r.name}を選択`} />
+      </label>
+      <Link to={sheetPath(t, r.id)}>
+        <div className="th">
+          {img
+            ? <img src={img} alt="" loading="lazy" onLoad={(e) => e.currentTarget.classList.add("ld")} />
+            : <><span className="mark" /><small>NO IMAGE</small></>}
+        </div>
+        <div>
+          {no && <span className="no">{pad(no)} / {pad(total)}</span>}
+          <div className="who"><i>[</i>{r.name}<i>]</i>{!r.is_public && <span className="priv">非公開</span>}</div>
+          <div className="af">
+            {af ?? <span className="warn">分類未設定</span>}
+            {t === "kaii" && "　界異"}
+            {r.player_name && `　PL ${r.player_name}`}
+          </div>
+          <div className="st">{AB.map(([a, k]) => <span key={k}>{a}<b>{r[k] ?? 0}</b></span>)}</div>
+        </div>
+      </Link>
+    </li>
+  );
+}

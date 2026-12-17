@@ -1,0 +1,129 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import V2Frame from "@/components/V2Frame";
+import useSheets from "@/components/useSheets";
+import EditImages from "@/components/edit/EditImages";
+import EditProfile from "@/components/edit/EditProfile";
+import EditSpec from "@/components/edit/EditSpec";
+import EditList from "@/components/edit/EditList";
+import EditBackground from "@/components/edit/EditBackground";
+import EditTags from "@/components/edit/EditTags";
+import EditDanger from "@/components/edit/EditDanger";
+import { imgsOf, sheetPath, getSheet, updateSheet } from "@/lib/sheets";
+import { deriveHuman } from "@/lib/calc";
+import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateNotes";
+import { mergeTags, normalizeTags, rebuildAutoTags, tagsToStrings } from "@/lib/tagUtils";
+
+const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism"], ["特技", "skills"], ["奥義", "secret_techniques"], ["式法絶印", "ritual_seal"]];
+const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
+const SYS = ["id", "created_date", "updated_date", "created_by", "created_by_id", "is_sample"];
+
+// 人物照会DB v2 編集画面（持ち主だけ）
+export default function V2Edit() {
+  const [sp] = useSearchParams();
+  const t = sp.get("type") === "kaii" ? "kaii" : "human";
+  const id = sp.get("id");
+  const demo = sp.get("demo") === "1"; // 試作確認用：持ち主でなくても画面だけ開ける（保存はしない）
+  const nav = useNavigate();
+  const { data } = useSheets();
+  const [d, setD] = useState(null);
+  const [note, setNote] = useState(null);
+  const [secs, setSecs] = useState([]);
+  const [manual, setManual] = useState([]);
+  const [state, setState] = useState("loading");
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    (async () => {
+      const x = await getSheet(id);
+      if (!x || x.t !== t) return setState("missing");
+      const r = x.r;
+      if (!data.isOwner(r) && !demo) return setState("denied");
+      const n = data.isOwner(r) ? await loadNote(t, id) : null;
+      const auto = rebuildAutoTags(r, t).map((x) => x.name);
+      setD({ ...r, avatar_urls: imgsOf(r) });
+      setNote(n);
+      const ms = mergeSections(r, n);
+      setSecs(ms.length ? ms : [{ content: "", is_public: true }]);
+      setManual(normalizeTags(r.tags).map((x) => x.name).filter((x) => !auto.includes(x)));
+      setState("ready");
+    })();
+  }, [data, t, id, demo]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e) => { e.preventDefault(); e.returnValue = ""; };
+    addEventListener("beforeunload", h);
+    return () => removeEventListener("beforeunload", h);
+  }, [dirty]);
+
+  const set = (k, v) => {
+    setDirty(true);
+    setD((p) => ({ ...p, [k]: v, ...(k === "classification" ? { affiliation: "", affiliation_custom: "", classification_custom: "" } : {}) }));
+  };
+  const touch = (f) => (v) => { setDirty(true); f(v); };
+
+  const save = async () => {
+    if (demo) return toast("見本モードなので保存しません");
+    if (!d.name?.trim()) return toast.error("名前を入力してください");
+    setState("saving");
+    const { publicSections, privateTexts } = splitSections(secs.filter((s) => s.content.trim() || s.is_public === false));
+    const payload = Object.fromEntries(Object.entries(d).filter(([k]) => !SYS.includes(k)));
+    Object.assign(payload, {
+      background_sections: publicSections,
+      tags: tagsToStrings(mergeTags(manual.map((name) => ({ name, source: "manual" })), d, t)),
+      ...(t === "human" ? { ...deriveHuman(d), is_initial: false } : {}),
+    });
+    try {
+      await updateSheet(t, id, payload);
+      await saveNote(t, id, note, privateTexts);
+      setDirty(false);
+      toast.success("保存しました");
+      nav(sheetPath(t, id));
+    } catch {
+      toast.error("保存できませんでした。通信を確かめて、もう一度押してください");
+      setState("ready");
+    }
+  };
+
+  const lists = t === "kaii" ? KAI_LISTS : HUMAN_LISTS;
+  return (
+    <V2Frame user={data?.user} active="ledger">
+      {state === "loading" && <p className="loading">LOADING RECORD…</p>}
+      {(state === "missing" || state === "denied") && (
+        <div className="wrap narrow" style={{ padding: "48px 16px 80px" }}>
+          <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>{state === "missing" ? "シートが見つかりません" : "このシートは編集できません"}</h1>
+          <p style={{ color: "var(--sub)", margin: "0 0 20px" }}>{state === "missing" ? "削除されたか、URLが間違っている可能性があります。" : "編集できるのは、シートを作ったアカウントでログインしているときだけです。"}</p>
+          <Link className="btn press" to="/">ホームへ戻る</Link>
+        </div>
+      )}
+      {d && (state === "ready" || state === "saving") && (
+        <>
+          <div className="edbar"><div className="wrap narrow">
+            <p><small>編集中</small><b>[ {d.name || "名前未入力"} ]</b></p>
+            <Link className="press" to={sheetPath(t, id)} onClick={(e) => dirty && !window.confirm?.("保存していない変更があります。閉じますか？") && e.preventDefault()}>やめる</Link>
+            <button type="button" className="fill press" onClick={save} disabled={state === "saving"}>{state === "saving" ? "保存中…" : "保存"}</button>
+          </div></div>
+          <div className="wrap narrow ed">
+            <h3 className="bar">IMAGES<span>立ち絵</span></h3>
+            <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} />
+            <h3 className="bar">PROFILE<span>基本情報</span></h3>
+            <EditProfile t={t} d={d} set={set} />
+            <h3 className="bar">SPEC<span>能力値</span></h3>
+            <EditSpec t={t} d={d} set={set} />
+            <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
+            {lists.map(([a, k, q]) => <EditList key={k} label={a} items={d[k] || []} withQty={q} onChange={(v) => set(k, v)} />)}
+            <h3 className="bar">OVERVIEW<span>背景</span></h3>
+            <EditBackground sections={secs} onChange={touch(setSecs)} />
+            <h3 className="bar">TAGS<span>タグ</span></h3>
+            <EditTags d={d} t={t} manual={manual} onChange={touch(setManual)} />
+            <h3 className="bar">CONTROL<span>公開設定・管理</span></h3>
+            {demo ? <p className="hint">見本モードでは、複製と削除は使えません。</p> : <EditDanger t={t} d={d} note={note} secs={secs} set={set} />}
+          </div>
+        </>
+      )}
+    </V2Frame>
+  );
+}

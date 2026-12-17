@@ -1,0 +1,43 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { Toaster } from "sonner";
+import "./components/app.css";
+import Home from "./pages/Home";
+import Ledger from "./pages/Ledger";
+import Sheet from "./pages/Sheet";
+import Edit from "./pages/Edit";
+import Import from "./pages/Import";
+import Login from "./pages/Login";
+import Legacy from "./pages/Legacy";
+import V2Frame from "./components/V2Frame";
+
+function NotFound() {
+  return (
+    <V2Frame>
+      <div className="wrap narrow" style={{ padding: "48px 16px 80px" }}>
+        <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>ページが見つかりません</h1>
+        <Link className="btn press" to="/">ホームへ</Link>
+      </div>
+    </V2Frame>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/ledger" element={<Ledger />} />
+        <Route path="/sheet" element={<Sheet />} />
+        <Route path="/edit" element={<Edit />} />
+        <Route path="/import" element={<Import />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/CharacterSheet" element={<Legacy />} />
+        <Route path="/KaiSheet" element={<Legacy />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+    <Toaster position="top-center" />
+  </React.StrictMode>
+);
