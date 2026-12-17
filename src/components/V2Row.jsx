@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { imgsOf, sheetPath, pad } from "@/lib/sheets";
 import { selection } from "@/lib/koma";
+import { thumbOf } from "@/lib/images";
 
 const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]];
 
@@ -22,7 +23,7 @@ export default function V2Row({ x, no, total, checked }) {
       <Link to={sheetPath(t, r.id)}>
         <div className="th">
           {img
-            ? <img src={img} alt="" loading="lazy" onLoad={(e) => e.currentTarget.classList.add("ld")} />
+            ? <img src={thumbOf(img)} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add("ld")} />
             : <><span className="mark" /><small>NO IMAGE</small></>}
         </div>
         <div>

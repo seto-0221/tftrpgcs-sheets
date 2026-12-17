@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { createSheet, deleteSheet } from "@/lib/sheets";
 import { splitSections, saveNote } from "@/lib/privateNotes";
+import { removeImages } from "@/lib/images";
 
 // 公開設定・複製・削除
 export default function EditDanger({ t, d, secs, set }) {
@@ -26,6 +27,7 @@ export default function EditDanger({ t, d, secs, set }) {
     setBusy(true);
     try {
       await deleteSheet(d.id);
+      await removeImages(d.avatar_urls || []);
       toast.success("削除しました");
       nav("/");
     } catch {

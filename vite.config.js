@@ -6,5 +6,6 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   base: "/tftrpgcs-sheets/",
   plugins: [react()],
+  optimizeDeps: { exclude: ["@jsquash/webp"] }, // 変換用のwasmを正しく読むため
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 });

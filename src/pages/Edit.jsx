@@ -10,6 +10,7 @@ import EditList from "@/components/edit/EditList";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
 import EditDanger from "@/components/edit/EditDanger";
+import { removeImages } from "@/lib/images";
 import { imgsOf, sheetPath, getSheet, updateSheet } from "@/lib/sheets";
 import { deriveHuman } from "@/lib/calc";
 import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateNotes";
@@ -33,6 +34,7 @@ export default function V2Edit() {
   const [manual, setManual] = useState([]);
   const [state, setState] = useState("loading");
   const [dirty, setDirty] = useState(false);
+  const [savedImgs, setSavedImgs] = useState([]);
 
   useEffect(() => {
     if (!data) return;
@@ -44,6 +46,7 @@ export default function V2Edit() {
       const n = data.isOwner(r) ? await loadNote(t, id) : null;
       const auto = rebuildAutoTags(r, t).map((x) => x.name);
       setD({ ...r, avatar_urls: imgsOf(r) });
+      setSavedImgs(imgsOf(r));
       setNote(n);
       const ms = mergeSections(r, n);
       setSecs(ms.length ? ms : [{ content: "", is_public: true }]);
@@ -79,6 +82,7 @@ export default function V2Edit() {
     try {
       await updateSheet(t, id, payload);
       await saveNote(t, id, note, privateTexts);
+      await removeImages(savedImgs.filter((u) => !d.avatar_urls.includes(u)));
       setDirty(false);
       toast.success("保存しました");
       nav(sheetPath(t, id));

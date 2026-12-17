@@ -233,6 +233,14 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .addimg:focus-within{outline:2px solid var(--shu)}
 .v2 .addimg b{font-size:13px}.v2 .addimg small{font-size:11px;color:var(--sub)}
 .v2 .addimg.busy{opacity:.6}
+.v2 .imglink{margin-top:14px}
+.v2 .imglink label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.v2 .imglink div{display:flex;gap:8px}
+.v2 .imglink input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:0;font:inherit;font-size:16px;background:#fff}
+.v2 .imglink input:focus-visible{outline:2px solid var(--shu);outline-offset:-1px}
+.v2 .imglink button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--sumi);background:#fff;font:inherit;font-size:14px;font-weight:700}
+.v2 .imglink button:disabled{opacity:.4}
+.v2 .imglink small{display:block;margin-top:6px;font-size:12px;color:var(--sub);text-wrap:pretty}
 .v2 .el{margin-bottom:16px}
 .v2 .el h4{display:flex;align-items:baseline;gap:8px}
 .v2 .el h4 small{font-size:12px;color:#9a9ea8}
