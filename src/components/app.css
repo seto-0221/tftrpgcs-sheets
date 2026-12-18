@@ -249,6 +249,8 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .imglink button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--sumi);background:#fff;font:inherit;font-size:14px;font-weight:700}
 .v2 .imglink button:disabled{opacity:.4}
 .v2 .imglink small{display:block;margin-top:6px;font-size:12px;color:var(--sub);text-wrap:pretty}
+.v2 .imgrule{margin:12px 0 0;font-size:12px;line-height:1.7;color:var(--sub);text-wrap:pretty}
+.v2 .imgrule a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .v2 .el{margin-bottom:16px}
 .v2 .el h4{display:flex;align-items:baseline;gap:8px;margin:18px 0 6px}
 .v2 .el h4 small{font-size:12px;color:#9a9ea8}
@@ -452,6 +454,8 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .doc section{scroll-margin-top:72px}
 .v2 .doc h2{display:flex;align-items:baseline;gap:10px;margin:32px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);font-size:18px;line-height:1.4;text-wrap:balance}
 .v2 .doc h2 .num{font-size:13px;color:var(--shu)}
+.v2 .doc h3{margin:20px 0 6px;font-size:15px;line-height:1.5;text-wrap:balance}
+.v2 .doc h3+p,.v2 .doc h3+ul{margin-top:0}
 .v2 .doc p,.v2 .doc li{font-size:15px;line-height:1.9;text-wrap:pretty}
 .v2 .doc p{margin:0 0 10px}
 .v2 .doc ul{margin:0 0 10px;padding-left:1.3em}

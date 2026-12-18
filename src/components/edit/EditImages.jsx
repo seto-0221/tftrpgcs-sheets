@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { waitSession } from "@/lib/session";
 import { uploadImage, probeUrl, thumbOf } from "@/lib/images";
@@ -70,6 +71,7 @@ export default function EditImages({ urls, onChange, onUploaded }) {
         </div>
         <small>GyazoやXなど、別の場所に置いた画像を使えます。元の画像が消えると、ここでも表示されなくなります</small>
       </form>
+      <p className="imgrule">載せられるのは、自分で描いた絵か、描いた人に許可をもらった画像だけです。縮小や共有用カードへの切り抜きなど、表示のための加工をします。<Link to="/terms#s4" target="_blank">画像の扱い（利用規約）</Link></p>
     </>
   );
 }
