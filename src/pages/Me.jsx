@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import V2Frame from "@/components/V2Frame";
+import V2Row from "@/components/V2Row";
+import ClaimLegacy from "@/components/ClaimLegacy";
+import useSheets from "@/components/useSheets";
+import { supabase, SUPABASE_URL, siteUrl } from "@/lib/supabase";
+import { signOut } from "@/lib/session";
+import { invalidateSheets, pad } from "@/lib/sheets";
+
+const NAMES = { email: "メール", discord: "Discord", google: "Google", x: "X（Twitter）", twitter: "X（Twitter）", apple: "Apple" };
+const LINKABLE = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"]];
+
+// マイページ：ログイン方法、自分のシート、旧サイトからの引き継ぎ、アカウントの削除
+export default function Me() {
+  const nav = useNavigate();
+  const { data, reload } = useSheets();
+  const [ids, setIds] = useState(null);
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const user = data?.user;
+
+  useEffect(() => {
+    if (data && !user) nav("/login?next=%2Fme", { replace: true });
+  }, [data, user, nav]);
+  useEffect(() => {
+    if (!user) return;
+    supabase.auth.getUserIdentities().then(({ data: d }) => setIds(d?.identities || []), () => setIds([]));
+  }, [user]);
+
+  const link = async (provider) => {
+    const { error } = await supabase.auth.linkIdentity({ provider, options: { redirectTo: siteUrl("/me") } });
+    if (error) toast.error("このログイン方法はまだ追加できません");
+  };
+  const unlink = async (identity) => {
+    if (ids.length < 2) return toast.error("ログイン方法が1つだけのときは外せません");
+    if (!window.confirm(`${NAMES[identity.provider] || identity.provider}でのログインを外しますか？`)) return;
+    const { error } = await supabase.auth.unlinkIdentity(identity);
+    if (error) return toast.error("外せませんでした");
+    setIds(ids.filter((x) => x.identity_id !== identity.identity_id));
+    toast.success("外しました");
+  };
+  const remove = async () => {
+    setBusy(true);
+    const { data: s } = await supabase.auth.getSession();
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/delete-account`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${s.session?.access_token}`, "content-type": "application/json" },
+      body: JSON.stringify({ confirm }),
+    }).catch(() => null);
+    if (!res?.ok) { setBusy(false); return toast.error("削除できませんでした。時間をおいてもう一度試してください"); }
+    await signOut().catch(() => {});
+    invalidateSheets();
+    toast.success("アカウントを削除しました");
+    nav("/", { replace: true });
+  };
+
+  const mine = data?.mine || [];
+  const has = new Set((ids || []).map((x) => x.provider));
+  return (
+    <V2Frame user={user}>
+      <div className="wrap narrow me">
+        <h1 className="ttl2">マイページ</h1>
+        {!user ? <p className="loading">LOADING…</p> : (
+          <>
+            <div className="who"><p className="lead">{user.email || "メールアドレス未登録"}</p>
+              <button type="button" className="btn press" onClick={async () => { await signOut(); invalidateSheets(); nav("/", { replace: true }); }}>ログアウト</button></div>
+
+            <h3 className="bar">SHEETS<span>自分のシート</span></h3>
+            <p className="sum">{pad(mine.length)}件　うち公開 <b className="num">{mine.filter((x) => x.r.is_public).length}</b></p>
+            {mine.length === 0 ? <p className="lead">まだシートがありません。<Link to="/">トップ</Link>から作れます。</p>
+              : <ul className="list narrow">{mine.map((x) => <V2Row key={x.key} x={x} />)}</ul>}
+
+            <h3 className="bar">LEGACY<span>旧サイトから引き継ぐ</span></h3>
+            <ClaimLegacy onDone={reload} />
+
+            <h3 className="bar">LOGIN<span>ログイン方法</span></h3>
+            <p className="lead">いくつ登録しても、同じアカウントに入れます。</p>
+            <ul className="ids">
+              {(ids || []).map((x) => (
+                <li key={x.identity_id}>
+                  <b>{NAMES[x.provider] || x.provider}</b>
+                  <span>{x.identity_data?.email || x.identity_data?.full_name || x.identity_data?.user_name || ""}</span>
+                  {ids.length > 1 && <button type="button" className="press" onClick={() => unlink(x)}>外す</button>}
+                </li>
+              ))}
+            </ul>
+            <div className="two">
+              {LINKABLE.filter(([p]) => !has.has(p) && !(p === "x" && has.has("twitter"))).map(([p, n]) => (
+                <button key={p} type="button" className="btn press" onClick={() => link(p)}>{n}を追加</button>
+              ))}
+            </div>
+
+            <h3 className="bar">DELETE<span>アカウントの削除</span></h3>
+            <p className="lead">アカウントと、自分のシート（非公開の欄・アップロードした立ち絵を含む）がすべて消えます。元には戻せません。残したいシートは、先にシートの画面から JSON で書き出しておいてください。</p>
+            <label className="fl">確認のため「削除」と入力
+              <input type="text" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+            </label>
+            <button type="button" className="btn danger press" disabled={confirm !== "削除" || busy} onClick={remove} style={{ marginTop: 10, width: "100%" }}>
+              {busy ? "削除中…" : "アカウントを削除する"}
+            </button>
+          </>
+        )}
+      </div>
+    </V2Frame>
+  );
+}

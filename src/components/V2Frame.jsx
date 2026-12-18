@@ -19,9 +19,8 @@ export default function V2Frame({ user, active, children }) {
           </Link>
           <nav aria-label="主な操作">
             <Link to="/ledger?l=exorcist" className={active === "ledger" ? "on" : ""}>照会</Link>
-            {user && <Link to="/#mine" className="opt">自分のシート</Link>}
             {user
-              ? <button type="button" onClick={logout}>ログアウト</button>
+              ? <><Link to="/me" className={active === "me" ? "on" : ""}>マイページ</Link><button type="button" onClick={logout} className="opt">ログアウト</button></>
               : <Link to={`/login?next=${encodeURIComponent(next)}`} className={active === "login" ? "on" : ""}>ログイン</Link>}
           </nav>
         </div>

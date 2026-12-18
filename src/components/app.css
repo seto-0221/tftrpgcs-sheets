@@ -354,3 +354,12 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .log dl{display:grid;grid-template-columns:3.5em minmax(0,1fr);gap:2px 8px;margin:6px 0 0;font-size:13px}
 .v2 .log dt{color:var(--sub)}.v2 .log dd{margin:0}
 .v2 .log .txt{margin:6px 0 0;font-size:13px}
+.v2 .ids{list-style:none;margin:0 0 10px;padding:0}
+.v2 .ids li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--rule)}
+.v2 .ids li:last-child{border-bottom:1px solid var(--rule)}
+.v2 .ids b{flex:none;width:7.5em;font-size:14px}
+.v2 .ids span{flex:1;min-width:0;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2 .ids button{flex:none;min-height:40px;padding:0 10px;border:0;background:none;color:var(--sub);font-size:12px}
+.v2 .btn.danger{border-color:var(--shu);color:var(--shu);background:#fff}
+.v2 .btn.danger:disabled{opacity:.4}
+.v2 .me .who{display:flex;align-items:center;justify-content:space-between;gap:12px}.v2 .me .who .lead{margin:0;min-width:0;overflow-wrap:anywhere}.v2 .me .who .btn{flex:none}

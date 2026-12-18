@@ -10,6 +10,7 @@ const Edit = lazy(() => import("./pages/Edit"));
 const Import = lazy(() => import("./pages/Import"));
 const Login = lazy(() => import("./pages/Login"));
 const Legacy = lazy(() => import("./pages/Legacy"));
+const Me = lazy(() => import("./pages/Me"));
 import V2Frame from "./components/V2Frame";
 
 function NotFound() {
@@ -35,6 +36,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/edit" element={<Edit />} />
         <Route path="/import" element={<Import />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/me" element={<Me />} />
         <Route path="/CharacterSheet" element={<Legacy />} />
         <Route path="/KaiSheet" element={<Legacy />} />
         <Route path="*" element={<NotFound />} />
