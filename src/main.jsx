@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
+import { useLayoutEffect } from "react";
 import { Toaster } from "sonner";
 import "./components/app.css";
 import Home from "./pages/Home";
@@ -12,6 +13,13 @@ const Login = lazy(() => import("./pages/Login"));
 const Legacy = lazy(() => import("./pages/Legacy"));
 const Me = lazy(() => import("./pages/Me"));
 import V2Frame from "./components/V2Frame";
+
+// 画面が変わったら先頭から見せる（# 付きの移動は除く）
+function ScrollTop() {
+  const { pathname, search, hash } = useLocation();
+  useLayoutEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, search, hash]);
+  return null;
+}
 
 function NotFound() {
   return (
@@ -27,6 +35,7 @@ function NotFound() {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <ScrollTop />
       <Suspense fallback={<p className="loading" style={{ padding: 24 }}>LOADING…</p>}>
       <Routes>
         <Route path="/" element={<Home />} />
