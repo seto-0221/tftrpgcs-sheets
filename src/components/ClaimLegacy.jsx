@@ -4,8 +4,8 @@ import { supabase } from "@/lib/supabase";
 import { invalidateSheets } from "@/lib/sheets";
 
 // 旧サイト（Base44版）の引き継ぎコードで、旧サイトで作ったシートを自分のものにする
-export default function ClaimLegacy({ onDone }) {
-  const [code, setCode] = useState("");
+export default function ClaimLegacy({ onDone, initialCode = "", lead = true }) {
+  const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -21,7 +21,7 @@ export default function ClaimLegacy({ onDone }) {
   };
   return (
     <form className="claim" onSubmit={submit}>
-      <p className="lead">旧サイトで作ったシートは、こちらにも移してあります。旧サイトの「引き継ぎ」ページに出るコードを入れると、あなたのシートになって編集できるようになります。</p>
+      {lead && <p className="lead">旧サイトで作ったシートは、こちらにも移してあります。旧サイトの「引き継ぎ」ページに出るコードを入れると、あなたのシートになって編集できるようになります。</p>}
       <div>
         <input className="mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-label="引き継ぎコード" maxLength={24} />
         <button type="submit" className="fill press" disabled={busy || code.replace(/[^0-9A-Za-z]/g, "").length !== 16}>{busy ? "確認中…" : "引き継ぐ"}</button>

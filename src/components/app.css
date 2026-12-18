@@ -328,7 +328,7 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .sent{margin:0;padding:14px;background:var(--tint);font-size:14px;line-height:1.8}
 
 .v2 .claim div{display:flex;gap:8px}
-.v2 .claim input{flex:1;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:0;font-size:18px;letter-spacing:.06em;background:#fff}
+.v2 .claim input{flex:1;min-width:0;min-height:48px;padding:0 10px;border:1px solid var(--line);border-radius:0;font-size:16px;letter-spacing:.02em;background:#fff}
 .v2 .claim input:focus-visible{outline:2px solid var(--shu);outline-offset:-1px}
 .v2 .claim button{flex:none;min-height:48px;padding:0 18px;border:0;background:var(--sumi);color:#fff;font:inherit;font-weight:700}
 .v2 .claim button:disabled{opacity:.4}

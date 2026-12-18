@@ -1,13 +1,26 @@
 // ログイン状態。画面のどこからでも同じ状態を見られるようにする
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase, siteUrl } from "./supabase";
 
 let current = { ready: false, user: null };
 const subs = new Set();
 const emit = (user) => { current = { ready: true, user }; subs.forEach((f) => f(current)); };
 
-supabase.auth.getSession().then(({ data }) => emit(data.session?.user ?? null));
-supabase.auth.onAuthStateChange((_e, s) => emit(s?.user ?? null));
+// 旧サイトと同じ確認済みメールアドレスでログインした人には、旧サイトのシートを自動で引き継ぐ（ログインごとに1回）
+const claimed = new Set();
+async function claimByEmail(user) {
+  if (!user || claimed.has(user.id)) return;
+  claimed.add(user.id);
+  const { data, error } = await supabase.rpc("claim_legacy_by_email");
+  if (error || !data) return;
+  toast.success(`旧サイトで作ったシート${data}件を、あなたのシートとして引き継ぎました`);
+  const { invalidateSheets } = await import("./sheets");
+  invalidateSheets();
+}
+
+supabase.auth.getSession().then(({ data }) => { emit(data.session?.user ?? null); claimByEmail(data.session?.user); });
+supabase.auth.onAuthStateChange((_e, s) => { emit(s?.user ?? null); if (s?.user) setTimeout(() => claimByEmail(s.user), 0); });
 
 export function useSession() {
   const [s, set] = useState(current);

@@ -45,8 +45,11 @@ export default function V2Edit() {
     if (left.length) removeImages(left);
   }, []);
 
+  // 読み込みは最初の1回だけ（裏でシート一覧が読み直されても、書きかけの内容を消さない）
+  const loaded = useRef("");
   useEffect(() => {
-    if (!data) return;
+    if (!data || loaded.current === id) return;
+    loaded.current = id;
     (async () => {
       const x = await getSheet(id);
       if (!x || x.t !== t) return setState("missing");

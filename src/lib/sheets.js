@@ -45,7 +45,10 @@ export function toRow(t, r) {
 }
 
 let cache = null;
-export const invalidateSheets = () => { cache = null; };
+// 読み直しが要ることを、開いている画面に知らせる
+const listeners = new Set();
+export const onSheetsChanged = (f) => { listeners.add(f); return () => listeners.delete(f); };
+export const invalidateSheets = () => { cache = null; listeners.forEach((f) => f()); };
 
 async function fetchAll() {
   const { user } = await waitSession();
