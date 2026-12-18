@@ -31,6 +31,7 @@ export default function V2Frame({ user, active, children }) {
           <img src={`${import.meta.env.BASE_URL}title.svg`} alt="タクティカル祓魔師" />
           <p>『タクティカル祓魔師TRPG』非公式ファンツール</p>
           <p>ロゴは公式の二次創作向け素材を使用しています。</p>
+          <p className="fl2"><Link to="/terms">利用規約</Link><Link to="/privacy">プライバシーポリシー</Link></p>
         </div>
       </footer>
     </div>

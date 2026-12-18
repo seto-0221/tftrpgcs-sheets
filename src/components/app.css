@@ -433,3 +433,30 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
   .v2 .mside .two{grid-template-columns:1fr}
 }
 .v2 .mside .lead{font-size:14px}
+/* 規約・ポリシー */
+.v2 .doc{padding-bottom:24px}
+.v2 .doc .dmeta{margin:0 0 20px;font-size:13px;color:var(--sub)}
+/* 目次：スマホは題名の下、PCは右に固定 */
+.v2 .doc{display:flex;flex-direction:column}
+.v2 .doc .dbody{max-width:728px}
+.v2 .doc .toc{order:2;max-width:728px;margin:0 0 8px;padding:12px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);font-size:14px;line-height:2}
+.v2 .doc .toc b{font-size:12px;color:var(--sub);font-weight:500}
+.v2 .doc .toc ol{margin:0;padding-left:1.6em}
+.v2 .doc .toc a{color:var(--ink);text-underline-offset:3px}
+.v2 .doc .dbody{order:1}
+@media(max-width:959px){.v2 .doc .dbody{display:contents}.v2 .doc .dbody>.ttl2{order:0}.v2 .doc .dbody>.dmeta{order:1}.v2 .doc .dbody>section,.v2 .doc .dbody>.dlink{order:3}}
+@media(min-width:960px){
+  .v2 .doc{display:grid;grid-template-columns:minmax(0,728px) 240px;justify-content:space-between;align-items:start;gap:0 48px}
+  .v2 .doc .toc{order:2;grid-column:2;grid-row:1;position:sticky;top:76px;margin-top:84px}
+}
+.v2 .doc section{scroll-margin-top:72px}
+.v2 .doc h2{display:flex;align-items:baseline;gap:10px;margin:32px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);font-size:18px;line-height:1.4;text-wrap:balance}
+.v2 .doc h2 .num{font-size:13px;color:var(--shu)}
+.v2 .doc p,.v2 .doc li{font-size:15px;line-height:1.9;text-wrap:pretty}
+.v2 .doc p{margin:0 0 10px}
+.v2 .doc ul{margin:0 0 10px;padding-left:1.3em}
+.v2 .doc li{margin-bottom:6px}
+.v2 .doc .tbd{display:inline-block;padding:2px 10px;border:1px dashed var(--line);color:var(--sub);font-size:13px}
+.v2 .doc .dlink{margin-top:32px;font-size:14px}
+.v2 .ft .fl2{display:flex;gap:16px;margin-top:12px}
+.v2 .ft .fl2 a{color:#d4d6dd;text-underline-offset:3px}

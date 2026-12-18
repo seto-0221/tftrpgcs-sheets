@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import V2Frame from "@/components/V2Frame";
 import { useSession, signInWith, signInWithEmail } from "@/lib/session";
@@ -56,6 +56,7 @@ export default function Login() {
             <button className="press" type="submit" disabled={busy}>リンクを送る</button>
           </form>
         )}
+        <p className="hint" style={{ marginTop: 16 }}>ログインすると、<Link to="/terms">利用規約</Link>と<Link to="/privacy">プライバシーポリシー</Link>に同意したものとみなします。</p>
         <p className="hint" style={{ marginTop: 16 }}>旧サイトで作ったシートは、旧サイトと同じメールアドレスのGoogleアカウントかメールでログインすると、自動であなたのものになります。別の方法でログインした場合は、マイページで「引き継ぎコード」を入れてください。</p>
       </div>
     </V2Frame>
