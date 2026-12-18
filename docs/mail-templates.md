@@ -11,11 +11,11 @@
 ```html
 <div style="background:#ffffff;padding:0;margin:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;color:#16181d;border-collapse:collapse">
-  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e">
+  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td style="padding:0 14px 0 0;vertical-align:middle"><img src="https://env-zingidb.jp/mail/emblem-w.png" width="42" height="45" alt="" style="display:block;border:0"></td><td style="vertical-align:middle">
     <div style="color:#9a9eaa;font-size:11px;letter-spacing:.12em;font-family:Menlo,Consolas,monospace">ENV-ZINGI DB</div>
     <div style="color:#ffffff;font-size:13px;margin-top:6px">環境庁 神祇部</div>
     <div style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:.04em">人物照会DB</div>
-  </td></tr>
+  </td></tr></table></td></tr>
   <tr><td style="padding:22px 24px 0">
     <div style="font-size:11px;color:#c8282e;letter-spacing:.14em;font-family:Menlo,Consolas,monospace">&#9632; ACCESS NOTICE</div>
     <div style="font-size:19px;font-weight:700;margin:6px 0 14px;line-height:1.5">照会端末への接続許可について（通知）</div>
@@ -43,11 +43,11 @@
 ```html
 <div style="background:#ffffff;padding:0;margin:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;color:#16181d;border-collapse:collapse">
-  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e">
+  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td style="padding:0 14px 0 0;vertical-align:middle"><img src="https://env-zingidb.jp/mail/emblem-w.png" width="42" height="45" alt="" style="display:block;border:0"></td><td style="vertical-align:middle">
     <div style="color:#9a9eaa;font-size:11px;letter-spacing:.12em;font-family:Menlo,Consolas,monospace">ENV-ZINGI DB</div>
     <div style="color:#ffffff;font-size:13px;margin-top:6px">環境庁 神祇部</div>
     <div style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:.04em">人物照会DB</div>
-  </td></tr>
+  </td></tr></table></td></tr>
   <tr><td style="padding:22px 24px 0">
     <div style="font-size:11px;color:#c8282e;letter-spacing:.14em;font-family:Menlo,Consolas,monospace">&#9632; REGISTRATION NOTICE</div>
     <div style="font-size:19px;font-weight:700;margin:6px 0 14px;line-height:1.5">照会端末の利用者登録について（通知）</div>
@@ -75,11 +75,11 @@
 ```html
 <div style="background:#ffffff;padding:0;margin:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;color:#16181d;border-collapse:collapse">
-  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e">
+  <tr><td style="background:#17181c;padding:18px 24px 16px;border-bottom:3px solid #c8282e"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td style="padding:0 14px 0 0;vertical-align:middle"><img src="https://env-zingidb.jp/mail/emblem-w.png" width="42" height="45" alt="" style="display:block;border:0"></td><td style="vertical-align:middle">
     <div style="color:#9a9eaa;font-size:11px;letter-spacing:.12em;font-family:Menlo,Consolas,monospace">ENV-ZINGI DB</div>
     <div style="color:#ffffff;font-size:13px;margin-top:6px">環境庁 神祇部</div>
     <div style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:.04em">人物照会DB</div>
-  </td></tr>
+  </td></tr></table></td></tr>
   <tr><td style="padding:22px 24px 0">
     <div style="font-size:11px;color:#c8282e;letter-spacing:.14em;font-family:Menlo,Consolas,monospace">&#9632; AMENDMENT NOTICE</div>
     <div style="font-size:19px;font-weight:700;margin:6px 0 14px;line-height:1.5">登録宛先の変更について（通知）</div>
