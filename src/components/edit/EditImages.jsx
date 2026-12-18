@@ -5,7 +5,7 @@ import { uploadImage, probeUrl, thumbOf } from "@/lib/images";
 
 // 立ち絵の追加・並べ替え・外す。先頭の1枚が一覧とコマの画像になる。
 // 追加はファイルを送るか、別の場所に置いた画像のURLを貼るかの2通り
-export default function EditImages({ urls, onChange }) {
+export default function EditImages({ urls, onChange, onUploaded }) {
   const [busy, setBusy] = useState("");
   const [link, setLink] = useState("");
 
@@ -25,7 +25,7 @@ export default function EditImages({ urls, onChange }) {
         toast.error(`${file.name} を送れませんでした。もう一度試してください`);
       }
     }
-    if (up.length) onChange([...urls, ...up]);
+    if (up.length) { onUploaded?.(up); onChange([...urls, ...up]); }
     setBusy("");
   };
 

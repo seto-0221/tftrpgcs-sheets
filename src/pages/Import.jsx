@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
+import ClaimLegacy from "@/components/ClaimLegacy";
 import ImportRow from "@/components/ImportRow";
 import useSheets from "@/components/useSheets";
 import { parseAny, saveEntry } from "@/lib/importer";
@@ -73,6 +74,8 @@ export default function V2Import() {
         ) : (
           <>
             <p className="lead">このサイトで書き出したJSON（1件・まとめて）と、ココフォリアのコマを読み込めます。取り込んだシートは非公開で追加されます。</p>
+            <h3 className="bar">LEGACY<span>旧サイトから引き継ぐ</span></h3>
+            <ClaimLegacy />
             <h3 className="bar">FILE<span>ファイルから</span></h3>
             <label className="drop">
               <input type="file" accept=".json,application/json" multiple onChange={onFiles} />

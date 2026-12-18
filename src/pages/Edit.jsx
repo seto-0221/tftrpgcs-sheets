@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import V2Frame from "@/components/V2Frame";
@@ -35,6 +35,14 @@ export default function V2Edit() {
   const [state, setState] = useState("loading");
   const [dirty, setDirty] = useState(false);
   const [savedImgs, setSavedImgs] = useState([]);
+  // この編集中に送った画像。保存せずに離れたら、置き場から片付ける
+  const uploaded = useRef([]);
+  const kept = useRef([]);
+  useEffect(() => { kept.current = savedImgs; }, [savedImgs]);
+  useEffect(() => () => {
+    const left = uploaded.current.filter((u) => !kept.current.includes(u));
+    if (left.length) removeImages(left);
+  }, []);
 
   useEffect(() => {
     if (!data) return;
@@ -83,6 +91,8 @@ export default function V2Edit() {
       await updateSheet(t, id, payload);
       await saveNote(t, id, note, privateTexts);
       await removeImages(savedImgs.filter((u) => !d.avatar_urls.includes(u)));
+      kept.current = d.avatar_urls;
+      uploaded.current = [];
       setDirty(false);
       toast.success("保存しました");
       nav(sheetPath(t, id));
@@ -112,7 +122,7 @@ export default function V2Edit() {
           </div></div>
           <div className="wrap narrow ed">
             <h3 className="bar">IMAGES<span>立ち絵</span></h3>
-            <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} />
+            <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} onUploaded={(v) => { uploaded.current.push(...v); }} />
             <h3 className="bar">PROFILE<span>基本情報</span></h3>
             <EditProfile t={t} d={d} set={set} />
             <h3 className="bar">SPEC<span>能力値</span></h3>
