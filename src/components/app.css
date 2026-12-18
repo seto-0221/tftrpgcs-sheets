@@ -163,9 +163,11 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .ab small{display:block;font-size:12px;color:var(--sub)}
 .v2 .ab b{font:400 30px/1.1 var(--mono)}
 .v2 .ab em{font:400 13px/1 var(--mono);font-style:normal;color:var(--sub);margin-left:2px}
-.v2 .dv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));border-bottom:1px solid var(--rule)}
-.v2 .dv div{padding:8px 12px 8px 0;display:flex;justify-content:space-between;align-items:baseline}
-.v2 .dv small{font-size:12px;color:var(--sub)}.v2 .dv b{font:400 18px/1 var(--mono)}
+/* 副能力値：名前の真下に数字。区切り線で隣と分ける */
+.v2 .dv{display:grid;border-bottom:1px solid var(--rule)}
+.v2 .dv div{padding:8px 4px 9px;text-align:center;border-left:1px solid var(--rule)}.v2 .dv div:first-child{border-left:0}
+.v2 .dv small{display:block;font-size:11px;color:var(--sub);line-height:1.4;white-space:nowrap}
+.v2 .dv b{display:block;margin-top:3px;font:400 21px/1 var(--mono);font-variant-numeric:tabular-nums}
 .v2 .lst{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
 .v2 .lst li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .v2 .lst li b{display:block;font-weight:700}
@@ -174,7 +176,7 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .txt{margin:0 0 10px;font-size:15px;line-height:1.85;white-space:pre-wrap;text-wrap:pretty}
 .v2 .tg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
 .v2 .tg li{font-size:12px;padding:2px 8px;border:1px solid var(--rule);color:var(--sub)}
-.v2 .acts2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.v2 .acts2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .v2 .acts2 .btn{min-height:48px;padding:0 8px;font-size:14px}
 
 /* 下から出るパネル */
@@ -248,11 +250,23 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .imglink button:disabled{opacity:.4}
 .v2 .imglink small{display:block;margin-top:6px;font-size:12px;color:var(--sub);text-wrap:pretty}
 .v2 .el{margin-bottom:16px}
-.v2 .el h4{display:flex;align-items:baseline;gap:8px}
+.v2 .el h4{display:flex;align-items:baseline;gap:8px;margin:18px 0 6px}
 .v2 .el h4 small{font-size:12px;color:#9a9ea8}
-.v2 .eli{border-top:1px solid var(--rule);padding:10px 0;display:grid;gap:6px}
+.v2 .eli{border-top:1px solid var(--rule);padding:8px 0;display:grid;gap:4px}
 .v2 .elr{display:flex;gap:6px}
-.v2 .elr .qty{width:76px;flex:none;text-align:center}
+.v2 .elr .qty{width:64px;flex:none;text-align:center}
+.v2 .elr input{min-width:0}
+.v2 .el h4 .ex{margin-left:auto;min-height:32px;padding:0 4px;border:0;background:none;font-size:12px;font-weight:400;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+/* 開閉ボタン（＋／−） */
+.v2 .tg2{flex:none;width:44px;min-height:44px;border:1px solid var(--line);background:#fff;position:relative}
+.v2 .tg2 i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-7px 0 0 -5px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform 220ms var(--ease)}
+.v2 .eli.on .tg2 i{transform:translateY(5px) rotate(-135deg)}
+.v2 .eli.on .tg2{background:var(--tint)}
+/* 閉じているときの説明の1行プレビュー */
+.v2 .dpv{display:block;width:100%;min-height:28px;padding:2px 2px;border:0;background:none;text-align:left;font:inherit;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2 .dpv.none{color:#9a9ea8}
+.v2 .dpv:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.v2 .tg2 i{transition:none}}
 .v2 .elb{display:flex;justify-content:flex-end;gap:4px}
 .v2 .elb button{min-height:36px;padding:0 10px;border:0;background:none;font-size:12px;color:var(--sub)}
 .v2 .addrow{width:100%;min-height:46px;border:1px dashed var(--line);background:#fff;font-size:14px;font-weight:500}
@@ -378,3 +392,22 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .sortby{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--sub)}
 .v2 .sortby select{flex:1;min-height:40px;border:1px solid var(--line);border-radius:0;background:#fff;padding:0 8px;font-size:14px;color:var(--ink);font-family:var(--jp)}
 .v2 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 装備・技能：種類ごとの帯。件数と「すべて開く」 */
+.v2 .isec .bar small{margin-left:8px;font:400 12px/1 var(--mono);color:#9a9eaa;letter-spacing:0}
+.v2 .isec .bar .ex{margin-left:auto;margin-right:-14px;min-height:26px;padding:0 10px;border:0;background:none;color:#fff;font:500 11px/1 var(--jp);letter-spacing:.04em;text-decoration:underline;text-underline-offset:3px}
+.v2 .isec .bar .ex:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.v2 .items{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.v2 .items li{border-bottom:1px solid var(--rule)}
+.v2 .items .ih{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 2px;border:0;background:none;text-align:left;font:inherit;font-size:14px;color:var(--ink)}
+.v2 .items .ih b{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.v2 .items .ih .qty{flex:none;font-size:14px;color:var(--sub)}
+.v2 .items button.ih{cursor:pointer}
+.v2 .items button.ih:hover b{text-decoration:underline;text-underline-offset:3px}
+.v2 .items button.ih:focus-visible{outline:2px solid var(--sumi);outline-offset:-2px}
+.v2 .items .ih i{flex:none;width:8px;height:8px;margin:0 6px 4px auto;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:transform 220ms var(--ease)}
+.v2 .items li.on .ih i{transform:translateY(4px) rotate(-135deg)}
+.v2 .items .id{margin:-2px 0 0;padding:0 2px 12px;font-size:13px;line-height:1.8;color:var(--sub);white-space:pre-wrap;animation:id-in 220ms var(--ease)}
+@keyframes id-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.v2 .items .id{animation:none}.v2 .items .ih i{transition:none}}
+.v2 .acts2{margin:18px 0 4px}

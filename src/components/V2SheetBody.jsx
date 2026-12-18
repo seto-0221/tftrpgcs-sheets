@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames } from "@/lib/sheets";
 import { humanSecondary } from "@/lib/koma";
@@ -7,8 +8,36 @@ const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "m
 const HUMAN_DV = [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]];
 
 const KAI_DV = [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]];
-const HUMAN_LISTS = [["支給装備", "supply_equipment"], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism"], ["特技", "skills"], ["奥義", "secret_techniques"], ["式法絶印", "ritual_seal"]];
-const KAI_LISTS = [["支給装備", "supply_equipment"], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
+// 装備・技能は種類ごとに分けて見せる（英字は帯の見出し）
+const HUMAN_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻性祭具", "offensive_implements", "OFFENSE"], ["防性祭具", "defensive_implements", "DEFENSE"], ["祓魔術", "exorcism", "EXORCISM"], ["特技", "skills", "SKILL"], ["奥義", "secret_techniques", "ARCANA"], ["式法絶印", "ritual_seal", "SEAL"]];
+const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能力", "attack_abilities", "ATTACK"], ["特殊能力", "special_abilities", "SPECIAL"]];
+
+// 説明のある項目は、名前を押すと開く。帯の右の「すべて開く」で一度に開け閉めできる
+function ItemSection({ en, ja, items }) {
+  const [open, setOpen] = useState(() => new Set());
+  const has = items.map((it) => !!(it.description && String(it.description).trim()));
+  const any = has.some(Boolean);
+  const all = any && has.every((h, i) => !h || open.has(i));
+  const toggle = (i) => setOpen((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
+  return (
+    <section className="isec">
+      <h3 className="bar">{en}<span>{ja}</span><small className="num">{items.length}</small>
+        {any && <button type="button" className="ex" aria-pressed={all} onClick={() => setOpen(all ? new Set() : new Set(has.flatMap((h, i) => (h ? [i] : []))))}>{all ? "すべて閉じる" : "すべて開く"}</button>}
+      </h3>
+      <ul className="items">
+        {items.map((it, i) => {
+          const name = <><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}</>;
+          return has[i] ? (
+            <li key={i} className={open.has(i) ? "on" : ""}>
+              <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
+              {open.has(i) && <p className="id">{it.description}</p>}
+            </li>
+          ) : <li key={i}><div className="ih plain">{name}</div></li>;
+        })}
+      </ul>
+    </section>
+  );
+}
 
 const mod = (r, k) => (r[`${k}_modifier`] ? <em>{r[`${k}_modifier`] > 0 ? "+" : ""}{r[`${k}_modifier`]}</em> : null);
 
@@ -32,14 +61,8 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       <dl className="kv">{kv.filter(([, v]) => v).map(([a, v]) => [<dt key={a}>【{a}】</dt>, <dd key={a + "v"}>{v}</dd>])}</dl>
       <h3 className="bar">SPEC<span>能力値</span></h3>
       <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small><b>{r[k] ?? 0}</b>{mod(r, k)}</div>)}</div>
-      <div className="dv">{dv.map(([a, k]) => <div key={k}><small>{a}</small><b>{kai ? r[k] ?? "—" : sec[k]}</b></div>)}</div>
-      {lists.length > 0 && <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>}
-      {lists.map(([a, k]) => (
-        <div key={k}>
-          <h4>{a}</h4>
-          <ul className="lst">{r[k].map((it, i) => <li key={i}><b>{it.name}{it.quantity ? ` ×${it.quantity}` : ""}</b>{it.description && <span>{it.description}</span>}</li>)}</ul>
-        </div>
-      ))}
+      <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small><b>{kai ? r[k] ?? "—" : sec[k]}</b></div>)}</div>
+      {lists.map(([a, k, en]) => <ItemSection key={k} en={en} ja={a} items={r[k]} />)}
       {!kai && log.length > 0 && (
         <>
           <h3 className="bar">LOG<span>プレイ記録</span></h3>

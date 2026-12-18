@@ -75,14 +75,15 @@ export default function V2Sheet() {
             <h1 className="big"><i>[</i>{r.name}<i>]</i></h1>
             {r.name_furigana && <p className="furi">{r.name_furigana}</p>}
             <div className="tri" aria-hidden="true"><i /><i /><i /></div>
-            <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
             <div className="acts2">
-              <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
-              <button type="button" className="btn press" onClick={() => setKomaOpen(true)}>コマ出力</button>
               {isOwner
                 ? <Link className="btn fill press" to={`/edit?type=${t}&id=${r.id}`}>編集</Link>
-                : <button type="button" className="btn fill press" onClick={json}>JSON</button>}
+                : <button type="button" className="btn fill press" onClick={() => setKomaOpen(true)}>コマ出力</button>}
+              {isOwner && <button type="button" className="btn press" onClick={() => setKomaOpen(true)}>コマ出力</button>}
+              <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
+              {!isOwner && <button type="button" className="btn press" onClick={json}>JSON</button>}
             </div>
+            <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
           </div>
         </div>
       )}
