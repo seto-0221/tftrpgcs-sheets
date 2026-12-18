@@ -7,6 +7,7 @@ import EditImages from "@/components/edit/EditImages";
 import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
+import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
 import EditDanger from "@/components/edit/EditDanger";
@@ -129,6 +130,12 @@ export default function V2Edit() {
             <EditSpec t={t} d={d} set={set} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
             {lists.map(([a, k, q]) => <EditList key={k} label={a} items={d[k] || []} withQty={q} onChange={(v) => set(k, v)} />)}
+            {t === "human" && (
+              <>
+                <h3 className="bar">LOG<span>プレイ記録</span></h3>
+                <EditScenarios items={d.played_scenarios || []} onChange={(v) => set("played_scenarios", v)} />
+              </>
+            )}
             <h3 className="bar">OVERVIEW<span>背景</span></h3>
             <EditBackground sections={secs} onChange={touch(setSecs)} />
             <h3 className="bar">TAGS<span>タグ</span></h3>

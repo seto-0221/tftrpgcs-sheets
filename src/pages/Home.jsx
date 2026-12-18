@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
+import ClaimLegacy from "@/components/ClaimLegacy";
 import V2Row from "@/components/V2Row";
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
@@ -12,7 +13,9 @@ const SCOPES = ["all", "exorcist", "criminal", "kai"];
 
 // 人物照会DB v2 ホーム
 export default function V2() {
-  const { data } = useSheets();
+  const { data, reload } = useSheets();
+  const [claimHidden, setClaimHidden] = useState(() => { try { return localStorage.getItem("claim-hidden") === "1"; } catch { return false; } });
+  const hideClaim = () => { setClaimHidden(true); try { localStorage.setItem("claim-hidden", "1"); } catch { /* 保存できなくても閉じる */ } };
   const nav = useNavigate();
   const loc = useLocation();
   const sel = useSelection();
@@ -56,6 +59,14 @@ export default function V2() {
         </div>
       </div></section>
       <div className="wrap">
+        {data?.user && !claimHidden && !data.mine.some((x) => x.r.legacy_id) && (
+          <section className="sec notice">
+            <p className="tag">旧サイトをお使いだった方へ</p>
+            <h2>旧サイトのシートを引き継ぐ</h2>
+            <ClaimLegacy onDone={reload} />
+            <button type="button" className="close press" onClick={hideClaim}>旧サイトは使っていなかったので、この案内を閉じる</button>
+          </section>
+        )}
         <section className="sec">
           <h2>台帳</h2>
           <p className="lead">公開されているシートを台帳ごとに照会できます。</p>
