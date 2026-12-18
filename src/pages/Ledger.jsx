@@ -4,8 +4,18 @@ import V2Frame from "@/components/V2Frame";
 import V2Row from "@/components/V2Row";
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
-import { LEDGERS, CLASSES, inLedger, matches, clsOf, pad } from "@/lib/sheets";
+import { LEDGERS, CLASSES, inLedger, matches, clsOf, pad, tagNames } from "@/lib/sheets";
 import { selection, useSelection } from "@/lib/koma";
+
+const yomi = (x) => x.r.name_furigana || x.r.name || "";
+const time = (x, k) => new Date(x.r[k] || 0).getTime();
+// 並び順。番号（RECORD）はいつも登録順のまま
+const SORTS = {
+  reg: { n: "登録順", f: (a) => a },
+  new: { n: "新しい順", f: (a) => [...a].reverse() },
+  upd: { n: "更新が新しい順", f: (a) => [...a].sort((p, q) => time(q, "updated_date") - time(p, "updated_date")) },
+  name: { n: "名前順", f: (a) => [...a].sort((p, q) => yomi(p).localeCompare(yomi(q), "ja")) },
+};
 
 // 人物照会DB v2 台帳（祓魔師／呪詛犯罪者／界異／全台帳）
 export default function V2Ledger() {
@@ -17,9 +27,18 @@ export default function V2Ledger() {
   const [cls, setCls] = useState(new Set(CLASSES));
   const items = data?.items ?? [];
   const all = useMemo(() => inLedger(items, l), [items, l]);
-  const rows = all.filter((x) => matches(x, q) && (l !== "exorcist" || cls.has(clsOf(x.r))));
+  const sort = SORTS[sp.get("s")] ? sp.get("s") : "reg";
+  const tag = sp.get("t") || "";
+  // この台帳でよく使われているタグ（2件以上・多い順に12個まで）
+  const topTags = useMemo(() => {
+    const n = new Map();
+    for (const x of all) for (const t of new Set(tagNames(x.r.tags))) n.set(t, (n.get(t) || 0) + 1);
+    return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  }, [all]);
+  const rows = SORTS[sort].f(all.filter((x) => matches(x, q) && (!tag || tagNames(x.r.tags).includes(tag)) && (l !== "exorcist" || cls.has(clsOf(x.r)))));
+  const setParam = (k, v) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
   const toggleCls = (c) => setCls((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; });
-  const submit = (e) => { e.preventDefault(); setSp({ l, q }, { replace: true }); };
+  const submit = (e) => { e.preventDefault(); setParam("q", q); };
   return (
     <V2Frame user={data?.user} active="ledger">
       <div className="lh"><div className="wrap">
@@ -37,6 +56,20 @@ export default function V2Ledger() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグで絞る（スペースで複数）" aria-label="台帳内を絞り込む語句" autoComplete="off" />
             <button className="press" type="submit">絞る</button>
           </form>
+          <label className="sortby"><span>並び順</span>
+            <select value={sort} onChange={(e) => setParam("s", e.target.value === "reg" ? "" : e.target.value)}>
+              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.n}</option>)}
+            </select>
+          </label>
+          {topTags.length > 0 && (
+            <div className="tagf" role="group" aria-label="タグで絞り込む">
+              {topTags.map(([t, c]) => (
+                <button key={t} type="button" className={`press${tag === t ? " on" : ""}`} aria-pressed={tag === t} onClick={() => setParam("t", tag === t ? "" : t)}>
+                  {t}<small className="num">{c}</small>
+                </button>
+              ))}
+            </div>
+          )}
           {l === "exorcist" && (
             <details>
               <summary>分類で絞り込む</summary>
