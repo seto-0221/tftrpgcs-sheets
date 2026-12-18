@@ -49,9 +49,19 @@ def base():
     return im
 
 
+Image.MAX_IMAGE_PIXELS = 40_000_000  # 巨大な画像（展開すると膨れる画像）で止まらないように
+MAX_BYTES = 10 * 1024 * 1024
+
+
 def fetch(url):
+    # シートに書かれた外部URLを読むので、http(s) だけ・10MBまでに絞る
+    if not url.startswith(("https://", "http://")):
+        raise ValueError("not http(s)")
     with urllib.request.urlopen(url, timeout=30) as r:
-        return Image.open(io.BytesIO(r.read())).convert("RGBA")
+        body = r.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise ValueError("too large")
+    return Image.open(io.BytesIO(body)).convert("RGBA")
 
 
 def fit_text(d, text, font_fn, size, max_w, min_size):
