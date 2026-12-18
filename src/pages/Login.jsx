@@ -5,7 +5,7 @@ import V2Frame from "@/components/V2Frame";
 import { useSession, signInWith, signInWithEmail } from "@/lib/session";
 import { invalidateSheets } from "@/lib/sheets";
 
-const PROVIDERS = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"], ["apple", "Apple"]];
+const PROVIDERS = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"]];  // Apple は Apple Developer Program（有料）の登録後に足す
 
 // ログイン。外部サービスかメールのリンクで入る。ログインが済むと元の画面へ戻る
 export default function Login() {

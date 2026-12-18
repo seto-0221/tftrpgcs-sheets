@@ -1,9 +1,13 @@
+html,body{margin:0;padding:0;background:#fff}
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Share+Tech+Mono&display=swap');
 
 /* 人物照会DB v2（刷新版）— .v2 の中だけに効く */
 .v2{--bg:#fff;--ink:#16181d;--sub:#5c6070;--rule:#e1e3e8;--line:#bcc0ca;--sumi:#17181c;--sumi2:#2a2c33;--tint:#f1f2f4;--shu:#c8282e;
 --jp:"Noto Sans JP",system-ui,sans-serif;--en:"Chakra Petch","Noto Sans JP",sans-serif;--mono:"Share Tech Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);
-min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* 中身が短い画面でも、フッターを画面の下端まで届かせる */
+.v2>*{flex:none}.v2>.wrap{width:100%;box-sizing:border-box}
+.v2>:nth-last-child(2):not(.hd){margin-bottom:40px}
 .v2 *{box-sizing:border-box;min-width:0}
 .v2 button,.v2 input{font:inherit;color:inherit}
 .v2 button{cursor:pointer}
@@ -13,7 +17,9 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .press{transition:transform 120ms var(--ease),background-color 120ms,color 120ms}
 .v2 .press:active{transform:scale(.96)}
 .v2 .wrap{max-width:1080px;margin:0 auto;padding-inline:16px}
-.v2 .narrow{max-width:760px}
+/* 細い段組みの画面も、左端はヘッダーと同じ線にそろえる（右に余白を残す） */
+.v2 .wrap.narrow{max-width:1080px}
+.v2 .wrap.narrow>*{max-width:728px}
 .v2 .xs{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M24 24l8 8M32 24l-8 8' stroke='%23fff' stroke-opacity='.16' stroke-width='1.2'/%3E%3C/svg%3E"),repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 18px)}
 .v2 .mark{display:inline-block;background:currentColor;-webkit-mask:url(/emblem.svg) center/contain no-repeat;mask:url(/emblem.svg) center/contain no-repeat}
 .v2 .sample{font-size:12px;color:var(--sub);margin:10px 0 0}
@@ -70,7 +76,7 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .btn.fill{background:var(--sumi);color:#fff}
 .v2 .btn:hover{background:var(--tint)}.v2 .btn.fill:hover{background:var(--sumi2)}
 .v2 .btn:disabled{opacity:.4;cursor:default}
-.v2 .ft{margin-top:40px;background:var(--sumi);color:#b5b8c2;padding:22px 0 96px;font-size:12px}
+.v2 .ft{margin-top:auto;background:var(--sumi);color:#b5b8c2;padding:22px 0 96px;font-size:12px}
 .v2 .ft img{display:block;width:180px;height:auto;margin-bottom:12px}
 .v2 .ft p{margin:0 0 4px}
 
