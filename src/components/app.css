@@ -382,7 +382,7 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .ids button{flex:none;min-height:40px;padding:0 10px;border:0;background:none;color:var(--sub);font-size:12px}
 .v2 .btn.danger{border-color:var(--shu);color:var(--shu);background:#fff}
 .v2 .btn.danger:disabled{opacity:.4}
-.v2 .me .who{display:flex;align-items:center;justify-content:space-between;gap:12px}.v2 .me .who .lead{margin:0;min-width:0;overflow-wrap:anywhere}.v2 .me .who .btn{flex:none}
+.v2 .me .acct{display:flex;align-items:center;justify-content:space-between;gap:12px}.v2 .me .acct .lead{margin:0;min-width:0;overflow-wrap:anywhere}.v2 .me .acct .btn{flex:none}
 .v2 .tagf{display:flex;gap:6px;margin:10px -12px 0;padding:0 12px 2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.v2 .tagf::-webkit-scrollbar{display:none}
 .v2 .tagf button{flex:none}
 .v2 .tagf button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink)}
@@ -411,3 +411,17 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @keyframes id-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.v2 .items .id{animation:none}.v2 .items .ih i{transition:none}}
 .v2 .acts2{margin:18px 0 4px}
+/* マイページの絞り込み */
+.v2 .mef{display:grid;gap:8px;margin:4px 0 12px}
+.v2 .mef input{min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:0;font:inherit;font-size:16px;background:#fff;-webkit-appearance:none}
+.v2 .mef input:focus-visible{outline:2px solid var(--sumi);outline-offset:-1px}
+.v2 .mef .seg{display:flex}
+.v2 .mef .seg button{flex:1;min-height:40px}
+@media(min-width:720px){.v2 .mef{grid-template-columns:minmax(0,1fr) auto auto}.v2 .mef .seg button{flex:none;padding:0 14px}}
+.v2 .mef .seg{margin:0;flex-wrap:nowrap}
+/* 台帳：PCでは絞り込みは左の列幅のまま、一覧は2列に並べる */
+.v2 .ledw .cond{max-width:728px}
+@media(min-width:960px){
+  .v2 .ledw .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+  .v2 .ledw .list .empty{grid-column:1/-1}
+}

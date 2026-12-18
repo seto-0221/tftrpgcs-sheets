@@ -50,7 +50,7 @@ export default function V2Ledger() {
           ))}
         </nav>
       </div></div>
-      <div className="wrap narrow">
+      <div className="wrap ledw">
         <div className="cond">
           <form className="q" role="search" onSubmit={submit}>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグで絞る（スペースで複数）" aria-label="台帳内を絞り込む語句" autoComplete="off" />

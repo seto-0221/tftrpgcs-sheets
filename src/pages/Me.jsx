@@ -4,10 +4,12 @@ import { toast } from "sonner";
 import V2Frame from "@/components/V2Frame";
 import V2Row from "@/components/V2Row";
 import ClaimLegacy from "@/components/ClaimLegacy";
+import V2SelBar from "@/components/V2SelBar";
+import { useSelection } from "@/lib/koma";
 import useSheets from "@/components/useSheets";
 import { supabase, SUPABASE_URL, siteUrl } from "@/lib/supabase";
 import { signOut } from "@/lib/session";
-import { invalidateSheets, pad } from "@/lib/sheets";
+import { invalidateSheets, pad, matches } from "@/lib/sheets";
 
 const NAMES = { email: "メール", discord: "Discord", google: "Google", x: "X（Twitter）", twitter: "X（Twitter）", apple: "Apple" };
 const LINKABLE = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"]];
@@ -19,6 +21,10 @@ export default function Me() {
   const [ids, setIds] = useState(null);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const sel = useSelection();
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState("all");
+  const [vis, setVis] = useState("all");
   const user = data?.user;
 
   useEffect(() => {
@@ -57,6 +63,7 @@ export default function Me() {
   };
 
   const mine = data?.mine || [];
+  const shown = mine.filter((x) => matches(x, q) && (kind === "all" || x.t === kind) && (vis === "all" || (vis === "pub") === !!x.r.is_public));
   const has = new Set((ids || []).map((x) => x.provider));
   return (
     <V2Frame user={user}>
@@ -64,13 +71,26 @@ export default function Me() {
         <h1 className="ttl2">マイページ</h1>
         {!user ? <p className="loading">LOADING…</p> : (
           <>
-            <div className="who"><p className="lead">{user.email || "メールアドレス未登録"}</p>
+            <div className="acct"><p className="lead">{user.email || "メールアドレス未登録"}</p>
               <button type="button" className="btn press" onClick={async () => { await signOut(); invalidateSheets(); nav("/", { replace: true }); }}>ログアウト</button></div>
 
             <h3 className="bar">SHEETS<span>自分のシート</span></h3>
-            <p className="sum">{pad(mine.length)}件　うち公開 <b className="num">{mine.filter((x) => x.r.is_public).length}</b></p>
-            {mine.length === 0 ? <p className="lead">まだシートがありません。<Link to="/">トップ</Link>から作れます。</p>
-              : <ul className="list narrow">{mine.map((x) => <V2Row key={x.key} x={x} />)}</ul>}
+            {mine.length === 0 ? <p className="lead">まだシートがありません。<Link to="/">トップ</Link>から作れます。</p> : (
+              <>
+                <div className="mef">
+                  <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・PL・所属・タグで絞る" aria-label="自分のシートを絞り込む（スペースで複数）" enterKeyHint="search" />
+                  <div className="seg" role="group" aria-label="種類">
+                    {[["all", "すべて"], ["human", "人物"], ["kaii", "界異"]].map(([k, n]) => <button key={k} type="button" className={kind === k ? "on" : ""} aria-pressed={kind === k} onClick={() => setKind(k)}>{n}</button>)}
+                  </div>
+                  <div className="seg" role="group" aria-label="公開設定">
+                    {[["all", "すべて"], ["pub", "公開"], ["priv", "非公開"]].map(([k, n]) => <button key={k} type="button" className={vis === k ? "on" : ""} aria-pressed={vis === k} onClick={() => setVis(k)}>{n}</button>)}
+                  </div>
+                </div>
+                <p className="sum">{shown.length === mine.length ? `${pad(mine.length)}件` : `${pad(mine.length)}件中 ${pad(shown.length)}件`}　うち公開 <b className="num">{shown.filter((x) => x.r.is_public).length}</b></p>
+                {shown.length === 0 ? <p className="lead">条件に合うシートはありません。</p>
+                  : <ul className="list">{shown.map((x) => <V2Row key={x.key} x={x} checked={sel.includes(x.key)} />)}</ul>}
+              </>
+            )}
 
             <h3 className="bar">LEGACY<span>旧サイトから引き継ぐ</span></h3>
             <ClaimLegacy onDone={reload} />
@@ -103,6 +123,7 @@ export default function Me() {
           </>
         )}
       </div>
+      <V2SelBar items={data?.items ?? []} />
     </V2Frame>
   );
 }

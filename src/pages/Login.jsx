@@ -56,7 +56,7 @@ export default function Login() {
             <button className="press" type="submit" disabled={busy}>リンクを送る</button>
           </form>
         )}
-        <p className="hint" style={{ marginTop: 16 }}>旧サイト（Base44版）で作ったシートは、ログインしたあと「引き継ぎコード」を入れると自分のものになります。</p>
+        <p className="hint" style={{ marginTop: 16 }}>旧サイトで作ったシートは、旧サイトと同じメールアドレスのGoogleアカウントかメールでログインすると、自動であなたのものになります。別の方法でログインした場合は、マイページで「引き継ぎコード」を入れてください。</p>
       </div>
     </V2Frame>
   );
