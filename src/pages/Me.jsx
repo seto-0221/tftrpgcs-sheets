@@ -67,13 +67,14 @@ export default function Me() {
   const has = new Set((ids || []).map((x) => x.provider));
   return (
     <V2Frame user={user}>
-      <div className="wrap narrow me">
+      <div className="wrap me">
         <h1 className="ttl2">マイページ</h1>
         {!user ? <p className="loading">LOADING…</p> : (
           <>
             <div className="acct"><p className="lead">{user.email || "メールアドレス未登録"}</p>
               <button type="button" className="btn press" onClick={async () => { await signOut(); invalidateSheets(); nav("/", { replace: true }); }}>ログアウト</button></div>
 
+            <div className="mecols"><div className="mmain">
             <h3 className="bar">SHEETS<span>自分のシート</span></h3>
             {mine.length === 0 ? <p className="lead">まだシートがありません。<Link to="/">トップ</Link>から作れます。</p> : (
               <>
@@ -91,6 +92,7 @@ export default function Me() {
                   : <ul className="list">{shown.map((x) => <V2Row key={x.key} x={x} checked={sel.includes(x.key)} />)}</ul>}
               </>
             )}
+            </div><aside className="mside">
 
             <h3 className="bar">LEGACY<span>旧サイトから引き継ぐ</span></h3>
             <ClaimLegacy onDone={reload} />
@@ -120,6 +122,7 @@ export default function Me() {
             <button type="button" className="btn danger press" disabled={confirm !== "削除" || busy} onClick={remove} style={{ marginTop: 10, width: "100%" }}>
               {busy ? "削除中…" : "アカウントを削除する"}
             </button>
+            </aside></div>
           </>
         )}
       </div>

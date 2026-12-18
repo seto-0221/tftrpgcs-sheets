@@ -425,3 +425,11 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
   .v2 .ledw .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
   .v2 .ledw .list .empty{grid-column:1/-1}
 }
+/* マイページ：PCでは左に自分のシート、右に設定類 */
+.v2 .me{padding-bottom:110px}
+@media(min-width:960px){
+  .v2 .mecols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 48px;align-items:start}
+  .v2 .mside .bar:first-child{margin-top:22px}
+  .v2 .mside .two{grid-template-columns:1fr}
+}
+.v2 .mside .lead{font-size:14px}
