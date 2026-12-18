@@ -1,5 +1,8 @@
 # ログインメールの文面（Supabase Auth → Emails → Templates に貼る）
 
+- 差出人名（Sender name）: `環境庁神祇部人物照会DB`
+- 差出人アドレス（Sender email）: `noreply@env-zingidb.jp`
+
 独自のメール送信（SMTP）をつないだあとでないと編集できない。
 `{{ .ConfirmationURL }}` `{{ .Email }}` `{{ .NewEmail }}` はSupabaseが置き換える部分なので、そのまま残すこと。
 有効期限の「1時間」は、Supabaseの Email OTP Expiration（初期値3600秒）に合わせてある。変えたら文面も直す。
