@@ -82,7 +82,7 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .tabs a.on{color:var(--sumi);font-weight:700;box-shadow:inset 0 -2px 0 var(--sumi)}
 .v2 .tabs a.on b{color:var(--sumi)}
 .v2 .cond{background:var(--tint);padding:12px;margin:12px 0 6px}
-.v2 .cond .q{border:1px solid var(--line);height:46px}
+.v2 .cond .q{border:1px solid var(--line);height:46px;max-width:none}
 .v2 .cond .q button{background:var(--sumi)}
 .v2 .cond details{margin-top:6px;font-size:14px}
 .v2 .cond summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:500}
