@@ -6,7 +6,7 @@ html,body{margin:0;padding:0;background:#fff}
 --jp:"Noto Sans JP",system-ui,sans-serif;--en:"Chakra Petch","Noto Sans JP",sans-serif;--mono:"Share Tech Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);
 min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 /* 中身が短い画面でも、フッターを画面の下端まで届かせる */
-.v2>*{flex:none}.v2>.wrap{width:100%;box-sizing:border-box}
+.v2>*{flex:none;width:100%;box-sizing:border-box}
 .v2>:nth-last-child(2):not(.hd){margin-bottom:40px}
 .v2 *{box-sizing:border-box;min-width:0}
 .v2 button,.v2 input{font:inherit;color:inherit}
