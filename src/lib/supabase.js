@@ -1,12 +1,39 @@
 // Supabase への接続。公開してよい鍵だけを使う（読み書きの制限はデータベース側の行単位の制限で守る）
-import { createClient } from "@supabase/supabase-js";
+// supabase-js 一式ではなく、使う部品（ログイン・データ・画像置き場）だけを組み合わせて軽くしている
+import { AuthClient } from "@supabase/auth-js";
+import { PostgrestClient } from "@supabase/postgrest-js";
+import { StorageClient } from "@supabase/storage-js";
 
 export const SUPABASE_URL = "https://fxqowrieftxkxluybjwg.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_3Mg0UChai5T9VhtRVIlEwQ_vdzRuAGx";
 
-export const supabase = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
+const auth = new AuthClient({
+  url: `${SUPABASE_URL}/auth/v1`,
+  headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${PUBLISHABLE_KEY}` },
+  storageKey: "sb-fxqowrieftxkxluybjwg-auth-token", // supabase-js と同じ名前（ログイン状態を引き継ぐ）
+  autoRefreshToken: true,
+  persistSession: true,
+  detectSessionInUrl: true,
+  flowType: "pkce",
 });
+
+// データと画像の通信には、ログイン中ならその人の鍵を付ける
+const authFetch = async (input, init = {}) => {
+  const { data } = await auth.getSession();
+  const headers = new Headers(init.headers);
+  if (!headers.has("apikey")) headers.set("apikey", PUBLISHABLE_KEY);
+  headers.set("Authorization", `Bearer ${data.session?.access_token ?? PUBLISHABLE_KEY}`);
+  return fetch(input, { ...init, headers });
+};
+
+const rest = new PostgrestClient(`${SUPABASE_URL}/rest/v1`, { headers: { apikey: PUBLISHABLE_KEY }, fetch: authFetch });
+
+export const supabase = {
+  auth,
+  from: (table) => rest.from(table),
+  rpc: (fn, args, opts) => rest.rpc(fn, args, opts),
+  storage: new StorageClient(`${SUPABASE_URL}/storage/v1`, { apikey: PUBLISHABLE_KEY }, authFetch),
+};
 
 // サイトの起点URL（GitHub Pages ではリポジトリ名のフォルダの下になる）
 export const siteUrl = (path = "") =>

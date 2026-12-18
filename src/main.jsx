@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -6,10 +6,10 @@ import "./components/app.css";
 import Home from "./pages/Home";
 import Ledger from "./pages/Ledger";
 import Sheet from "./pages/Sheet";
-import Edit from "./pages/Edit";
-import Import from "./pages/Import";
-import Login from "./pages/Login";
-import Legacy from "./pages/Legacy";
+const Edit = lazy(() => import("./pages/Edit"));
+const Import = lazy(() => import("./pages/Import"));
+const Login = lazy(() => import("./pages/Login"));
+const Legacy = lazy(() => import("./pages/Legacy"));
 import V2Frame from "./components/V2Frame";
 
 function NotFound() {
@@ -26,6 +26,7 @@ function NotFound() {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <Suspense fallback={<p className="loading" style={{ padding: 24 }}>LOADING…</p>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/ledger" element={<Ledger />} />
@@ -38,6 +39,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/KaiSheet" element={<Legacy />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
     <Toaster position="top-center" />
   </React.StrictMode>
