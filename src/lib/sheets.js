@@ -14,7 +14,7 @@ export const ledgerOf = (t, r) => (t === "kaii" ? "kai" : r.classification === "
 export const clsOf = (r) => r.classification || "未設定";
 export const imgsOf = (r) => (r.avatar_urls?.length ? r.avatar_urls : r.avatar_url ? [r.avatar_url] : []).filter(Boolean);
 export const keyOf = (t, id) => `${t}:${id}`;
-export const sheetPath = (t, id) => `/sheet?type=${t}&id=${id}`;
+export const sheetPath = (t, id) => `/s/${id}/`; // 共有にも使う短いURL（公開時に名前と立ち絵のカード付きの頁を作る）
 export const sheetUrl = (t, id) => siteUrl(sheetPath(t, id)); // コマの参照先など、外に出すURL
 export const tagNames = (tags) => (tags || []).map((t) => (typeof t === "string" ? t : t?.name)).filter(Boolean);
 export const pad = (n) => String(n).padStart(3, "0");

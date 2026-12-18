@@ -1,16 +1,19 @@
-# main に push すると GitHub Pages に公開する
+# main に push したとき、手動、1時間ごとに GitHub Pages へ公開する
+# 1時間ごとに作り直すのは、新しく公開されたシートの共有カード（OGP）の頁を作るため
 name: deploy
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,6 +23,28 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.*
+      # 共有カードに使う書体（Google Fonts。OFL）
+      - uses: actions/cache@v4
+        with:
+          path: .fonts
+          key: fonts-v1
+      - name: fonts
+        run: |
+          mkdir -p .fonts && cd .fonts
+          get() { [ -s "$2" ] || curl -sfL -o "$2" "https://raw.githubusercontent.com/google/fonts/main/$1"; }
+          get "ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf" "NotoSansJP[wght].ttf"
+          get "ofl/sharetechmono/ShareTechMono-Regular.ttf" "ShareTechMono-Regular.ttf"
+          get "ofl/chakrapetch/ChakraPetch-SemiBold.ttf" "ChakraPetch-SemiBold.ttf"
+      # 描いた共有カードは使い回し、変わったシートの分だけ描き直す
+      - uses: actions/cache@v4
+        with:
+          path: .og-cache/img
+          key: og-${{ github.run_id }}
+          restore-keys: og-
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

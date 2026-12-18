@@ -30,6 +30,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/" element={<Home />} />
         <Route path="/ledger" element={<Ledger />} />
         <Route path="/sheet" element={<Sheet />} />
+        <Route path="/s/:id" element={<Sheet />} />
         <Route path="/edit" element={<Edit />} />
         <Route path="/import" element={<Import />} />
         <Route path="/login" element={<Login />} />

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import V2Frame from "@/components/V2Frame";
 import V2Stage from "@/components/V2Stage";
 import V2Share from "@/components/V2Share";
 import V2SheetBody from "@/components/V2SheetBody";
 import useSheets from "@/components/useSheets";
-import { LEDGERS, ledgerOf, inLedger, imgsOf, pad, getSheet, setPublic } from "@/lib/sheets";
+import { LEDGERS, sheetUrl, ledgerOf, inLedger, imgsOf, pad, getSheet, setPublic } from "@/lib/sheets";
 import { exportHumanCharacter, exportKaiiCharacter, downloadJson } from "@/lib/tfcsExport";
 import KomaOptions from "@/components/koma/KomaOptions";
 import { loadNote, mergeSections } from "@/lib/privateNotes";
@@ -14,8 +14,10 @@ import { loadNote, mergeSections } from "@/lib/privateNotes";
 // 人物照会DB v2 シート（閲覧・共有・コマ出力）
 export default function V2Sheet() {
   const [sp] = useSearchParams();
-  const t = sp.get("type") === "kaii" ? "kaii" : "human";
-  const id = sp.get("id");
+  const params = useParams();
+  // 共有用の短いURL /s/<id>/ と、旧来の /sheet?type=&id= の両方を受け付ける
+  const id = params.id || sp.get("id");
+  const [t, setT] = useState(sp.get("type") === "kaii" ? "kaii" : "human");
   const { data, reload } = useSheets();
   const [r, setR] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -25,10 +27,10 @@ export default function V2Sheet() {
 
   useEffect(() => {
     if (!data) return;
-    const hit = data.items.find((x) => x.t === t && x.r.id === id);
-    if (hit) { setR(hit.r); return; }
-    getSheet(id).then((x) => (x && x.t === t ? setR(x.r) : setMissing(true)), () => setMissing(true));
-  }, [data, t, id]);
+    const hit = data.items.find((x) => x.r.id === id);
+    if (hit) { setT(hit.t); setR(hit.r); return; }
+    getSheet(id).then((x) => (x ? (setT(x.t), setR(x.r)) : setMissing(true)), () => setMissing(true));
+  }, [data, id]);
 
   const isOwner = !!(r && data?.isOwner(r));
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function V2Sheet() {
   const no = r ? list.findIndex((x) => x.r.id === r.id) + 1 : 0;
 
   const copyUrl = async (msg) => {
-    try { await navigator.clipboard.writeText(window.location.href); toast.success(msg); }
+    try { await navigator.clipboard.writeText(sheetUrl(t, r.id)); toast.success(msg); }
     catch { toast.error("コピーできませんでした。アドレス欄からコピーしてください"); }
   };
   const publish = async () => {

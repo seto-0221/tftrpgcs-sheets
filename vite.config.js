@@ -1,10 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
 
-// GitHub Pages では https://seto-0221.github.io/tftrpgcs-sheets/ の下に置かれる
+const site = JSON.parse(readFileSync(new URL("./site.config.json", import.meta.url), "utf8"));
+
+// 公開先の住所は site.config.json で決める（ビルド後の頁作りも同じものを読む）
 export default defineConfig({
-  base: "/tftrpgcs-sheets/",
+  base: site.base,
   plugins: [react()],
   optimizeDeps: { exclude: ["@jsquash/webp"] }, // 変換用のwasmを正しく読むため
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
