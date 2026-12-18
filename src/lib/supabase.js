@@ -17,13 +17,24 @@ const auth = new AuthClient({
   flowType: "pkce",
 });
 
-// データと画像の通信には、ログイン中ならその人の鍵を付ける
+// データと画像の通信には、ログイン中ならその人の鍵を付ける。
+// 鍵が無効（アカウント削除・期限切れで更新できない等）なら、ログアウトして閲覧者としてやり直す。
+// そうしないと公開シートの読み込みまで止まってしまう
 const authFetch = async (input, init = {}) => {
   const { data } = await auth.getSession();
-  const headers = new Headers(init.headers);
-  if (!headers.has("apikey")) headers.set("apikey", PUBLISHABLE_KEY);
-  headers.set("Authorization", `Bearer ${data.session?.access_token ?? PUBLISHABLE_KEY}`);
-  return fetch(input, { ...init, headers });
+  const token = data.session?.access_token;
+  const send = (t) => {
+    const headers = new Headers(init.headers);
+    if (!headers.has("apikey")) headers.set("apikey", PUBLISHABLE_KEY);
+    headers.set("Authorization", `Bearer ${t ?? PUBLISHABLE_KEY}`);
+    return fetch(input, { ...init, headers });
+  };
+  const res = await send(token);
+  if (token && res.status === 401) {
+    await auth.signOut({ scope: "local" }).catch(() => {});
+    return send(null);
+  }
+  return res;
 };
 
 const rest = new PostgrestClient(`${SUPABASE_URL}/rest/v1`, { headers: { apikey: PUBLISHABLE_KEY }, fetch: authFetch });

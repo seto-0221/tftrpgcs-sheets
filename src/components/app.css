@@ -333,7 +333,7 @@ min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);o
 .v2 .claim button{flex:none;min-height:48px;padding:0 18px;border:0;background:var(--sumi);color:#fff;font:inherit;font-weight:700}
 .v2 .claim button:disabled{opacity:.4}
 .v2 .claim a{display:inline-block;margin-top:8px;font-size:13px;color:var(--ink)}
-.v2 .notice{border-top:2px solid var(--sumi);border-bottom:1px solid var(--rule);padding:18px 0 14px}
+.v2 .notice{margin-top:28px;border-top:2px solid var(--sumi);border-bottom:1px solid var(--rule);padding:18px 0 14px}
 .v2 .notice .tag{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--sub)}
 .v2 .notice .tag::before{content:"";width:8px;height:8px;background:var(--shu)}
 .v2 .notice h2{margin-top:0}
