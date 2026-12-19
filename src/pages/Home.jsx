@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
 import ClaimLegacy from "@/components/ClaimLegacy";
@@ -27,7 +27,8 @@ export default function V2() {
   const [busy, setBusy] = useState(false);
   // 新規作成：下書き（非公開）を作って、すぐ編集画面へ
   const create = async (t) => {
-    if (!data?.user) return nav("/login?next=%2F");
+    // ログインしていなければ、ログイン後にこの作成の続きから戻ってくる
+    if (!data?.user) return nav(`/login?next=${encodeURIComponent(`/?create=${t}`)}`);
     setBusy(true);
     const base = t === "kaii"
       ? { name: "名称未設定の界異", evasion_type: "なし", supply_equipment: [], background_sections: [{ content: "", is_public: true }] }
@@ -41,6 +42,15 @@ export default function V2() {
       setBusy(false);
     }
   };
+  // ログインから戻ってきたとき（/?create=human）、作成を続ける。住所からは消して、再読み込みで二重に作らない
+  const resumed = useRef(false);
+  useEffect(() => {
+    const t = new URLSearchParams(loc.search).get("create");
+    if (!data || resumed.current || !["human", "kaii"].includes(t)) return;
+    resumed.current = true;
+    nav("/", { replace: true });
+    if (data.user) create(t);
+  }, [data, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (e) => { e.preventDefault(); nav(`/ledger?l=${scope}&q=${encodeURIComponent(q)}`); };
   const items = data?.items ?? [];
   return (
@@ -48,8 +58,9 @@ export default function V2() {
       <section className="hero xs"><div className="wrap">
         <h1>人物照会DB</h1>
         <p className="en">PERSONNEL INQUIRY DATABASE</p>
+        <p className="what">本照会DBは『タクティカル祓魔師TRPG』の非公式キャラクターシート作成・照会システムである。</p>
         <form className="q" role="search" onSubmit={go}>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグで照会" aria-label="照会する語句" autoComplete="off" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグ" aria-label="照会する語句" autoComplete="off" />
           <button className="press" type="submit">照会</button>
         </form>
         <div className="scope" role="radiogroup" aria-label="照会する台帳">

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { imgsOf, sheetPath, pad } from "@/lib/sheets";
+import { imgsOf, sheetPath, pad, tagNames } from "@/lib/sheets";
 import { selection } from "@/lib/koma";
 import { thumbOf } from "@/lib/images";
 
@@ -9,6 +9,7 @@ const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "m
 export default function V2Row({ x, no, total, checked }) {
   const { t, r, key } = x;
   const img = imgsOf(r)[0];
+  const tags = [...new Set(tagNames(r.tags))];
   const af = t === "kaii"
     ? r.rank || "号級未設定"
     : r.classification
@@ -17,8 +18,8 @@ export default function V2Row({ x, no, total, checked }) {
       : null;
   return (
     <li className="it">
-      <label className="ck">
-        <input type="checkbox" checked={checked} onChange={() => selection.toggle(key)} aria-label={`${r.name}を選択`} />
+      <label className="ck" title="コマ出力・JSON出力の対象にする">
+        <input type="checkbox" checked={checked} onChange={() => selection.toggle(key)} aria-label={`${r.name}を出力対象にする`} />
       </label>
       <Link to={sheetPath(t, r.id)}>
         <div className="th">
@@ -28,6 +29,7 @@ export default function V2Row({ x, no, total, checked }) {
         </div>
         <div>
           {no && <span className="no">{pad(no)} / {pad(total)}</span>}
+          {r.name_furigana && <div className="yomi">{r.name_furigana}</div>}
           <div className="who"><i>[</i>{r.name}<i>]</i>{!r.is_public && <span className="priv">非公開</span>}</div>
           <div className="af">
             {af ?? <span className="warn">分類未設定</span>}
@@ -35,6 +37,7 @@ export default function V2Row({ x, no, total, checked }) {
             {r.player_name && `　PL ${r.player_name}`}
           </div>
           <div className="st">{AB.map(([a, k]) => <span key={k}>{a}<b>{r[k] ?? 0}</b></span>)}</div>
+          {tags.length > 0 && <ul className="tg" aria-label="タグ">{tags.slice(0, 3).map((g) => <li key={g}>{g}</li>)}{tags.length > 3 && <li className="more">+{tags.length - 3}</li>}</ul>}
         </div>
       </Link>
     </li>

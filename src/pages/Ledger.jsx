@@ -14,7 +14,7 @@ const SORTS = {
   reg: { n: "登録順", f: (a) => a },
   new: { n: "新しい順", f: (a) => [...a].reverse() },
   upd: { n: "更新が新しい順", f: (a) => [...a].sort((p, q) => time(q, "updated_date") - time(p, "updated_date")) },
-  name: { n: "名前順", f: (a) => [...a].sort((p, q) => yomi(p).localeCompare(yomi(q), "ja")) },
+  name: { n: "読み順（ふりがな）", f: (a) => [...a].sort((p, q) => yomi(p).localeCompare(yomi(q), "ja")) },
 };
 
 // 人物照会DB v2 台帳（祓魔師／呪詛犯罪者／界異／全台帳）
@@ -39,6 +39,12 @@ export default function V2Ledger() {
   const setParam = (k, v) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
   const toggleCls = (c) => setCls((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; });
   const submit = (e) => { e.preventDefault(); setParam("q", q); };
+  // 絞り込みを1つでもかけているか。かけていれば「条件を初期化」を出す
+  const filtered = !!q || !!tag || (l === "exorcist" && cls.size !== CLASSES.length);
+  const reset = () => {
+    setQ(""); setCls(new Set(CLASSES));
+    const n = new URLSearchParams(sp); n.delete("q"); n.delete("t"); setSp(n, { replace: true });
+  };
   return (
     <V2Frame user={data?.user} active="ledger">
       <div className="lh"><div className="wrap">
@@ -53,9 +59,10 @@ export default function V2Ledger() {
       <div className="wrap ledw">
         <div className="cond">
           <form className="q" role="search" onSubmit={submit}>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグで絞る（スペースで複数）" aria-label="台帳内を絞り込む語句" autoComplete="off" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・所属・タグ" aria-label="台帳内を絞り込む語句" aria-describedby="qhelp" autoComplete="off" />
             <button className="press" type="submit">絞る</button>
           </form>
+          <p className="qhelp" id="qhelp">スペースで区切ると、すべての語を含むシートに絞ります。</p>
           <label className="sortby"><span>並び順</span>
             <select value={sort} onChange={(e) => setParam("s", e.target.value === "reg" ? "" : e.target.value)}>
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.n}</option>)}
@@ -82,11 +89,17 @@ export default function V2Ledger() {
           )}
         </div>
         <div className="meta">
-          <span className="num">{!data ? "照会中…" : rows.length === all.length ? `${pad(all.length)} 件` : `${pad(all.length)} 件中 ${pad(rows.length)} 件`}</span>
-          <button type="button" className="press" onClick={() => selection.addAll(rows.map((x) => x.key))} disabled={!rows.length}>表示中をすべて選択</button>
+          <span className="cnt">{!data ? "照会中…" : filtered ? <>該当 <b className="num">{pad(rows.length)}</b> 件／登録 <span className="num">{pad(all.length)}</span> 件</> : <>登録 <b className="num">{pad(all.length)}</b> 件</>}</span>
+          {filtered && <button type="button" className="press" onClick={reset}>条件を初期化</button>}
+          <button type="button" className="press" onClick={() => selection.addAll(rows.map((x) => x.key))} disabled={!rows.length}>表示中をすべて出力対象に</button>
         </div>
         <ul className="list" style={{ marginBottom: 110 }}>
-          {data && rows.length === 0 && <li className="empty">条件に合うシートはありません。語句や分類の絞り込みを見直してください。</li>}
+          {data && rows.length === 0 && (
+            <li className="empty">
+              <p>条件に合うシートはありません。</p>
+              {filtered && <button type="button" className="btn press" onClick={reset}>条件を初期化</button>}
+            </li>
+          )}
           {rows.map((x) => <V2Row key={x.key} x={x} no={all.indexOf(x) + 1} total={all.length} checked={sel.includes(x.key)} />)}
         </ul>
       </div>

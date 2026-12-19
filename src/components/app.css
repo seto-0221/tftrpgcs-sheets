@@ -464,3 +464,33 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .doc .dlink{margin-top:32px;font-size:14px}
 .v2 .ft .fl2{display:flex;gap:16px;margin-top:12px}
 .v2 .ft .fl2 a{color:#d4d6dd;text-underline-offset:3px}
+
+/* 2026-12-19 指摘対応：何のサイトか・件数・初期化・出力対象・読み仮名・タグ・立ち絵の読み込み */
+.v2 .hero .what{margin:-10px 0 18px;font-size:12px;line-height:1.7;color:#c3c6ce;text-wrap:pretty}
+.v2 .qhelp{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--sub)}
+.v2 .meta{flex-wrap:wrap;gap:0 4px}
+.v2 .meta .cnt{margin-right:auto}
+.v2 .meta .cnt b{font:400 15px/1 var(--mono);color:var(--ink);margin:0 2px}
+.v2 .meta .cnt .num{font-family:var(--mono)}
+.v2 .empty p{margin:0 0 14px}
+.v2 .it .yomi{font-size:11px;line-height:1.3;color:var(--sub);margin-top:2px}
+.v2 .it .tg{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:6px 0 0;padding:0}
+.v2 .it .tg li{font-size:11px;line-height:1;padding:4px 6px;border:1px solid var(--line);color:var(--sub);max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2 .it .tg li.more{border-color:transparent;padding-left:0}
+.v2 .boot{cursor:pointer}
+.v2 .stage .ld2{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font:500 12px/1.4 var(--jp);letter-spacing:.08em;color:#9a9ea8;white-space:nowrap}
+.v2 .stage .ld2:not(.err)::after{content:"";display:block;height:1px;margin-top:10px;background:linear-gradient(90deg,transparent,var(--shu),transparent);background-size:200% 100%;animation:ld2 1.2s linear infinite}
+.v2 .stage .ld2.err{color:#c3c6ce}
+@keyframes ld2{from{background-position:100% 0}to{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.v2 .stage .ld2::after{animation:none}}
+.v2 .meta .cnt{flex:1 1 auto}
+.v2 .meta button:last-child{margin-left:auto}
+@media(max-width:599px){
+  .v2 .meta .cnt{flex-basis:100%;padding:6px 0 0}
+  .v2 .meta button{padding:0 12px 0 0}
+  .v2 .meta button:last-child{padding:0 0 0 12px}
+}
+/* タグの列は続きがあることを右端のフェードで示す */
+.v2 .tagf{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}
+.v2 .selbar p{white-space:nowrap;min-width:0;flex:1 1 auto}
+@media(max-width:420px){.v2 .selbar .wrap{gap:6px}.v2 .selbar button{padding:0 10px;font-size:13px}.v2 .selbar button.x{padding:0 4px}}

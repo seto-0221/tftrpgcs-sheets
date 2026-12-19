@@ -17,9 +17,9 @@ export default function V2SelBar({ items }) {
     <>
       <div className={`selbar${entries.length && !koma ? " on" : ""}`} role="region" aria-label="選択中のシート">
         <div className="wrap">
-          <p><b className="num">{entries.length}</b>件選択中<span>人物{h}・界異{entries.length - h}</span></p>
-          <button type="button" className="x press" onClick={selection.clear}>解除</button>
-          <button type="button" className="press" onClick={json}>JSON</button>
+          <p><b className="num">{entries.length}</b>件を指定中<span>人物{h}・界異{entries.length - h}</span></p>
+          <button type="button" className="x press" onClick={selection.clear}>指定解除</button>
+          <button type="button" className="press" onClick={json}>JSON出力</button>
           <button type="button" className="fill press" onClick={() => setKoma(true)}>コマ出力</button>
         </div>
       </div>

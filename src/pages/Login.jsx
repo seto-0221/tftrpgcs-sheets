@@ -10,7 +10,9 @@ const PROVIDERS = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twit
 // ログイン。外部サービスかメールのリンクで入る。ログインが済むと元の画面へ戻る
 export default function Login() {
   const [sp] = useSearchParams();
-  const next = sp.get("next") || "/";
+  // 戻り先はこのサイトの中だけ（//他サイト や \ を使った外への飛ばしは受け付けない）
+  const raw = sp.get("next") || "/";
+  const next = /^\/(?![\/\\])/.test(raw) ? raw : "/";
   const nav = useNavigate();
   const { ready, user } = useSession();
   const [email, setEmail] = useState("");

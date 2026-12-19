@@ -27,7 +27,7 @@ export default function V2Boot() {
 
   if (state === "gone") return null;
   return (
-    <div className={`boot${state === "out" ? " out" : ""}`} aria-hidden="true">
+    <div className={`boot${state === "out" ? " out" : ""}`} aria-hidden="true" onClick={() => { setState("out"); setTimeout(() => setState("gone"), 480); }}>
       <div className="in">
         <img src={`${import.meta.env.BASE_URL}title.svg`} alt="" />
         <p><span>TERMINAL BOOT</span><span>ENV-DEPT / JINGI</span></p>
