@@ -122,3 +122,6 @@ export function matches(x, q) {
     .filter(Boolean).map((s) => String(s).toLowerCase());
   return kws.every((k) => texts.some((s) => s.includes(k)));
 }
+
+// 未記入（null・空欄）か。0 は記入済みの値として扱う
+export const blank = (v) => v === null || v === undefined || v === "";

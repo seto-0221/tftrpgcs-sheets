@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { imgsOf, sheetPath, pad, tagNames } from "@/lib/sheets";
+import { imgsOf, sheetPath, pad, tagNames, blank } from "@/lib/sheets";
 import { selection } from "@/lib/koma";
 import { thumbOf } from "@/lib/images";
 
@@ -36,7 +36,7 @@ export default function V2Row({ x, no, total, checked }) {
             {t === "kaii" && "　界異"}
             {r.player_name && `　PL ${r.player_name}`}
           </div>
-          <div className="st">{AB.map(([a, k]) => <span key={k}>{a}<b>{r[k] ?? 0}</b></span>)}</div>
+          <div className="st">{AB.map(([a, k]) => <span key={k}>{a}{blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}</span>)}</div>
           {tags.length > 0 && <ul className="tg" aria-label="タグ">{tags.slice(0, 3).map((g) => <li key={g}>{g}</li>)}{tags.length > 3 && <li className="more">+{tags.length - 3}</li>}</ul>}
         </div>
       </Link>

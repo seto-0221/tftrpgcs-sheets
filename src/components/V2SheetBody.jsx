@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
-import { tagNames } from "@/lib/sheets";
+import { tagNames, blank } from "@/lib/sheets";
 import { humanSecondary } from "@/lib/koma";
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
@@ -60,8 +61,9 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       <h3 className="bar">PROFILE<span>基本情報</span></h3>
       <dl className="kv">{kv.filter(([, v]) => v).map(([a, v]) => [<dt key={a}>【{a}】</dt>, <dd key={a + "v"}>{v}</dd>])}</dl>
       <h3 className="bar">SPEC<span>能力値</span></h3>
-      <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small><b>{r[k] ?? 0}</b>{mod(r, k)}</div>)}</div>
-      <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small><b>{kai ? r[k] ?? "—" : sec[k]}</b></div>)}</div>
+      <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small>{blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}{mod(r, k)}</div>)}</div>
+      <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small>{kai && blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{kai ? r[k] : sec[k]}</b>}</div>)}</div>
+      {(AB.some(([, k]) => blank(r[k])) || (kai && dv.some(([, k]) => blank(r[k])))) && <p className="nanote">「—」は記入されていない項目です。0とは区別しています。</p>}
       {lists.map(([a, k, en]) => <ItemSection key={k} en={en} ja={a} items={r[k]} />)}
       {!kai && log.length > 0 && (
         <>
@@ -84,7 +86,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       )}
       {bgs.length > 0 && <h3 className="bar">OVERVIEW<span>背景</span></h3>}
       {bgs.map((s, i) => <p key={i} className="txt">{s.content}{s.is_public === false && "（非公開の欄）"}</p>)}
-      {tags.length > 0 && <ul className="tg">{tags.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {tags.length > 0 && <ul className="tg tgl" aria-label="タグ（押すと台帳をそのタグで絞り込みます）">{tags.map((x) => <li key={x}><Link to={`/ledger/?l=all&t=${encodeURIComponent(x)}`}>{x}</Link></li>)}</ul>}
     </>
   );
 }

@@ -494,3 +494,13 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .tagf{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}
 .v2 .selbar p{white-space:nowrap;min-width:0;flex:1 1 auto}
 @media(max-width:420px){.v2 .selbar .wrap{gap:6px}.v2 .selbar button{padding:0 10px;font-size:13px}.v2 .selbar button.x{padding:0 4px}}
+/* 未記入と0を分ける */
+.v2 b.na{color:var(--sub);font-weight:400}
+.v2 .nanote{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--sub)}
+/* シートのタグから台帳の絞り込みへ */
+.v2 .tgl li{padding:0;border:0}
+.v2 .tgl a{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:12px;transition:border-color 120ms,background-color 120ms}
+.v2 .tgl a::before{content:"#";color:var(--sub);margin-right:2px}
+@media(hover:hover){.v2 .tgl a:hover{border-color:var(--ink)}}
+.v2 .tgl a:active{transform:scale(.96)}
+.v2 .tgl a:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
