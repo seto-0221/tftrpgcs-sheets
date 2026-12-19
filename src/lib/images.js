@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, SUPABASE_URL } from "@/lib/supabase";
 
 // 立ち絵の置き場。Supabase Storage の容量と転送量を節約するため、
 // 送る前にブラウザでWebPに縮めて、本体と一覧用の小さい画像の2枚を置く。
@@ -99,9 +99,23 @@ export async function removeImages(urls) {
     const { data, error } = await supabase.from("sheets").select("data->avatar_urls, data->avatar_url").eq("owner_id", user.id);
     if (error) return;
     const used = new Set(data.flatMap((r) => [...(r.avatar_urls || []), r.avatar_url]).filter(Boolean));
-    const paths = mine.filter((u) => !used.has(u)).map(ownPath)
+    const free = mine.filter((u) => !used.has(u));
+    // 旧サイトから移した画像（legacy/…）は本人には消せないので、サーバー側に片付けを頼む
+    const isLegacy = (u) => ownPath(u).startsWith("legacy/");
+    const paths = free.filter((u) => !isLegacy(u)).map(ownPath)
       .flatMap((p) => (/\.m\.webp$/.test(p) ? [p, p.replace(/\.m\.webp$/, ".t.webp")] : [p]));
     if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
+    const legacy = free.filter(isLegacy);
+    if (legacy.length) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        await fetch(`${SUPABASE_URL}/functions/v1/release-images`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}`, "content-type": "application/json" },
+          body: JSON.stringify({ urls: legacy }),
+        });
+      }
+    }
   } catch { /* 画像が残るだけなので黙って続ける */ }
 }
 

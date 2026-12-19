@@ -8,7 +8,7 @@ import V2SelBar from "@/components/V2SelBar";
 import { useSelection } from "@/lib/koma";
 import useSheets from "@/components/useSheets";
 import { supabase, SUPABASE_URL, siteUrl } from "@/lib/supabase";
-import { signOut } from "@/lib/session";
+import { signOut, takeAuthError } from "@/lib/session";
 import { invalidateSheets, pad, matches } from "@/lib/sheets";
 
 const NAMES = { email: "メール", discord: "Discord", google: "Google", x: "X（Twitter）", twitter: "X（Twitter）", apple: "Apple" };
@@ -35,9 +35,16 @@ export default function Me() {
     supabase.auth.getUserIdentities().then(({ data: d }) => setIds(d?.identities || []), () => setIds([]));
   }, [user]);
 
+  // ログイン方法を追加できなかったときの案内（追加の画面から戻ってきたときと、押した直後の両方）
+  const linkError = (code) => {
+    if (code === "identity_already_exists") return toast.error("そのアカウントは、すでに別のアカウントのログイン方法になっています。先にそちらでログインしてアカウントを削除してから、もう一度追加してください", { duration: 10000 });
+    if (code === "manual_linking_disabled") return toast.error("いまはログイン方法を追加できません。時間をおいて試してください");
+    toast.error("ログイン方法を追加できませんでした");
+  };
+  useEffect(() => { const e = takeAuthError(); if (e) linkError(e); }, []);
   const link = async (provider) => {
     const { error } = await supabase.auth.linkIdentity({ provider, options: { redirectTo: siteUrl("/me") } });
-    if (error) toast.error("このログイン方法はまだ追加できません");
+    if (error) linkError(error.code);
   };
   const unlink = async (identity) => {
     if (ids.length < 2) return toast.error("ログイン方法が1つだけのときは外せません");
