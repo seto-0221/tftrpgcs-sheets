@@ -5,7 +5,8 @@ import V2Frame from "@/components/V2Frame";
 import { useSession, signInWith, signInWithEmail } from "@/lib/session";
 import { invalidateSheets } from "@/lib/sheets";
 
-const PROVIDERS = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"]];  // Apple は Apple Developer Program（有料）の登録後に足す
+// X は、Xの許可画面に「信頼性に欠ける開発者」と出るあいだは隠す（Xに解除を依頼中。解除されたら戻す）
+const PROVIDERS = [["discord", "Discord"], ["google", "Google"] /* , ["x", "X（Twitter）"] */];  // Apple は Apple Developer Program（有料）の登録後に足す
 
 // ログイン。外部サービスかメールのリンクで入る。ログインが済むと元の画面へ戻る
 export default function Login() {

@@ -12,7 +12,8 @@ import { signOut, takeAuthError } from "@/lib/session";
 import { invalidateSheets, pad, matches } from "@/lib/sheets";
 
 const NAMES = { email: "メール", discord: "Discord", google: "Google", x: "X（Twitter）", twitter: "X（Twitter）", apple: "Apple" };
-const LINKABLE = [["discord", "Discord"], ["google", "Google"], ["x", "X（Twitter）"]];
+// X は、Xの許可画面に「信頼性に欠ける開発者」と出るあいだは追加ボタンを隠す（すでに付いているXはそのまま使える）
+const LINKABLE = [["discord", "Discord"], ["google", "Google"] /* , ["x", "X（Twitter）"] */];
 
 // マイページ：ログイン方法、自分のシート、旧サイトからの引き継ぎ、アカウントの削除
 export default function Me() {
