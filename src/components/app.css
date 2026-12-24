@@ -533,7 +533,7 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .att dd ol{margin:0;padding-left:1.4em}
 .v2 .items .ihn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex:1;min-width:0}
 .v2 .dpv .atb{display:flex;margin:0 0 4px}
-.v2 .dpv:has(.atb){white-space:normal}
+.v2 .dpv:has(.atb:not(:empty)){white-space:normal}
 .v2 .att .atx+.atx{margin-top:6px}
 .v2 .att .atx b{display:block}
 .v2 .att .atx span{display:block}
