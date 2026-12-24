@@ -8,6 +8,7 @@ import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, PROTO_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
+import { dropStale } from "@/lib/initialData";
 import ProtoExtra, { ProtoBadge } from "@/components/edit/ProtoExtra";
 import { ImplantCheck, ImplantBadge, ImplantSum } from "@/components/edit/Implant";
 import { IMPLANT_LISTS } from "@/lib/implant";
@@ -89,6 +90,14 @@ export default function V2Edit() {
 
   const set = (k, v) => {
     setDirty(true);
+    if (t === "human" && (k === "classification" || k === "affiliation")) {
+      // 分類・所属先を変えたら、前のもので「まとめて入れる」から入れた項目を外す
+      const next = { ...d, [k]: v, ...(k === "classification" ? { affiliation: "", affiliation_custom: "", classification_custom: "" } : {}) };
+      const { patch, removed } = dropStale(next);
+      setD({ ...next, ...patch });
+      if (removed.length) toast(`前の${k === "classification" ? "分類" : "所属先"}で入れた${removed.length}件を外しました`, { description: removed.join("、") });
+      return;
+    }
     setD((p) => ({ ...p, [k]: v, ...(k === "classification" ? { affiliation: "", affiliation_custom: "", classification_custom: "" } : {}) }));
   };
   const touch = (f) => (v) => { setDirty(true); f(v); };

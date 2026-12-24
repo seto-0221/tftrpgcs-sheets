@@ -149,21 +149,32 @@ export const BY_AFFILIATION = {
 
 const LISTS = ["supply_equipment", "offensive_implements", "defensive_implements", "exorcism", "skills"];
 
+// どこから付いたか：common（全員）／class:分類／aff:所属先。足した項目に init として残し、所属先を変えたら外す
+const srcOf = (p, d) => (p === COMMON ? "common" : p === BY_CLASS[d.classification] ? `class:${d.classification}` : `aff:${d.affiliation}`);
+const partsOf = (d) => [COMMON, BY_CLASS[d.classification], BY_AFFILIATION[d.affiliation]].filter(Boolean);
+
 // シート d に足すものを計算する。すでに同じ名前があるものは足さない
 // 同じ名前があって効果が空なら、効果だけ入れる
-// 返り値：{ patch（書き換える一覧）, added（足した名前）, filled（効果を入れた名前）, later（条件を満たしたら付くもの） }
-export function initialFor(d) {
-  const parts = [COMMON, BY_CLASS[d.classification], BY_AFFILIATION[d.affiliation]].filter(Boolean);
-  const patch = {}, added = [], filled = [], later = [];
+// 「自動修得（いずれか一つ）」は choice[キー] で選んだ1つだけ入れる。候補は picks に返す（すでにどれかを持っていれば聞かない）
+// 返り値：{ patch, added, filled, later（条件を満たしたら付くもの）, picks: [{ src, label, options }] }
+export function initialFor(d, choice = {}) {
+  const parts = partsOf(d);
+  const patch = {}, added = [], filled = [], later = [], picks = [];
   const replaced = Object.keys(BY_CLASS[d.classification]?.replace || {}); // 教派連合会では形代などを入れない
   const cur = (k) => (patch[k] ?? d[k] ?? []);
+  const has = (k, name) => cur(k).some((y) => (y.name || "").trim() === name);
   for (const p of parts) {
+    const src = srcOf(p, d);
     if (p.replace) {
       // 基本の支給装備を、その分類のものに置き換える（個数はそのまま）
       patch.supply_equipment = cur("supply_equipment").filter((x) => !(x.name in p.replace) || !(p.supply_equipment || []).some((y) => y.name === p.replace[x.name]));
     }
     for (const k of LISTS) {
+      const pk = (p[k] || []).filter((x) => x.category === "auto_pick");
+      const picked = pk.length && !pk.some((x) => has(k, x.name)) ? choice[`${src}:${k}`] : null;
+      if (pk.length && !pk.some((x) => has(k, x.name))) picks.push({ key: `${src}:${k}`, options: pk.map((x) => x.name) });
       for (const x of p[k] || []) {
+        if (x.category === "auto_pick" && x.name !== picked) continue;
         if (x.cond && !x.cond(d)) { later.push(`${x.name}（${x.condText}で修得）`); continue; }
         if (p === COMMON && replaced.includes(x.name)) continue;
         const at = cur(k).findIndex((y) => (y.name || "").trim() === x.name);
@@ -172,15 +183,39 @@ export function initialFor(d) {
           continue;
         }
         const { cond: _c, condText: _t, qtyOf, ...rest } = x;
-        const v = { ...rest, ...(qtyOf ? { quantity: qtyOf(d) } : {}) };
+        const v = { ...rest, init: src, ...(qtyOf ? { quantity: qtyOf(d) } : {}) };
         if (v.quantity === undefined) delete v.quantity;
         patch[k] = [...cur(k), v];
         added.push(x.name);
       }
     }
   }
-  return { patch, added, filled, later };
+  return { patch, added, filled, later, picks };
 }
+
+// 引用文そのまま → どこから付いたか（init を付ける前に入れたものを見分ける）
+const DESC_SRC = new Map();
+for (const [src, p] of [["common", COMMON], ...Object.entries(BY_CLASS).map(([c, p]) => [`class:${c}`, p]), ...Object.entries(BY_AFFILIATION).map(([a, p]) => [`aff:${a}`, p])]) {
+  for (const k of LISTS) for (const x of p[k] || []) DESC_SRC.set(x.description, src);
+}
+// 分類・所属先を変えたとき、前の分類・所属先で「まとめて入れる」から入ったものを外す
+// 返り値：{ patch（書き換える一覧）, removed（外した名前） }
+export function dropStale(d) {
+  const ok = new Set(["common", `class:${d.classification}`, `aff:${d.affiliation}`]);
+  const patch = {}, removed = [];
+  for (const k of LISTS) {
+    const xs = d[k] || [];
+    const keep = xs.filter((x) => {
+      const src = x?.init || DESC_SRC.get(x?.description);
+      if (!src || ok.has(src)) return true;
+      removed.push(x.name);
+      return false;
+    });
+    if (keep.length !== xs.length) patch[k] = keep;
+  }
+  return { patch, removed };
+}
+
 // 新しく人物を作るときの支給装備（効果つき）
 export const basicSupply = () => COMMON.supply_equipment.map((x) => ({ ...x }));
 export const hasInitial = (d) => !!(BY_CLASS[d?.classification] || BY_AFFILIATION[d?.affiliation]);
