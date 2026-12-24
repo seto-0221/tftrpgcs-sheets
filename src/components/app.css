@@ -657,3 +657,19 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .elnr{display:flex;gap:8px;align-items:center}
 .v2 .elnr>input{flex:1;min-width:0}
 .v2 .elnr .slt{flex:none;line-height:1.2;font-size:11px}
+/* ホームの通達 */
+.v2 .ntcs h2 small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--sub)}
+.v2 .ntc{margin-top:12px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.v2 .ntc summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-height:48px;padding:12px 28px 12px 0;cursor:pointer;list-style:none;position:relative}
+.v2 .ntc summary::-webkit-details-marker{display:none}
+.v2 .ntc summary::after{content:"";position:absolute;right:6px;top:20px;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:transform 220ms var(--ease)}
+.v2 .ntc[open] summary::after{transform:translateY(4px) rotate(-135deg)}
+.v2 .ntc summary .num{font-family:var(--mono);font-size:13px;color:var(--sub)}
+.v2 .ntc summary .nno{color:var(--shu)}
+.v2 .ntc summary b{flex-basis:100%;font-size:15px;line-height:1.5;text-wrap:balance}
+.v2 .ntc ol{margin:0 0 16px;padding-left:1.6em;display:grid;gap:8px;font-size:14px;line-height:1.75;text-wrap:pretty}
+.v2 .ntc ol li::marker{font-family:var(--mono);color:var(--sub)}
+.v2 .ntco summary{min-height:44px;padding:10px 0;color:var(--sub);font-size:13px;cursor:pointer}
+@media(min-width:960px){.v2 .ntcs{max-width:820px}}
+@media(prefers-reduced-motion:reduce){.v2 .ntc summary::after{transition:none}}
+.v2 .ntm{min-height:44px;margin:-8px 0 8px;padding:0;border:0;background:none;font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}

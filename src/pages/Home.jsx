@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
 import ClaimLegacy from "@/components/ClaimLegacy";
 import V2Row from "@/components/V2Row";
+import Notices from "@/components/Notices";
 import { basicSupply } from "@/lib/initialData";
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
@@ -79,6 +80,7 @@ export default function V2() {
             <button type="button" className="close press" onClick={hideClaim}>旧サイトは使っていなかったので、この案内を閉じる</button>
           </section>
         )}
+        <Notices />
         <section className="sec">
           <h2>台帳</h2>
           <p className="lead">公開されているシートを台帳ごとに照会できます。</p>
