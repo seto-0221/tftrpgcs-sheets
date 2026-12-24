@@ -27,7 +27,7 @@ export default function InitialFill({ d, setMany }) {
         </>
       ) : <p className="ifn">必ず付くものは入れ済みです。</p>}
       {later.length > 0 && <p className="ifn">ほかに：{later.join("、")}</p>}
-      <p className="ifn">効果は要約です。正確な文面は各項目の出典を見てください。</p>
+      <p className="ifn">効果はルールブックからの引用です。引用元は各項目の最後に載せています。</p>
     </div>
   );
 }
