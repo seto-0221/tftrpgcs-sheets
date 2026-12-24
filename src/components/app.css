@@ -644,9 +644,9 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 /* 引き出し型の窓（共有・コマ出力など）は画面の下端まで。ページ末尾の余白の規則を受けないように */
 .v2>.dlg:not(.hd),.v2>.selbar:not(.hd){margin:0}
 .v2 .sh{margin-bottom:40px}
-/* マイページ：幅が十分あれば、自分のシートも2列に */
-@media(min-width:1240px){
-  .v2 .wrap.me{max-width:1320px}
+/* マイページ：画面の幅ではなく、シート一覧の列の幅で決める（右に設定の列があるため）。640px 以上なら2列 */
+@media(min-width:960px){.v2 .wrap.me{max-width:1320px}}
+.v2 .mmain{container-type:inline-size}
+@container (min-width:640px){
   .v2 .mmain .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
-  .v2 .mmain .list .empty{grid-column:1/-1}
 }
