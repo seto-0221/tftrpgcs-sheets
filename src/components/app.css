@@ -650,3 +650,7 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @container (min-width:640px){
   .v2 .mmain .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 }
+/* ホームの「自分のシート」も、台帳と同じく広い画面では2列 */
+@media(min-width:960px){
+  .v2 #mine .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+}
