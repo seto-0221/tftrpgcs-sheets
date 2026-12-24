@@ -7,6 +7,7 @@ import EditImages from "@/components/edit/EditImages";
 import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
+import { EXORCISM_ATTACH } from "@/lib/exorcism";
 import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
@@ -17,7 +18,7 @@ import { deriveHuman } from "@/lib/calc";
 import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateNotes";
 import { mergeTags, normalizeTags, rebuildAutoTags, tagsToStrings } from "@/lib/tagUtils";
 
-const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism"], ["極式", "kyokushiki", false, true], ["特技", "skills"], ["奥義", "secret_techniques"], ["式法絶印", "ritual_seal"]];
+const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism", false, EXORCISM_ATTACH], ["特技", "skills"], ["奥義", "secret_techniques"], ["式法絶印", "ritual_seal"]];
 const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
 const SYS = ["id", "created_date", "updated_date", "created_by", "created_by_id", "is_sample"];
 
@@ -132,7 +133,7 @@ export default function V2Edit() {
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
-            {lists.map(([a, k, q, sub]) => <EditList key={k} label={a} items={d[k] || []} withQty={q} sub={sub} onChange={(v) => set(k, v)} />)}
+            {lists.map(([a, k, q, attach]) => <EditList key={k} label={a} items={d[k] || []} withQty={q} attach={attach} onChange={(v) => set(k, v)} />)}
             {t === "human" && (
               <>
                 <h3 className="bar">LOG<span>プレイ記録</span></h3>

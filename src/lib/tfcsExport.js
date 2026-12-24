@@ -62,7 +62,6 @@ export function exportHumanCharacter(character) {
     offensive_implements:   character.offensive_implements   ?? [],
     defensive_implements:   character.defensive_implements   ?? [],
     exorcism:               character.exorcism               ?? [],
-    kyokushiki:             character.kyokushiki             ?? [], // 極式（拡張ルール Ex-15）
     skills:                 character.skills                 ?? [],
     secret_techniques:      character.secret_techniques      ?? [],
     ritual_seal:            character.ritual_seal            ?? [],
