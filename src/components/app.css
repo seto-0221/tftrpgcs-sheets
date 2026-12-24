@@ -690,3 +690,9 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
   .v2 .hside .ntcs{max-width:none}
   .v2 .hside .ntc summary{min-height:0}
 }
+/* スマホ：つくる → 通達 → 台帳 → 自分のシート の順に並べ替える（PCは通達を右の列に） */
+@media(max-width:1099px){
+  .v2 .hgrid{display:flex;flex-direction:column}
+  .v2 .hmain{display:contents}
+  .v2 .hmain .mk{order:1}.v2 .hside{order:2}.v2 .hmain .ledg{order:3}.v2 .hmain #mine{order:4}
+}

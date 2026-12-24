@@ -55,7 +55,7 @@ export default function V2() {
   }, [data, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (e) => { e.preventDefault(); nav(`/ledger?l=${scope}&q=${encodeURIComponent(q)}`); };
   const items = data?.items ?? [];
-  // 自分のシート：ログイン中は「つくる」のすぐ下。多いときはホームでは新しい順に6件まで
+  // 自分のシート：台帳の下。多いときはホームでは新しい順に6件まで
   const MAX = 6;
   const mine = (
     <section className="sec" id="mine">
@@ -105,8 +105,7 @@ export default function V2() {
                 <Link className="btn press" to="/import">JSON・コマから取り込む</Link>
               </div>
             </section>
-            {data?.user && mine}
-            <section className="sec">
+            <section className="sec ledg">
               <h2>台帳</h2>
               <p className="lead">公開されているシートを台帳ごとに照会できます。</p>
               <div className="led">
@@ -119,7 +118,7 @@ export default function V2() {
                 ))}
               </div>
             </section>
-            {!data?.user && mine}
+            {mine}
           </div>
           <aside className="hside"><Notices /></aside>
         </div>
