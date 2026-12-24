@@ -587,3 +587,8 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .ifill li span{display:inline-block;min-width:4.5em;margin-right:8px;font-size:11px;font-weight:700;color:var(--sub)}
 .v2 .ifill .btn{justify-self:start}
 .v2 .ifn{margin:0;font-size:12px;line-height:1.6;color:var(--sub)}
+/* 試作型祭具 */
+.v2 .atb em.prototype{border-color:var(--shu);background:var(--shu)}
+.v2 .atb em.prototype span{color:#fff}
+.v2 .att li.mods em{background:var(--sumi)}
+.v2 .elx.mods .elxh b{background:var(--sumi)}

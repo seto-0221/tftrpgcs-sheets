@@ -52,7 +52,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
                 {extra && extra(it, (patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x))))}
                 {attach && (
                   <div className="ela">
-                    {attach.flatMap((a) => {
+                    {attach.filter((a) => !a.when || a.when(it)).flatMap((a) => {
                       // 極式・制約・強化を、1つずつ別の枠にする（同じ種類が続いても境目が見えるように）
                       const v = valuesOf(it, a);
                       const ok = !a.need || can?.[a.need];
@@ -74,7 +74,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
                       });
                     })}
                     <div className="elad">
-                      {attach.filter((a) => (!a.need || can?.[a.need]) && (a.multi || valuesOf(it, a) == null)).map((a) => (
+                      {attach.filter((a) => (!a.when || a.when(it)) && (!a.need || can?.[a.need]) && (a.multi || valuesOf(it, a) == null)).map((a) => (
                         <button type="button" key={a.key} className="press" onClick={() => set(i, a.key, a.multi ? [...valuesOf(it, a), { name: "", description: "" }] : { name: "", description: "" })}>＋ {a.label}を付ける</button>
                       ))}
                     </div>
@@ -90,7 +90,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               </>
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
-                {(attach || badges) && <span className="atb">{attach && <Badges it={it} />}{badges && badges(it)}</span>}
+                {(attach || badges) && <span className="atb">{attach && <Badges it={it} attach={attach} />}{badges && badges(it)}</span>}
                 {desc || "説明なし（押して書く）"}
               </button>
             )}
@@ -105,8 +105,8 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
 }
 
 // 閉じているときに、付いているものを「極式：名前」の札で見せる
-function Badges({ it }) {
-  const on = badgesOf(it);
+function Badges({ it, attach }) {
+  const on = badgesOf(it, attach);
   if (!on.length) return null;
   return on.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>);
 }

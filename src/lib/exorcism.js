@@ -6,18 +6,23 @@ export const EXORCISM_ATTACH = [
   { key: "enhancements", label: "強化", multi: true, need: "advanced" },
 ];
 
+// 祭具開発課の試作型祭具（Ex-7-5-1）。攻性・防性祭具に prototype: true を付け、改造を mods に持つ
+// when：その項目で付けられるときだけ出す
+export const PROTO_ATTACH = [{ key: "mods", label: "改造", multi: true, when: (it) => !!it?.prototype }];
+export const PROTO_MARK = { key: "prototype", label: "試作型" };
+
 // 制約・強化は { name, description } の配列。少しのあいだ文字列で保存できたので、それは説明として読む
 const asItem = (x) => (typeof x === "string" ? { name: "", description: x } : x && typeof x === "object" ? x : { name: "", description: "" });
 export const valuesOf = (it, a) => (a.multi ? (Array.isArray(it?.[a.key]) ? it[a.key].map(asItem) : []) : it?.[a.key]);
 const filled = (v) => !!((v?.name || "").trim() || (v?.description || "").trim());
 
 // 札に出す1つずつ：[定義, 値]。制約・強化は1つずつ別の札にする
-export const badgesOf = (it) =>
-  EXORCISM_ATTACH.flatMap((a) => (a.multi ? valuesOf(it, a).filter(filled).map((v) => [a, v]) : filled(valuesOf(it, a)) ? [[a, valuesOf(it, a)]] : []));
+export const badgesOf = (it, defs = EXORCISM_ATTACH) =>
+  defs.flatMap((a) => (a.multi ? valuesOf(it, a).filter(filled).map((v) => [a, v]) : filled(valuesOf(it, a)) ? [[a, valuesOf(it, a)]] : []));
 
 // 付いているもの（中身が空のものは除く）を [定義, 値] の組で返す。制約・強化の値は配列
-export const attachedOf = (it) =>
-  EXORCISM_ATTACH.flatMap((a) => {
+export const attachedOf = (it, defs = EXORCISM_ATTACH) =>
+  defs.flatMap((a) => {
     const v = valuesOf(it, a);
     if (a.multi) { const xs = v.filter(filled); return xs.length ? [[a, xs]] : []; }
     return filled(v) ? [[a, v]] : [];

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
-import { badgesOf } from "@/lib/exorcism";
+import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK } from "@/lib/exorcism";
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 
@@ -12,7 +12,7 @@ const HUMAN_DV = [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力",
 
 const KAI_DV = [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]];
 // 装備・技能は種類ごとに分けて見せる（英字は帯の見出し）
-const HUMAN_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻性祭具", "offensive_implements", "OFFENSE"], ["防性祭具", "defensive_implements", "DEFENSE"], ["祓魔術", "exorcism", "EXORCISM", true], ["特技", "skills", "SKILL"], ["奥義", "secret_techniques", "ARCANA"], ["式法絶印", "ritual_seal", "SEAL"]];
+const HUMAN_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻性祭具", "offensive_implements", "OFFENSE", PROTO_ATTACH], ["防性祭具", "defensive_implements", "DEFENSE", PROTO_ATTACH], ["祓魔術", "exorcism", "EXORCISM", EXORCISM_ATTACH], ["特技", "skills", "SKILL"], ["奥義", "secret_techniques", "ARCANA"], ["式法絶印", "ritual_seal", "SEAL"]];
 const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能力", "attack_abilities", "ATTACK"], ["特殊能力", "special_abilities", "SPECIAL"]];
 
 // 説明のある項目は、名前を押すと開く。帯の右の「すべて開く」で一度に開け閉めできる
@@ -22,7 +22,7 @@ const EXT = { key: "extension", label: "拡張スキル" };
 const TARGET = { key: "extension", label: "拡張対象" }; // 特技の側：どの祓魔術を拡張するか
 function ItemSection({ en, ja, items, attach, more, groups }) {
   const [open, setOpen] = useState(() => new Set());
-  const badges = (it) => [...(attach ? badgesOf(it) : []), ...(more ? more(it) : [])];
+  const badges = (it) => [...(more ? more(it) : []), ...(attach ? badgesOf(it, attach) : [])];
   const has = items.map((it) => !!(it.description && String(it.description).trim()) || badges(it).some(([, , open]) => open !== false));
   const any = has.some(Boolean);
   const all = any && has.every((h, i) => !h || open.has(i));
@@ -96,7 +96,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       {lists.map(([a, k, en, attach]) => (
         <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
-          more={k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: "" }, false]] : []) : k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
       {!kai && log.length > 0 && (
