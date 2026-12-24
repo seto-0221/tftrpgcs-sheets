@@ -10,6 +10,7 @@ import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
 import { withIds, groupSkills } from "@/lib/skills";
 import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
+import InitialFill from "@/components/edit/InitialFill";
 import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
@@ -140,6 +141,7 @@ export default function V2Edit() {
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
+            {t === "human" && <InitialFill d={d} setMany={(patch) => { setDirty(true); setD((p) => ({ ...p, ...patch })); }} />}
             {lists.map(([a, k, q, attach, need]) => (
               <EditList key={k} label={a} items={d[k] || []} withQty={q} attach={attach} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
                 idOnAdd={k === "exorcism"}
