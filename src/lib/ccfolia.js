@@ -182,7 +182,16 @@ export function getDefaultCommandSelection(character, sheetType) {
 
 // ---------- Helpers: supply normalization -------------------
 
-const FIXED_SUPPLY_NAMES = ["祓串", "形代", "注連鋼縄"];
+// 基本の支給装備3つ。教派連合会では 護符・葬杭・秘徴写本 に置き換わる（Ex-9-2-2）
+const BASIC_SLOTS = [["形代", "護符", 7], ["祓串", "葬杭", 7], ["注連鋼縄", "秘徴写本", 21]];
+const FIXED_SUPPLY_NAMES = BASIC_SLOTS.flatMap(([a, b]) => [a, b]);
+// その枠の名前は分類で決め、個数はどちらの名前で書かれていても拾う
+const slotOf = (supplies, [base, alt, qty], church) => {
+  const hit = supplies.find((s) => s.normalizedName === base) || supplies.find((s) => s.normalizedName === alt);
+  // 教派連合会なら、シートに「形代」などと書いてあっても護符・葬杭・秘徴写本として出す
+  const label = church ? alt : base;
+  return hit ? { label, value: hit.quantity, max: hit.quantity } : { label, value: qty, max: qty };
+};
 
 function normalizeSupplies(character) {
   return (character.supply_equipment ?? [])
@@ -219,17 +228,13 @@ export function buildHumanStatus(character) {
   const supplies = normalizeSupplies(character);
   const sec = calcHumanSecondary(character);
 
-  const hitogataQty  = getSupplyQty(supplies, "形代",    7);
-  const harigushiQty = getSupplyQty(supplies, "祓串",    7);
-  const shimenawaQty = getSupplyQty(supplies, "注連鋼縄", 21);
+  const church = character.classification === "教派連合会";
 
   const fixed = [
     { label: "体力",      value: sec.hp,           max: sec.hp           },
     { label: "霊力",      value: sec.spiritual_power, max: sec.spiritual_power },
     { label: "回避ダイス", value: sec.evasion_dice, max: sec.evasion_dice },
-    { label: "形代",      value: hitogataQty,  max: hitogataQty  },
-    { label: "祓串",      value: harigushiQty, max: harigushiQty },
-    { label: "注連鋼縄",  value: shimenawaQty, max: shimenawaQty },
+    ...BASIC_SLOTS.map((slot) => slotOf(supplies, slot, church)),
   ];
 
   const extra = supplies
@@ -253,7 +258,7 @@ export function buildKaiiStatus(character) {
   }
 
   // 形代・祓串・注連鋼縄は支給装備にある場合のみ追加（順序を仕様に合わせる）
-  for (const name of ["形代", "祓串", "注連鋼縄"]) {
+  for (const name of FIXED_SUPPLY_NAMES) {
     const found = supplies.find((s) => s.normalizedName === name);
     if (found) {
       fixed.push({ label: name, value: found.quantity, max: found.quantity });
