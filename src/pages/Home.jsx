@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
 import ClaimLegacy from "@/components/ClaimLegacy";
 import V2Row from "@/components/V2Row";
+import { basicSupply } from "@/lib/initialData";
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
 import { LEDGERS, inLedger, pad, createSheet } from "@/lib/sheets";
@@ -33,7 +34,7 @@ export default function V2() {
     const base = t === "kaii"
       ? { name: "名称未設定の界異", evasion_type: "なし", supply_equipment: [], background_sections: [{ content: "", is_public: true }] }
       : { name: "名称未設定", build_method: "スクラッチビルド方式", background_sections: [{ content: "", is_public: true }],
-          supply_equipment: [{ name: "形代", description: "", quantity: 7 }, { name: "祓串", description: "", quantity: 7 }, { name: "注連鋼縄", description: "", quantity: 21 }] };
+          supply_equipment: basicSupply() };
     try {
       const c = await createSheet(t, { ...base, is_public: false });
       nav(`/edit?type=${t}&id=${c.r.id}`);

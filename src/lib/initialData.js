@@ -21,6 +21,11 @@ const cond = (ks, x) => ({ ...x, cond: any7(...ks), condText: condText(ks) });
 
 // 全員に付くもの
 export const COMMON = {
+  supply_equipment: [
+    item("形代", 7, "1-3：支給装備", R1),
+    item("祓串", 7, "1-3：支給装備", R1),
+    item("注連鋼縄", 21, "1-3：支給装備", R1),
+  ],
   skills: [sk("戦術機動", "1-7：特技", R1)],
 };
 
@@ -143,10 +148,12 @@ export const BY_AFFILIATION = {
 const LISTS = ["supply_equipment", "offensive_implements", "defensive_implements", "exorcism", "skills"];
 
 // シート d に足すものを計算する。すでに同じ名前があるものは足さない
-// 返り値：{ patch（書き換える一覧）, added（足した名前）, later（条件を満たしたら付くもの） }
+// 同じ名前があって効果が空なら、効果だけ入れる
+// 返り値：{ patch（書き換える一覧）, added（足した名前）, filled（効果を入れた名前）, later（条件を満たしたら付くもの） }
 export function initialFor(d) {
   const parts = [COMMON, BY_CLASS[d.classification], BY_AFFILIATION[d.affiliation]].filter(Boolean);
-  const patch = {}, added = [], later = [];
+  const patch = {}, added = [], filled = [], later = [];
+  const replaced = Object.keys(BY_CLASS[d.classification]?.replace || {}); // 教派連合会では形代などを入れない
   const cur = (k) => (patch[k] ?? d[k] ?? []);
   for (const p of parts) {
     if (p.replace) {
@@ -156,7 +163,12 @@ export function initialFor(d) {
     for (const k of LISTS) {
       for (const x of p[k] || []) {
         if (x.cond && !x.cond(d)) { later.push(`${x.name}（${x.condText}で修得）`); continue; }
-        if (cur(k).some((y) => y.name === x.name)) continue;
+        if (p === COMMON && replaced.includes(x.name)) continue;
+        const at = cur(k).findIndex((y) => (y.name || "").trim() === x.name);
+        if (at >= 0) {
+          if (!(cur(k)[at].description || "").trim()) { patch[k] = cur(k).map((y, n) => (n === at ? { ...y, description: x.description } : y)); filled.push(x.name); }
+          continue;
+        }
         const { cond: _c, condText: _t, qtyOf, ...rest } = x;
         const v = { ...rest, ...(qtyOf ? { quantity: qtyOf(d) } : {}) };
         if (v.quantity === undefined) delete v.quantity;
@@ -165,6 +177,8 @@ export function initialFor(d) {
       }
     }
   }
-  return { patch, added, later };
+  return { patch, added, filled, later };
 }
+// 新しく人物を作るときの支給装備（効果つき）
+export const basicSupply = () => COMMON.supply_equipment.map((x) => ({ ...x }));
 export const hasInitial = (d) => !!(BY_CLASS[d?.classification] || BY_AFFILIATION[d?.affiliation]);

@@ -654,3 +654,6 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @media(min-width:960px){
   .v2 #mine .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
 }
+.v2 .elnr{display:flex;gap:8px;align-items:center}
+.v2 .elnr>input{flex:1;min-width:0}
+.v2 .elnr .slt{flex:none;line-height:1.2;font-size:11px}

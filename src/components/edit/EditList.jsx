@@ -71,13 +71,15 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
                               <button type="button" className="press" onClick={drop}>外す</button>
                             </div>
                             {!ok && <p className="nok">条件を満たしていません。{needText[a.need]}。</p>}
-                            <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
-                            {a.slots && (
-                              <label className="slt">消費スロット
-                                <input type="text" inputMode="numeric" value={x.slots ?? ""} placeholder="必須" aria-label={`${label2}の消費スロット`} aria-invalid={!(Number(x.slots) > 0)}
-                                  onChange={(e) => put("slots", e.target.value === "" ? undefined : toNum(e.target.value))} />
-                              </label>
-                            )}
+                            <div className="elnr">
+                              <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
+                              {a.slots && (
+                                <label className="slt">消費<br />スロット
+                                  <input type="text" inputMode="numeric" value={x.slots ?? ""} placeholder="必須" aria-label={`${label2}の消費スロット`} aria-invalid={!(Number(x.slots) > 0)}
+                                    onChange={(e) => put("slots", e.target.value === "" ? undefined : toNum(e.target.value))} />
+                                </label>
+                              )}
+                            </div>
                             <textarea rows={a.multi ? 2 : rowsOf(x.description)} value={x.description || ""} placeholder={`${a.label}の効果・説明`} aria-label={`${label2}の説明`} onChange={(e) => put("description", e.target.value)} />
                           </div>
                         );
