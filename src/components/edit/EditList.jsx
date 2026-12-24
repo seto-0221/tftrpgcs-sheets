@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { valuesOf } from "@/lib/exorcism";
+import { valuesOf, badgesOf } from "@/lib/exorcism";
 
 const toNum = (v) => Number(String(v).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) || 0;
 const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s.split("\n").length - 1));
@@ -59,23 +59,25 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
                             {!a.multi && <button type="button" className="press" onClick={() => unset(i, a.key)}>外す</button>}
                           </div>
                           {!ok && <p className="nok">条件を満たしていません。{needText[a.need]}。</p>}
-                          {a.named ? (
-                            <>
-                              <input type="text" value={v.name || ""} placeholder={`${a.label}の名前`} aria-label={`${it.name || label}の${a.label}の名前`} onChange={(e) => set(i, a.key, { ...v, name: e.target.value })} />
-                              <textarea rows={rowsOf(v.description)} value={v.description || ""} placeholder={`${a.label}の効果・説明`} aria-label={`${it.name || label}の${a.label}の説明`} onChange={(e) => set(i, a.key, { ...v, description: e.target.value })} />
-                            </>
-                          ) : v.map((x, j) => (
-                            <div className="elm" key={j}>
-                              <textarea rows={2} value={x} placeholder={`${a.label}の内容`} aria-label={`${it.name || label}の${a.label} ${j + 1}`} onChange={(e) => set(i, a.key, v.map((y, n) => (n === j ? e.target.value : y)))} />
-                              <button type="button" className="press" onClick={() => (v.length > 1 ? set(i, a.key, v.filter((_, n) => n !== j)) : unset(i, a.key))}>外す</button>
-                            </div>
-                          ))}
+                          {(a.multi ? v : [v]).map((x, j) => {
+                            const put = (k, val) => set(i, a.key, a.multi ? v.map((y, n) => (n === j ? { ...y, [k]: val } : y)) : { ...x, [k]: val });
+                            const label2 = `${it.name || label}の${a.label}${a.multi ? ` ${j + 1}` : ""}`;
+                            return (
+                              <div className="elm" key={j}>
+                                <div className="elmf">
+                                  <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
+                                  <textarea rows={a.multi ? 2 : rowsOf(x.description)} value={x.description || ""} placeholder={`${a.label}の効果・説明`} aria-label={`${label2}の説明`} onChange={(e) => put("description", e.target.value)} />
+                                </div>
+                                {a.multi && <button type="button" className="press" onClick={() => (v.length > 1 ? set(i, a.key, v.filter((_, n) => n !== j)) : unset(i, a.key))}>外す</button>}
+                              </div>
+                            );
+                          })}
                         </div>
                       );
                     })}
                     <div className="elad">
                       {attach.filter((a) => (!a.need || can?.[a.need]) && (a.multi || valuesOf(it, a) == null)).map((a) => (
-                        <button type="button" key={a.key} className="press" onClick={() => set(i, a.key, a.named ? { name: "", description: "" } : [...valuesOf(it, a), ""])}>＋ {a.label}を付ける</button>
+                        <button type="button" key={a.key} className="press" onClick={() => set(i, a.key, a.multi ? [...valuesOf(it, a), { name: "", description: "" }] : { name: "", description: "" })}>＋ {a.label}を付ける</button>
                       ))}
                     </div>
                     {attach.some((a) => a.need && !can?.[a.need]) && (
@@ -90,7 +92,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               </>
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
-                {attach && <Badges it={it} attach={attach} />}
+                {attach && <Badges it={it} />}
                 {desc || "説明なし（押して書く）"}
               </button>
             )}
@@ -104,9 +106,9 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
   );
 }
 
-// 閉じているときに、付いているものを札で見せる
-function Badges({ it, attach }) {
-  const on = attach.filter((a) => (a.multi ? valuesOf(it, a).length > 0 : valuesOf(it, a) != null));
+// 閉じているときに、付いているものを「極式：名前」の札で見せる
+function Badges({ it }) {
+  const on = badgesOf(it);
   if (!on.length) return null;
-  return <span className="atb">{on.map((a) => <em key={a.key} className={a.key}>{a.label}{a.multi && valuesOf(it, a).length > 1 ? `×${valuesOf(it, a).length}` : ""}</em>)}</span>;
+  return <span className="atb">{on.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>;
 }

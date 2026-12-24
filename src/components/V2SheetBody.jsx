@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
-import { EXORCISM_ATTACH, attachedOf } from "@/lib/exorcism";
+import { attachedOf, badgesOf } from "@/lib/exorcism";
 import { humanSecondary } from "@/lib/koma";
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
@@ -30,8 +30,9 @@ function ItemSection({ en, ja, items, attach }) {
       <ul className="items">
         {items.map((it, i) => {
           const att = attach ? attachedOf(it) : [];
-          const name = <><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
-            {att.length > 0 && <span className="atb">{att.map(([a, v]) => <em key={a.key} className={a.key}>{a.label}{a.multi && v.length > 1 ? `×${v.length}` : ""}</em>)}</span>}</>;
+          const bd = attach ? badgesOf(it) : [];
+          const name = <span className="ihn"><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
+            {bd.length > 0 && <span className="atb">{bd.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
               <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
@@ -42,7 +43,7 @@ function ItemSection({ en, ja, items, attach }) {
                     <dl className="att">
                       {att.map(([a, v]) => [
                         <dt key={a.key}>{a.label}</dt>,
-                        <dd key={a.key + "v"}>{a.named ? <><b>{v.name || "名称未記入"}</b>{v.description && <span>{v.description}</span>}</> : v.length > 1 ? <ol>{v.map((x, j) => <li key={j}>{x}</li>)}</ol> : v[0]}</dd>,
+                        <dd key={a.key + "v"}>{(a.multi ? v : [v]).map((x, j) => <div className="atx" key={j}>{x.name && <b>{x.name}</b>}{x.description && <span>{x.description}</span>}</div>)}</dd>,
                       ])}
                     </dl>
                   )}

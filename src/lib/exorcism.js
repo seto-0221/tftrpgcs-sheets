@@ -1,21 +1,26 @@
 // 祓魔術1つごとに付く項目と、奥義・式法絶印・極式・制約・強化を持てる条件
-// 祓魔術の項目の中に { kyokushiki: { name, description }, constraints: ["…"], enhancements: ["…"] } として持つ
+// 祓魔術の項目の中に { kyokushiki: { name, description }, constraints: [{ name, description }], enhancements: [同じ] } として持つ
 export const EXORCISM_ATTACH = [
   { key: "kyokushiki", label: "極式", named: true, need: "kyokushiki" }, // 1つの祓魔術に1つまで
   { key: "constraints", label: "制約", multi: true, need: "advanced" },   // いくつでも
   { key: "enhancements", label: "強化", multi: true, need: "advanced" },
 ];
 
-// 制約・強化は文字列の配列。それ以外の形なら空として読む
-export const valuesOf = (it, a) => (a.multi ? (Array.isArray(it?.[a.key]) ? it[a.key] : []) : it?.[a.key]);
+// 制約・強化は { name, description } の配列。少しのあいだ文字列で保存できたので、それは説明として読む
+const asItem = (x) => (typeof x === "string" ? { name: "", description: x } : x && typeof x === "object" ? x : { name: "", description: "" });
+export const valuesOf = (it, a) => (a.multi ? (Array.isArray(it?.[a.key]) ? it[a.key].map(asItem) : []) : it?.[a.key]);
+const filled = (v) => !!((v?.name || "").trim() || (v?.description || "").trim());
 
-// 付いているもの（中身が空のものは除く）を [定義, 値] の組で返す。制約・強化の値は文字列の配列
+// 札に出す1つずつ：[定義, 値]。制約・強化は1つずつ別の札にする
+export const badgesOf = (it) =>
+  EXORCISM_ATTACH.flatMap((a) => (a.multi ? valuesOf(it, a).filter(filled).map((v) => [a, v]) : filled(valuesOf(it, a)) ? [[a, valuesOf(it, a)]] : []));
+
+// 付いているもの（中身が空のものは除く）を [定義, 値] の組で返す。制約・強化の値は配列
 export const attachedOf = (it) =>
   EXORCISM_ATTACH.flatMap((a) => {
     const v = valuesOf(it, a);
-    if (a.multi) { const xs = v.map((s) => String(s).trim()).filter(Boolean); return xs.length ? [[a, xs]] : []; }
-    if (v == null) return [];
-    return (v.name || "").trim() || (v.description || "").trim() ? [[a, v]] : [];
+    if (a.multi) { const xs = v.filter(filled); return xs.length ? [[a, xs]] : []; }
+    return filled(v) ? [[a, v]] : [];
   });
 
 // 能力値（体・霊・巧・術）は、基本値に個別の補正を足した値で見る

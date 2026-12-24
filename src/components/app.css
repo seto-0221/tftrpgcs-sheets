@@ -506,9 +506,11 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .tgl a:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
 
 /* 祓魔術1つごとに付く極式・制約・強化 */
-.v2 .atb{display:inline-flex;gap:4px;margin-left:8px;vertical-align:2px}
-.v2 .atb em{font-style:normal;font-size:11px;line-height:1;padding:3px 5px;border:1px solid var(--sumi);color:var(--sumi);font-weight:500}
-.v2 .atb em.kyokushiki{border-color:var(--shu);color:var(--shu)}
+.v2 .atb{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:2px;min-width:0}
+.v2 .atb em{font-style:normal;font-size:11px;line-height:1.3;padding:2px 6px;border:1px solid var(--sumi);color:var(--ink);font-weight:500;max-width:100%;overflow-wrap:anywhere}
+.v2 .atb em span{font-weight:700;color:var(--sumi)}
+.v2 .atb em.kyokushiki{border-color:var(--shu)}
+.v2 .atb em.kyokushiki span{color:var(--shu)}
 .v2 .dpv .atb{margin:0 6px 0 0;vertical-align:1px}
 .v2 .att{margin:0 0 12px;padding:0 0 0 12px;border-left:2px solid var(--sumi);display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
 .v2 .att dt{font-size:12px;font-weight:700;color:var(--sub);padding-top:2px;white-space:nowrap}
@@ -529,3 +531,11 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .nok{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--sub)}
 .v2 .elx .nok{color:var(--shu)}
 .v2 .att dd ol{margin:0;padding-left:1.4em}
+.v2 .items .ihn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex:1;min-width:0}
+.v2 .dpv .atb{display:flex;margin:0 0 4px}
+.v2 .dpv:has(.atb){white-space:normal}
+.v2 .att .atx+.atx{margin-top:6px}
+.v2 .att .atx b{display:block}
+.v2 .att .atx span{display:block}
+.v2 .elmf{flex:1;min-width:0;display:grid;gap:4px}
+.v2 .elm+.elm{padding-top:8px;border-top:1px dashed var(--rule)}
