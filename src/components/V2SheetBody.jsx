@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
 import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK } from "@/lib/exorcism";
+const PROTO_WARN = { key: "warn", label: "注意" };
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 
@@ -40,7 +41,7 @@ function ItemSection({ en, ja, items, attach, more, groups }) {
           const it = items[i];
           const bd = badges(it);
           const name = <span className="ihn"><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
-            {bd.length > 0 && <span className="atb">{bd.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
+            {bd.some(([a]) => a.key !== "warn") && <span className="atb">{bd.filter(([a]) => a.key !== "warn").map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
               <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
@@ -96,7 +97,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       {lists.map(([a, k, en, attach]) => (
         <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
-          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: "" }, false]] : []) : k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : []) : k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
       {!kai && log.length > 0 && (

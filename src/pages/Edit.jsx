@@ -8,7 +8,7 @@ import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, PROTO_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
-import ProtoExtra, { ProtoBadge, protoLimit } from "@/components/edit/ProtoExtra";
+import ProtoExtra, { ProtoBadge } from "@/components/edit/ProtoExtra";
 import { withIds, groupSkills } from "@/lib/skills";
 import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
 import InitialFill from "@/components/edit/InitialFill";
@@ -149,7 +149,7 @@ export default function V2Edit() {
                 {...(t === "human" && (k === "offensive_implements" || k === "defensive_implements") ? {
                   attach: PROTO_ATTACH,
                   extra: (it, put) => <ProtoExtra it={it} put={put} d={d} />,
-                  badges: (it) => <ProtoBadge it={it} />,
+                  badges: (it) => <ProtoBadge it={it} d={d} />,
                 } : {})}
                 extra={k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
                 badges={k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />

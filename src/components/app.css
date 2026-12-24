@@ -592,3 +592,9 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .atb em.prototype span{color:#fff}
 .v2 .att li.mods em{background:var(--sumi)}
 .v2 .elx.mods .elxh b{background:var(--sumi)}
+.v2 .atb em.prototype.off{background:#fff;border-color:var(--sub);color:var(--sub)}
+.v2 .atb em.prototype.off span{color:var(--sub)}
+.v2 .att li.warn{border-color:var(--shu)}
+.v2 .att li.warn em{background:var(--shu)}
+.v2 .att li.warn span{color:var(--shu)}
+.v2 .nok.warn{color:var(--shu)}

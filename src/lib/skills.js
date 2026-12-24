@@ -24,3 +24,7 @@ export const extensionsOf = (skills, ex) => (ex?.id ? (skills || []).filter((s) 
 const newId = () => Math.random().toString(36).slice(2, 10);
 export const withIds = (list) => (Array.isArray(list) ? list.map((x) => (x && !x.id ? { ...x, id: newId() } : x)) : list);
 export { newId };
+
+// 特技を名前で探す。【】や空白、全角・半角の違い、読み（カタカナ）を付けた書き方でも見つかるように、ゆるくそろえて比べる
+const norm = (s) => String(s || "").normalize("NFKC").replace(/[【】\[\]「」『』（）()\s・:：]/g, "");
+export const hasSkill = (d, names) => (d?.skills || []).some((x) => { const n = norm(x?.name); return names.some((k) => n.includes(norm(k))); });
