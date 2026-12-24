@@ -3,24 +3,25 @@ import { imgsOf, sheetPath, pad, tagNames, blank } from "@/lib/sheets";
 import { selection } from "@/lib/koma";
 import { thumbOf } from "@/lib/images";
 
+// 非公開シートの行。続いているものはまとめて「非公開 N件」にする
+export function StubRow({ n, nos, total }) {
+  const range = nos.length > 1 && nos[nos.length - 1] - nos[0] === nos.length - 1 ? `${pad(nos[0])}–${pad(nos[nos.length - 1])}` : pad(nos[0]);
+  return (
+    <li className="it stub">
+      <div className="stb">
+        <div className="who"><i>[</i><span className="blk" aria-hidden="true">███</span><i>]</i><span className="priv">非公開{n > 1 ? ` ${n}件` : ""}</span></div>
+        <div className="af">機密情報:閲覧権限が不足しています</div>
+      </div>
+      <span className="no">{range}{nos.length > 1 && nos[nos.length - 1] - nos[0] !== nos.length - 1 ? " ほか" : ""} / {pad(total)}</span>
+    </li>
+  );
+}
+
 const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]];
 
 // 台帳の1行。チェックで複数選択、行を押すとシートを開く
 export default function V2Row({ x, no, total, checked }) {
   const { t, r, key } = x;
-  if (x.stub) return (
-    <li className="it stub">
-      <span className="ck" />
-      <div className="stb">
-        <div className="th"><span className="mark" /><small>CLASSIFIED</small></div>
-        <div>
-          {no && <span className="no">{pad(no)} / {pad(total)}</span>}
-          <div className="who"><i>[</i>███<i>]</i><span className="priv">非公開</span></div>
-          <div className="af">機密情報:閲覧権限が不足しています</div>
-        </div>
-      </div>
-    </li>
-  );
   const hid = r._hid || {};
   const img = imgsOf(r)[0];
   const tags = [...new Set(tagNames(r.tags))];

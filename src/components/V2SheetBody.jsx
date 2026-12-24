@@ -8,6 +8,11 @@ import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK } from "@/lib/exorc
 const PROTO_WARN = { key: "warn", label: "注意" };
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
+import Linkify from "@/components/Linkify";
+
+// 札の並び：試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
+const ORDER = ["prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
+const rank = ([a]) => { const n = ORDER.indexOf(a.key); return n < 0 ? 99 : n; };
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
 const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]];
@@ -28,7 +33,7 @@ function ItemSection({ en, ja, items, attach, more, groups, r, sk }) {
   const see = useSee();
   const L = (it, part) => itemLv(r, sk, it, part);
   const [open, setOpen] = useState(() => new Set());
-  const badges = (it) => [...(more ? more(it) : []), ...(attach ? badgesOf(it, attach) : [])];
+  const badges = (it) => [...(more ? more(it) : []), ...(attach ? badgesOf(it, attach) : [])].sort((p, q) => rank(p) - rank(q));
   const has = items.map((it) => see(L(it)) && (!!(it.description && String(it.description).trim()) || (see(L(it, "description")) && badges(it).some(([, , open]) => open !== false))));
   const any = has.some(Boolean);
   const all = any && has.every((h, i) => !h || open.has(i));
@@ -45,21 +50,23 @@ function ItemSection({ en, ja, items, attach, more, groups, r, sk }) {
         {g.idx.map((i) => {
           const it = items[i];
           const bd = badges(it);
+          // 開いたら、下の枠と同じ内容の札は消す（枠に出ないもの＝試作型・拡張対象だけ残す）
+          const chips = bd.filter(([a, , o]) => a.key !== "warn" && !(has[i] && open.has(i) && o !== false));
           if (!see(L(it))) return <li key={i}><div className="ih plain"><Secret level={L(it)} /></div></li>;
           const name = <span className="ihn">{see(L(it, "name")) ? <b>{it.name || "名称未記入"}</b> : <Secret level={L(it, "name")} />}<VisMark level={lv2(it)} />{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
-            {see(L(it, "description")) && bd.some(([a]) => a.key !== "warn") && <span className="atb">{bd.filter(([a]) => a.key !== "warn").map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
+            {see(L(it, "description")) && chips.length > 0 && <span className="atb">{chips.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
               <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
               {open.has(i) && (
                 <>
-                  {it.description && String(it.description).trim() && (see(L(it, "description")) ? <p className="id">{it.description}</p> : <p className="id"><Secret level={L(it, "description")} /></p>)}
+                  {it.description && String(it.description).trim() && (see(L(it, "description")) ? <p className="id"><Linkify>{it.description}</Linkify></p> : <p className="id"><Secret level={L(it, "description")} /></p>)}
                   {see(L(it, "description")) && bd.some(([, , o]) => o !== false) && (
                     <ul className="att">
                       {bd.filter(([, , o]) => o !== false).map(([a, v], j) => (
                         <li key={j} className={a.key}>
                           <em>{a.label}</em>
-                          <div>{v.name && <b>{v.name}{v.slots ? <small className="slv">消費スロット {v.slots}</small> : null}</b>}{v.description && <span>{v.description}</span>}</div>
+                          <div>{v.name && <b>{v.name}{v.slots ? <small className="slv">消費スロット {v.slots}</small> : null}</b>}{v.description && <span><Linkify>{v.description}</Linkify></span>}</div>
                         </li>
                       ))}
                     </ul>
@@ -141,7 +148,9 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
         </>
       )}
       {bgs.length > 0 && <h3 className="bar">OVERVIEW<span>背景</span></h3>}
-      {bgs.map((s, i) => (see(bgLv(s)) ? <p key={i} className="txt">{s.content}<VisMark level={bgLv(s)} /></p> : <Secret key={i} level={bgLv(s)} block />))}
+      {bgs.map((s, i) => (see(bgLv(s)) ? <p key={i} className="txt"><Linkify>{s.content}</Linkify><VisMark level={bgLv(s)} /></p>
+        // 見られない欄が続くときは、同じ箱を重ねずに1つにまとめる
+        : i > 0 && !see(bgLv(bgs[i - 1])) && bgLv(bgs[i - 1]) === bgLv(s) ? null : <Secret key={i} level={bgLv(s)} block />))}
       {tags.length > 0 && <ul className="tg tgl" aria-label="タグ（押すと台帳をそのタグで絞り込みます）">{tags.map((x) => <li key={x}><Link to={`/ledger/?l=all&t=${encodeURIComponent(x)}`}>{x}</Link></li>)}</ul>}
     </>
   );

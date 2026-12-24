@@ -1,7 +1,15 @@
 import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
-import V2Row from "@/components/V2Row";
+import V2Row, { StubRow } from "@/components/V2Row";
+
+// 続いている非公開シートは1行にまとめる（存在は伝えつつ、公開シートを埋もれさせない）
+const groupStubs = (rows) => rows.reduce((acc, x) => {
+  const last = acc[acc.length - 1];
+  if (x.stub && last?.stubs) last.stubs.push(x);
+  else acc.push(x.stub ? { stubs: [x] } : x);
+  return acc;
+}, []);
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
 import { LEDGERS, CLASSES, inLedger, matches, clsOf, pad, tagNames } from "@/lib/sheets";
@@ -93,7 +101,7 @@ export default function V2Ledger() {
         <div className="meta">
           <span className="cnt">{!data ? "照会中…" : filtered ? <>該当 <b className="num">{pad(rows.length)}</b> 件／登録 <span className="num">{pad(all.length)}</span> 件</> : <>登録 <b className="num">{pad(all.length)}</b> 件</>}</span>
           {filtered && <button type="button" className="press" onClick={reset}>条件を初期化</button>}
-          <button type="button" className="press" onClick={() => selection.addAll(rows.map((x) => x.key))} disabled={!rows.length}>表示中をすべて出力対象に</button>
+          <button type="button" className="press" onClick={() => selection.addAll(rows.filter((x) => !x.stub).map((x) => x.key))} disabled={!rows.length}>表示中をすべて出力対象に</button>
         </div>
         <ul className="list" style={{ marginBottom: 110 }}>
           {data && rows.length === 0 && (
@@ -102,7 +110,9 @@ export default function V2Ledger() {
               {filtered && <button type="button" className="btn press" onClick={reset}>条件を初期化</button>}
             </li>
           )}
-          {rows.map((x) => <V2Row key={x.key} x={x} no={all.indexOf(x) + 1} total={all.length} checked={sel.includes(x.key)} />)}
+          {groupStubs(rows).map((x) => (x.stubs
+            ? <StubRow key={x.stubs[0].key} n={x.stubs.length} nos={x.stubs.map((y) => all.indexOf(y) + 1)} total={all.length} />
+            : <V2Row key={x.key} x={x} no={all.indexOf(x) + 1} total={all.length} checked={sel.includes(x.key)} />))}
         </ul>
       </div>
       <V2SelBar items={items} />

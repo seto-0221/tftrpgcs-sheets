@@ -128,6 +128,14 @@ export default function V2Edit() {
 
   const lists = t === "kaii" ? KAI_LISTS : HUMAN_LISTS;
   const can = t === "human" && d ? eligibility(d) : {};
+  // 鍵付きのパスワード（公開・非公開の切り替えのすぐ下に置く）
+  const lockBox = (
+    <div className="lockpw">
+      <label htmlFor="lockpw">鍵付きのパスワード</label>
+      <input id="lockpw" type="text" value={pw} autoComplete="off" placeholder={d?.lock ? "設定済み（変えるときだけ入力）" : "鍵付きの部分を作るときに決める"} onChange={(e) => { setPw(e.target.value); setDirty(true); }} />
+      <p className="hint">鍵付きにした部分は、このパスワードを入れた人だけが読めます。シートに1つで、ページを開くたびに入れ直します。大事な秘密の受け渡しには使わないでください。</p>
+    </div>
+  );
   return (
     <V2Frame user={data?.user} active="ledger">
       {state === "loading" && <p className="loading">LOADING RECORD…</p>}
@@ -165,7 +173,7 @@ export default function V2Edit() {
                   secVis={vis[k]} onSecVis={(v) => { const n = { ...vis }; if (!v || v === "public") delete n[k]; else n[k] = v; set("vis", n); }}
                   attach={proto ? PROTO_ATTACH : attach}
                   extra={proto ? (it, put) => <ProtoExtra it={it} put={put} d={d} /> : k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
-                  badges={proto ? (it) => <ProtoBadge it={it} d={d} /> : k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
+                  badgeFirst={proto} badges={proto ? (it) => <ProtoBadge it={it} d={d} /> : k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
               );
             })}
             {t === "human" && (
@@ -180,12 +188,7 @@ export default function V2Edit() {
             <h3 className="bar">TAGS<span>タグ</span></h3>
             <EditTags d={d} t={t} manual={manual} onChange={touch(setManual)} />
             <h3 className="bar">CONTROL<span>公開設定・管理</span></h3>
-            <div className="lockpw">
-              <label htmlFor="lockpw">鍵付きのパスワード</label>
-              <input id="lockpw" type="text" value={pw} autoComplete="off" placeholder={d.lock ? "設定済み（変えるときだけ入力）" : "鍵付きの部分を作るときに決める"} onChange={(e) => { setPw(e.target.value); setDirty(true); }} />
-              <p className="hint">鍵付きにした部分は、このパスワードを入れた人だけが読めます。シートに1つで、ページを開くたびに入れ直します。大事な秘密の受け渡しには使わないでください。</p>
-            </div>
-            {demo ? <p className="hint">見本モードでは、複製と削除は使えません。</p> : <EditDanger t={t} d={d} note={note} secs={secs} set={set} />}
+            {demo ? <>{lockBox}<p className="hint">見本モードでは、複製と削除は使えません。</p></> : <EditDanger t={t} d={d} note={note} secs={secs} set={set}>{lockBox}</EditDanger>}
           </div>
         </>
       )}

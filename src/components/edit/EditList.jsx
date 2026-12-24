@@ -13,7 +13,7 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 // extra(it, put)：開いたときに出す、その一覧だけの欄（特技のカテゴリなど）。put(変更) で項目を書き換える
 // badges(it)：閉じているときに出す札。idOnAdd：追加した項目に id を付ける（祓魔術）
 // secVis / onSecVis：この欄全体の公開範囲
-export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, idOnAdd, secVis, onSecVis }) {
+export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, badgeFirst, idOnAdd, secVis, onSecVis }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const unset = (i, k) => onChange(items.map((it, n) => { if (n !== i) return it; const c = { ...it }; delete c[k]; return c; }));
@@ -102,7 +102,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               </>
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
-                <span className="atb"><ItemVisMark it={it} />{attach && <Badges it={it} attach={attach} />}{badges && badges(it)}</span>
+                <span className="atb"><ItemVisMark it={it} />{badgeFirst && badges && badges(it)}{attach && <Badges it={it} attach={attach} />}{!badgeFirst && badges && badges(it)}</span>
                 <span className="dpt">{desc || "説明なし（押して書く）"}</span>
               </button>
             )}

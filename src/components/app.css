@@ -16,9 +16,9 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .v2 .press{transition:transform 120ms var(--ease),background-color 120ms,color 120ms}
 .v2 .press:active{transform:scale(.96)}
-.v2 .wrap{max-width:1080px;margin:0 auto;padding-inline:16px}
+.v2 .wrap{max-width:1200px;margin:0 auto;padding-inline:16px}
 /* 細い段組みの画面も、左端はヘッダーと同じ線にそろえる（右に余白を残す） */
-.v2 .wrap.narrow{max-width:1080px}
+.v2 .wrap.narrow{max-width:1200px}
 .v2 .wrap.narrow>*{max-width:728px}
 .v2 .xs{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M24 24l8 8M32 24l-8 8' stroke='%23fff' stroke-opacity='.16' stroke-width='1.2'/%3E%3C/svg%3E"),repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 18px)}
 .v2 .mark{display:inline-block;background:currentColor;-webkit-mask:url(/emblem.svg) center/contain no-repeat;mask:url(/emblem.svg) center/contain no-repeat}
@@ -127,7 +127,7 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .selbar button.x{border:0;padding:0 8px;font-weight:400;color:#c2c5cf}
 
 /* シート */
-.v2 .sh{display:grid;grid-template-columns:minmax(0,1fr);max-width:1080px;margin:0 auto}
+.v2 .sh{display:grid;grid-template-columns:minmax(0,1fr);max-width:1200px;margin:0 auto}
 @media(min-width:880px){.v2 .sh{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 32px;padding:24px 16px}}
 .v2 .stage{position:relative;background-color:var(--sumi);height:min(50vh,420px);overflow:hidden}
 @media(min-width:880px){.v2 .stage{height:min(78vh,640px);position:sticky;top:80px}}
@@ -633,19 +633,24 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .atb em.vm.locked{border-color:var(--shu)}
 .v2 .atb em.vm.locked span{color:var(--shu)}
 .v2 .atb em.vm span{color:inherit;font-weight:500}
-.v2 .lockpw{display:grid;gap:6px;margin:0 0 16px}
+.v2 .lockpw{display:grid;gap:6px;margin:20px 0 16px;padding-top:16px;border-top:1px solid var(--rule)}
 .v2 .lockpw label{font-size:13px;font-weight:700}
 .v2 .lockpw input{min-height:44px;padding:0 12px;border:1px solid var(--line);font-size:16px}
 /* 台帳：非公開シートの行 */
-.v2 .it.stub .stb{display:contents;color:var(--sub)}
-.v2 .it.stub .th small{font-size:9px;letter-spacing:.08em}
-.v2 .it.stub .who{color:var(--sub)}
-.v2 .it.stub .af{font-size:12px}
+/* 非公開の行：画像なしの細い1行。続くものはまとめる */
+.v2 .it.stub{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 0 10px 56px;min-height:52px}
+.v2 .it.stub .stb{color:var(--sub)}
+.v2 .it.stub .who{font-size:15px;color:var(--sub);align-items:center}
+.v2 .it.stub .who .blk{color:#5d6170;letter-spacing:-.04em}
+.v2 .it.stub .af{font-size:12px;margin:0}
+.v2 .it.stub .no{float:none;margin:0;align-self:start;padding-top:4px}
+.v2 .ulink{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.v2 .ulink:hover{color:var(--shu)}
 /* 引き出し型の窓（共有・コマ出力など）は画面の下端まで。ページ末尾の余白の規則を受けないように */
 .v2>.dlg:not(.hd),.v2>.selbar:not(.hd){margin:0}
 .v2 .sh{margin-bottom:40px}
 /* マイページ：画面の幅ではなく、シート一覧の列の幅で決める（右に設定の列があるため）。640px 以上なら2列 */
-@media(min-width:960px){.v2 .wrap.me{max-width:1320px}}
+/* マイページは全体の幅（1200px）にそろえる */
 .v2 .mmain{container-type:inline-size}
 @container (min-width:640px){
   .v2 .mmain .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
@@ -674,3 +679,14 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @media(prefers-reduced-motion:reduce){.v2 .ntc summary::after{transition:none}}
 .v2 .ntm{min-height:44px;margin:-8px 0 8px;padding:0;border:0;background:none;font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .v2 .dpv .dpt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ホーム：PCでは左に「つくる・自分のシート・台帳」、右に通達を細長く置く */
+.v2 .sec h2 small.num{margin-left:8px;font:400 14px/1 var(--mono);color:var(--sub)}
+.v2 #mine .mall{display:flex;align-items:center;justify-content:flex-end;min-height:44px;margin-top:4px;font-size:14px;font-weight:700;color:var(--ink);text-decoration:none}
+.v2 #mine .mall::after{content:"";width:7px;height:7px;margin-left:8px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
+.v2 #mine .mall:hover{color:var(--shu)}
+@media(min-width:1100px){
+  .v2 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 48px;align-items:start}
+  .v2 .hside{padding-bottom:24px}
+  .v2 .hside .ntcs{max-width:none}
+  .v2 .hside .ntc summary{min-height:0}
+}

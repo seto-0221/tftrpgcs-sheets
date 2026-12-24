@@ -55,6 +55,20 @@ export default function V2() {
   }, [data, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (e) => { e.preventDefault(); nav(`/ledger?l=${scope}&q=${encodeURIComponent(q)}`); };
   const items = data?.items ?? [];
+  // 自分のシート：ログイン中は「つくる」のすぐ下。多いときはホームでは新しい順に6件まで
+  const MAX = 6;
+  const mine = (
+    <section className="sec" id="mine">
+      <h2>自分のシート{data?.user && data.mine.length > 0 && <small className="num">{data.mine.length}</small>}</h2>
+      {!data ? <p className="lead">読み込み中…</p>
+        : !data.user ? <p className="lead">ログインすると、非公開のものも含めて自分のシートがここに並びます。</p>
+        : data.mine.length === 0 ? <p className="lead">まだシートがありません。上の「新規作成」から作れます。</p>
+        : <>
+            <ul className="list narrow">{data.mine.slice(0, MAX).map((x) => <V2Row key={x.key} x={x} checked={sel.includes(x.key)} />)}</ul>
+            {data.mine.length > MAX && <Link className="mall press" to="/me">マイページですべて見る（ほか{data.mine.length - MAX}件）</Link>}
+          </>}
+    </section>
+  );
   return (
     <V2Frame user={data?.user}>
       <section className="hero xs"><div className="wrap">
@@ -80,36 +94,35 @@ export default function V2() {
             <button type="button" className="close press" onClick={hideClaim}>旧サイトは使っていなかったので、この案内を閉じる</button>
           </section>
         )}
-        <Notices />
-        <section className="sec">
-          <h2>台帳</h2>
-          <p className="lead">公開されているシートを台帳ごとに照会できます。</p>
-          <div className="led">
-            {SCOPES.slice(1).map((l) => (
-              <Link key={l} className="press" to={`/ledger?l=${l}`}>
-                <span className="nm"><span>[ </span>{LEDGERS[l].n}台帳<span> ]</span></span>
-                <span className="ds">{LEDGERS[l].d}</span>
-                <span className="ct"><b className="num">{data ? pad(inLedger(items, l).length) : "---"}</b><small>件</small></span>
-              </Link>
-            ))}
+        <div className="hgrid">
+          <div className="hmain">
+            <section className="sec mk">
+              <h2>シートをつくる</h2>
+              <p className="lead">新しく作るか、ココフォリアのコマや保存したJSONから取り込めます。</p>
+              <div className="two">
+                <button type="button" className="btn fill press" onClick={() => create("human")} disabled={busy}>人物を新規作成</button>
+                <button type="button" className="btn fill press" onClick={() => create("kaii")} disabled={busy}>界異を新規作成</button>
+                <Link className="btn press" to="/import">JSON・コマから取り込む</Link>
+              </div>
+            </section>
+            {data?.user && mine}
+            <section className="sec">
+              <h2>台帳</h2>
+              <p className="lead">公開されているシートを台帳ごとに照会できます。</p>
+              <div className="led">
+                {SCOPES.slice(1).map((l) => (
+                  <Link key={l} className="press" to={`/ledger?l=${l}`}>
+                    <span className="nm"><span>[ </span>{LEDGERS[l].n}台帳<span> ]</span></span>
+                    <span className="ds">{LEDGERS[l].d}</span>
+                    <span className="ct"><b className="num">{data ? pad(inLedger(items, l).length) : "---"}</b><small>件</small></span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+            {!data?.user && mine}
           </div>
-        </section>
-        <section className="sec">
-          <h2>シートをつくる</h2>
-          <p className="lead">新しく作るか、ココフォリアのコマや保存したJSONから取り込めます。</p>
-          <div className="two">
-            <button type="button" className="btn fill press" onClick={() => create("human")} disabled={busy}>人物を新規作成</button>
-            <button type="button" className="btn fill press" onClick={() => create("kaii")} disabled={busy}>界異を新規作成</button>
-            <Link className="btn press" to="/import">JSON・コマから取り込む</Link>
-          </div>
-        </section>
-        <section className="sec" id="mine">
-          <h2>自分のシート</h2>
-          {!data ? <p className="lead">読み込み中…</p>
-            : !data.user ? <p className="lead">ログインすると、非公開のものも含めて自分のシートがここに並びます。</p>
-            : data.mine.length === 0 ? <p className="lead">まだシートがありません。</p>
-            : <ul className="list narrow">{data.mine.map((x) => <V2Row key={x.key} x={x} checked={sel.includes(x.key)} />)}</ul>}
-        </section>
+          <aside className="hside"><Notices /></aside>
+        </div>
       </div>
       <V2SelBar items={items} />
     </V2Frame>

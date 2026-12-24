@@ -6,7 +6,7 @@ import { splitSections, saveNote } from "@/lib/privateNotes";
 import { removeImages } from "@/lib/images";
 
 // 公開設定・複製・削除
-export default function EditDanger({ t, d, secs, set }) {
+export default function EditDanger({ t, d, secs, set, children }) {
   const nav = useNavigate();
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,6 +42,7 @@ export default function EditDanger({ t, d, secs, set }) {
         <button type="button" role="radio" aria-checked={!d.is_public} className={!d.is_public ? "on" : ""} onClick={() => set("is_public", false)}>非公開</button>
       </div>
       <p className="hint">公開設定は「保存」を押したときに切り替わります。</p>
+      {children}
       <div className="two">
         <button type="button" className="btn press" onClick={dup} disabled={busy}>このシートを複製</button>
         <button type="button" className="btn danger press" onClick={() => setAsk(true)} disabled={busy}>このシートを削除</button>
