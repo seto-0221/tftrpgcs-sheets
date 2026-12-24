@@ -5,7 +5,8 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 
 // 装備・技能などの項目リスト（名前・説明・個数）。
 // 名前と個数はいつでも直せる。説明と並べ替え・削除は、項目を開いたときだけ出す（長くなりすぎないように）
-export default function EditList({ label, items, onChange, withQty }) {
+// sub：祓魔術の中の小項目（極式）として、字下げして続ける
+export default function EditList({ label, items, onChange, withQty, sub }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const flip = (i) => setOpen((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
@@ -23,8 +24,8 @@ export default function EditList({ label, items, onChange, withQty }) {
   };
   const all = items.length > 0 && items.every((_, i) => open.has(i));
   return (
-    <div className="el">
-      <h4>{label}<small className="num">{items.length}</small>
+    <div className={`el${sub ? " sub" : ""}`}>
+      <h4>{sub && <span className="of">祓魔術 ／ </span>}{label}<small className="num">{items.length}</small>
         {items.length > 0 && <button type="button" className="ex" onClick={() => setOpen(all ? new Set() : new Set(items.map((_, i) => i)))}>{all ? "すべて閉じる" : "すべて開く"}</button>}
       </h4>
       {items.map((it, i) => {

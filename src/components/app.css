@@ -504,3 +504,13 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @media(hover:hover){.v2 .tgl a:hover{border-color:var(--ink)}}
 .v2 .tgl a:active{transform:scale(.96)}
 .v2 .tgl a:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+/* 祓魔術の中の小項目（極式）：帯ではなく小見出しで、祓魔術に続ける */
+.v2 .isec.sub{margin:-2px 0 0 10px;padding-left:12px;border-left:2px solid var(--sumi)}
+.v2 .subbar{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px;font-size:14px;font-weight:700;line-height:1.4}
+.v2 .subbar::before{content:"";align-self:center;width:8px;height:2px;background:var(--shu)}
+.v2 .subbar small{font:400 12px/1 var(--mono);color:#9a9eaa}
+.v2 .subbar .ex{margin-left:auto;min-height:32px;padding:0 4px;border:0;background:none;font-size:12px;font-weight:400;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.v2 .el.sub{margin:-8px 0 16px 10px;padding-left:12px;border-left:2px solid var(--sumi)}
+.v2 .el.sub h4{margin-top:12px}
+.v2 .el h4 .of{font-weight:400;color:var(--sub)}
+.v2 .subbar{color:var(--ink)}
