@@ -1,6 +1,7 @@
 // ビルド後に、各画面と公開シートごとの頁を作る。
 // ・GitHub Pages は存在しない住所を404で返すので、画面ごとに同じ中身の頁を置いて200で返させる
 // ・公開シートは /s/<id>/ に、名前と立ち絵のカード（OGP）付きの頁を置く。DiscordやXに貼ると札が出る
+import { redact } from "../src/lib/vis.js";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -60,7 +61,9 @@ try {
 }
 
 const items = rows.map((r) => {
-  const d = r.data || {};
+  // 共有カードと説明文には、公開の部分だけを使う（隠した分類・所属・PL名は出さない）
+  const d = redact({ ...(r.data || {}), classification: r.classification }, { owner: false });
+  r = { ...r, classification: d.classification };
   const human = r.kind === "human";
   const label = human ? (r.classification === "呪詛犯罪者" ? "呪詛犯罪者台帳" : "祓魔師台帳") : "界異台帳";
   const line1 = human

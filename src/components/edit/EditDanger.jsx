@@ -14,7 +14,7 @@ export default function EditDanger({ t, d, secs, set }) {
     setBusy(true);
     try {
       const { publicSections, privateTexts } = splitSections(secs);
-      const c = await createSheet(t, { ...d, background_sections: publicSections, name: `${d.name}（複製）`, is_public: false });
+      const c = await createSheet(t, { ...d, lock: undefined, background_sections: publicSections, name: `${d.name}（複製）`, is_public: false });
       await saveNote(t, c.r.id, null, privateTexts);
       toast.success("非公開の複製を作りました");
       nav(`/edit?type=${t}&id=${c.r.id}`);

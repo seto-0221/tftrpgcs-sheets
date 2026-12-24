@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { valuesOf, badgesOf } from "@/lib/exorcism";
 import { newId } from "@/lib/skills";
+import { VisSel, ItemVis, ItemVisMark } from "./Vis";
 
 const toNum = (v) => Number(String(v).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) || 0;
 const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s.split("\n").length - 1));
@@ -11,7 +12,8 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 // need：この一覧（奥義・式法絶印）を持つための条件。can にその可否が入る
 // extra(it, put)：開いたときに出す、その一覧だけの欄（特技のカテゴリなど）。put(変更) で項目を書き換える
 // badges(it)：閉じているときに出す札。idOnAdd：追加した項目に id を付ける（祓魔術）
-export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, idOnAdd }) {
+// secVis / onSecVis：この欄全体の公開範囲
+export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, idOnAdd, secVis, onSecVis }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const unset = (i, k) => onChange(items.map((it, n) => { if (n !== i) return it; const c = { ...it }; delete c[k]; return c; }));
@@ -33,6 +35,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
   return (
     <div className="el">
       <h4>{label}<small className="num">{items.length}</small>
+        {onSecVis && <VisSel value={secVis} onChange={onSecVis} label={`${label}の公開範囲`} />}
         {items.length > 0 && <button type="button" className="ex" onClick={() => setOpen(all ? new Set() : new Set(items.map((_, i) => i)))}>{all ? "すべて閉じる" : "すべて開く"}</button>}
       </h4>
       {items.map((it, i) => {
@@ -50,6 +53,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               <>
                 <textarea rows={rowsOf(it.description)} value={it.description || ""} placeholder="効果・説明" aria-label={`${label} ${i + 1} の説明`} onChange={(e) => set(i, "description", e.target.value)} />
                 {extra && extra(it, (patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x))))}
+                {onSecVis && <ItemVis it={it} put={(patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x)))} />}
                 {attach && (
                   <div className="ela">
                     {attach.filter((a) => !a.when || a.when(it)).flatMap((a) => {
@@ -96,7 +100,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               </>
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
-                {(attach || badges) && <span className="atb">{attach && <Badges it={it} attach={attach} />}{badges && badges(it)}</span>}
+                <span className="atb"><ItemVisMark it={it} />{attach && <Badges it={it} attach={attach} />}{badges && badges(it)}</span>
                 {desc || "説明なし（押して書く）"}
               </button>
             )}

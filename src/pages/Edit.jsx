@@ -12,6 +12,8 @@ import ProtoExtra, { ProtoBadge } from "@/components/edit/ProtoExtra";
 import { withIds, groupSkills } from "@/lib/skills";
 import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
 import InitialFill from "@/components/edit/InitialFill";
+import { VisRow } from "@/components/edit/Vis";
+import { hashPw, usesLevel } from "@/lib/vis";
 import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
@@ -88,6 +90,7 @@ export default function V2Edit() {
     setD((p) => ({ ...p, [k]: v, ...(k === "classification" ? { affiliation: "", affiliation_custom: "", classification_custom: "" } : {}) }));
   };
   const touch = (f) => (v) => { setDirty(true); f(v); };
+  const [pw, setPw] = useState(""); // 鍵付きのパスワード（入れたときだけ、保存時に置き換える）
 
   const save = async () => {
     if (demo) return toast("見本モードなので保存しません");
@@ -95,11 +98,15 @@ export default function V2Edit() {
     // 試作型祭具の改造は、消費スロットが必須
     const noSlot = [...(d.offensive_implements || []), ...(d.defensive_implements || [])].some((x) => x.prototype && (x.mods || []).some((m) => !(Number(m?.slots) > 0)));
     if (noSlot) return toast.error("改造の消費スロットを入力してください");
+    // 鍵付きの部分があるなら、パスワードが要る
+    const lockHash = pw ? await hashPw(id, pw) : d.lock;
+    if (usesLevel(d, "locked", secs) && !lockHash) return toast.error("鍵付きの部分があります。公開設定の欄でパスワードを決めてください");
     setState("saving");
     const { publicSections, privateTexts } = splitSections(secs.filter((s) => s.content.trim() || s.is_public === false));
     const payload = Object.fromEntries(Object.entries(d).filter(([k]) => !SYS.includes(k)));
     Object.assign(payload, {
       background_sections: publicSections,
+      lock: lockHash || undefined,
       tags: tagsToStrings(mergeTags(manual.map((name) => ({ name, source: "manual" })), d, t)),
       ...(t === "human" ? { ...deriveHuman(d), is_initial: false } : {}),
     });
@@ -110,6 +117,7 @@ export default function V2Edit() {
       kept.current = d.avatar_urls;
       uploaded.current = [];
       setDirty(false);
+      setPw("");
       toast.success("保存しました");
       nav(sheetPath(t, id));
     } catch {
@@ -142,24 +150,28 @@ export default function V2Edit() {
             <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} onUploaded={(v) => { uploaded.current.push(...v); }} />
             <h3 className="bar">PROFILE<span>基本情報</span></h3>
             <EditProfile t={t} d={d} set={set} />
+            <VisRow d={d} set={set} sec="profile" label="基本情報" fields={t === "kaii" ? [["号級", "rank"], ["プレイヤー名", "player_name"], ["別形態リンク", "alternate_form_url"]] : [["分類", "classification"], ["所属先", "affiliation"], ["プレイヤー名", "player_name"], ["年齢", "age"], ["性別", "gender"], ["ビルド方式", "build_method"], ["別形態リンク", "alternate_form_url"]]} />
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
+            <VisRow d={d} set={set} sec="spec" label="能力値" fields={[["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"], ...(t === "kaii" ? [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]] : [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]])]} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
             {t === "human" && <InitialFill d={d} setMany={(patch) => { setDirty(true); setD((p) => ({ ...p, ...patch })); }} />}
-            {lists.map(([a, k, q, attach, need]) => (
-              <EditList key={k} label={a} items={d[k] || []} withQty={q} attach={attach} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
-                idOnAdd={k === "exorcism"}
-                {...(t === "human" && (k === "offensive_implements" || k === "defensive_implements") ? {
-                  attach: PROTO_ATTACH,
-                  extra: (it, put) => <ProtoExtra it={it} put={put} d={d} />,
-                  badges: (it) => <ProtoBadge it={it} d={d} />,
-                } : {})}
-                extra={k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
-                badges={k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
-            ))}
+            {lists.map(([a, k, q, attach, need]) => {
+              const proto = t === "human" && (k === "offensive_implements" || k === "defensive_implements");
+              const vis = d.vis || {};
+              return (
+                <EditList key={k} label={a} items={d[k] || []} withQty={q} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
+                  idOnAdd={k === "exorcism"}
+                  secVis={vis[k]} onSecVis={(v) => { const n = { ...vis }; if (!v || v === "public") delete n[k]; else n[k] = v; set("vis", n); }}
+                  attach={proto ? PROTO_ATTACH : attach}
+                  extra={proto ? (it, put) => <ProtoExtra it={it} put={put} d={d} /> : k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
+                  badges={proto ? (it) => <ProtoBadge it={it} d={d} /> : k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
+              );
+            })}
             {t === "human" && (
               <>
                 <h3 className="bar">LOG<span>プレイ記録</span></h3>
+                <VisRow d={d} set={set} sec="log" label="プレイ記録" />
                 <EditScenarios items={d.played_scenarios || []} onChange={(v) => set("played_scenarios", v)} />
               </>
             )}
@@ -168,6 +180,11 @@ export default function V2Edit() {
             <h3 className="bar">TAGS<span>タグ</span></h3>
             <EditTags d={d} t={t} manual={manual} onChange={touch(setManual)} />
             <h3 className="bar">CONTROL<span>公開設定・管理</span></h3>
+            <div className="lockpw">
+              <label htmlFor="lockpw">鍵付きのパスワード</label>
+              <input id="lockpw" type="text" value={pw} autoComplete="off" placeholder={d.lock ? "設定済み（変えるときだけ入力）" : "鍵付きの部分を作るときに決める"} onChange={(e) => { setPw(e.target.value); setDirty(true); }} />
+              <p className="hint">鍵付きにした部分は、このパスワードを入れた人だけが読めます。シートに1つで、ページを開くたびに入れ直します。大事な秘密の受け渡しには使わないでください。</p>
+            </div>
             {demo ? <p className="hint">見本モードでは、複製と削除は使えません。</p> : <EditDanger t={t} d={d} note={note} secs={secs} set={set} />}
           </div>
         </>

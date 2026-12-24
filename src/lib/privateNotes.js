@@ -16,13 +16,13 @@ export function mergeSections(r, note) {
   const priv = [...(note?.sections || [])];
   return base.map((s) => (s.is_public === false
     ? { content: s.content || priv.shift() || "", is_public: false }
-    : { content: s.content || "", is_public: true }));
+    : { content: s.content || "", is_public: true, ...(s.locked ? { locked: true } : {}) }));
 }
 
 // 保存用に分ける
 export function splitSections(sections) {
   return {
-    publicSections: sections.map((s) => (s.is_public === false ? { content: "", is_public: false } : { content: s.content, is_public: true })),
+    publicSections: sections.map((s) => (s.is_public === false ? { content: "", is_public: false } : { content: s.content, is_public: true, ...(s.locked ? { locked: true } : {}) })),
     privateTexts: sections.filter((s) => s.is_public === false).map((s) => s.content),
   };
 }

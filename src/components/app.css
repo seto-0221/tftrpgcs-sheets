@@ -602,3 +602,42 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .slt input{width:64px;text-align:center}
 .v2 .slt input[aria-invalid="true"]{border-color:var(--shu)}
 .v2 .att .slv{margin-left:8px;font-size:11px;font-weight:400;color:var(--sub)}
+/* 公開範囲：見られない部分 */
+.v2 .secret{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:1.5;color:var(--sub);font-family:var(--mono),var(--jp);letter-spacing:.02em}
+.v2 .secret::before{content:"";width:8px;height:8px;background:var(--sub);flex:none}
+.v2 .secret.lk::before{background:var(--shu)}
+.v2 .secret.blk{display:flex;margin:6px 0 12px;padding:12px 14px;border:1px dashed var(--line);background:#fff}
+.v2 .secret .sbtn{padding:0;border:0;background:none;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;min-height:32px}
+.v2 .secret .sform{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.v2 .secret .sform span{flex-basis:100%}
+.v2 .secret .sform input{min-height:40px;padding:0 10px;border:1px solid var(--line);font-size:16px;min-width:0;flex:1 1 140px}
+.v2 .secret .sform button{min-height:40px;padding:0 14px;border:1px solid var(--sumi);background:var(--sumi);color:#fff;font-weight:700}
+.v2 .secret .sform em{flex-basis:100%;font-style:normal;color:var(--shu);font-size:12px}
+.v2 b.hid{color:var(--sub);letter-spacing:-.1em}
+.v2 .vmk{display:inline-block;margin-left:8px;padding:2px 5px;border:1px solid currentColor;font-size:10px;font-style:normal;font-weight:500;line-height:1;vertical-align:2px;letter-spacing:0;font-family:var(--jp)}
+.v2 .vmk.locked{color:var(--shu)}
+.v2 .vmk.private{color:var(--sub)}
+.v2 .bar .vmk{color:#fff;border-color:rgba(255,255,255,.6)}
+/* 公開範囲の編集 */
+.v2 .vsel{min-height:32px;padding:0 6px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink)}
+.v2 .vsel.locked{border-color:var(--shu);color:var(--shu)}
+.v2 .vsel.private{border-color:var(--sumi);background:var(--sumi);color:#fff}
+.v2 .el h4 .vsel{margin-left:4px;font-weight:400}
+.v2 .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;font-size:12px;color:var(--sub)}
+.v2 .vmore{min-height:32px;padding:0 4px;border:0;background:none;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.v2 .vgrid{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px}
+.v2 .vgrid label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink)}
+.v2 .ivis{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--sub)}
+.v2 .ivis label{display:flex;align-items:center;gap:4px;color:var(--ink)}
+.v2 .atb em.vm{border-color:var(--sub);color:var(--sub)}
+.v2 .atb em.vm.locked{border-color:var(--shu)}
+.v2 .atb em.vm.locked span{color:var(--shu)}
+.v2 .atb em.vm span{color:inherit;font-weight:500}
+.v2 .lockpw{display:grid;gap:6px;margin:0 0 16px}
+.v2 .lockpw label{font-size:13px;font-weight:700}
+.v2 .lockpw input{min-height:44px;padding:0 12px;border:1px solid var(--line);font-size:16px}
+/* 台帳：非公開シートの行 */
+.v2 .it.stub .stb{display:contents;color:var(--sub)}
+.v2 .it.stub .th small{font-size:9px;letter-spacing:.08em}
+.v2 .it.stub .who{color:var(--sub)}
+.v2 .it.stub .af{font-size:12px}

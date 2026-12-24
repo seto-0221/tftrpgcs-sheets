@@ -25,8 +25,10 @@ export default function V2Ledger() {
   const sel = useSelection();
   const [q, setQ] = useState(sp.get("q") || "");
   const [cls, setCls] = useState(new Set(CLASSES));
-  const items = data?.items ?? [];
-  const all = useMemo(() => inLedger(items, l), [items, l]);
+  // 他人のシートは見られる部分だけで表示・検索する。非公開シートは「███」の行として登録順に混ぜる
+  const items = useMemo(() => (data?.items ?? []).map((x) => (x.view ? { ...x, r: x.view, raw: x.r } : x)), [data]);
+  const withStubs = useMemo(() => [...items, ...(data?.stubs ?? [])].sort((p, q) => time(q, "created_date") - time(p, "created_date")), [items, data]);
+  const all = useMemo(() => inLedger(withStubs, l), [withStubs, l]);
   const sort = SORTS[sp.get("s")] ? sp.get("s") : "reg";
   const tag = sp.get("t") || "";
   // この台帳でよく使われているタグ（2件以上・多い順に12個まで）
@@ -35,7 +37,7 @@ export default function V2Ledger() {
     for (const x of all) for (const t of new Set(tagNames(x.r.tags))) n.set(t, (n.get(t) || 0) + 1);
     return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 12);
   }, [all]);
-  const rows = SORTS[sort].f(all.filter((x) => matches(x, q) && (!tag || tagNames(x.r.tags).includes(tag)) && (l !== "exorcist" || cls.has(clsOf(x.r)))));
+  const rows = SORTS[sort].f(all.filter((x) => (x.stub ? !q && !tag : matches(x, q) && (!tag || tagNames(x.r.tags).includes(tag))) && (l !== "exorcist" || cls.has(clsOf(x.raw || x.r)))));
   const setParam = (k, v) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
   const toggleCls = (c) => setCls((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; });
   const submit = (e) => { e.preventDefault(); setParam("q", q); };
@@ -51,7 +53,7 @@ export default function V2Ledger() {
         <nav className="tabs" aria-label="台帳">
           {Object.keys(LEDGERS).map((k) => (
             <Link key={k} to={`/ledger?l=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={k === l ? "on" : ""} aria-current={k === l ? "page" : undefined}>
-              {LEDGERS[k].n}<b>{data ? pad(inLedger(items, k).length) : "---"}</b>
+              {LEDGERS[k].n}<b>{data ? pad(inLedger(withStubs, k).length) : "---"}</b>
             </Link>
           ))}
         </nav>

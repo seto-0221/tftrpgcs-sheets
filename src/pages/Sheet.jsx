@@ -10,6 +10,8 @@ import { LEDGERS, sheetUrl, ledgerOf, inLedger, imgsOf, pad, getSheet, setPublic
 import { exportHumanCharacter, exportKaiiCharacter, downloadJson } from "@/lib/tfcsExport";
 import KomaOptions from "@/components/koma/KomaOptions";
 import { loadNote, mergeSections } from "@/lib/privateNotes";
+import { LockCtx } from "@/components/Secret";
+import { hashPw, redact } from "@/lib/vis";
 
 // 人物照会DB v2 シート（閲覧・共有・コマ出力）
 export default function V2Sheet() {
@@ -24,6 +26,9 @@ export default function V2Sheet() {
   const [share, setShare] = useState(false);
   const [secs, setSecs] = useState(null);
   const [komaOpen, setKomaOpen] = useState(false);
+  // 鍵付きの部分を開けたか。ページを開くたびに閉じた状態から（毎回入れ直す）
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [id]);
 
   useEffect(() => {
     if (!data) return;
@@ -33,6 +38,12 @@ export default function V2Sheet() {
   }, [data, id]);
 
   const isOwner = !!(r && data?.isOwner(r));
+  const lock = {
+    owner: isOwner, open,
+    // 何度でも試せる（本当の秘密の受け渡しに使わせないため、回数は数えない）
+    unlock: async (pw) => { if (!r?.lock || !pw) return false; const ok = (await hashPw(r.id, pw)) === r.lock; if (ok) setOpen(true); return ok; },
+  };
+  const shown = r ? redact(r, lock) : r; // コマ出力・JSON は、見られる部分だけ
   useEffect(() => {
     if (!isOwner) return setSecs(null);
     loadNote(t, r.id).then((n) => setSecs(mergeSections(r, n)));
@@ -52,7 +63,7 @@ export default function V2Sheet() {
     copyUrl("公開にしてURLをコピーしました");
   };
 
-  const json = () => downloadJson(t === "kaii" ? exportKaiiCharacter(r) : exportHumanCharacter(r), `TFCS_${r.name}.json`);
+  const json = () => downloadJson(t === "kaii" ? exportKaiiCharacter(shown) : exportHumanCharacter(shown), `TFCS_${r.name}.json`);
 
   return (
     <V2Frame user={data?.user} active="ledger">
@@ -83,11 +94,13 @@ export default function V2Sheet() {
               <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
               {!isOwner && <button type="button" className="btn press" onClick={json}>JSON</button>}
             </div>
-            <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
+            <LockCtx.Provider value={lock}>
+              <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
+            </LockCtx.Provider>
           </div>
         </div>
       )}
-      <KomaOptions open={komaOpen} t={t} r={r} onClose={() => setKomaOpen(false)} />
+      <KomaOptions open={komaOpen} t={t} r={shown} onClose={() => setKomaOpen(false)} />
       <V2Share open={share} isOwner={isOwner} onKeep={() => { setShare(false); copyUrl("非公開のままURLをコピーしました"); }} onPublish={publish} onClose={() => setShare(false)} />
     </V2Frame>
   );

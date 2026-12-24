@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Secret, VisMark, useSee } from "@/components/Secret";
+import { secLv, fieldLv, itemLv, bgLv } from "@/lib/vis";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
 import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK } from "@/lib/exorcism";
@@ -21,34 +23,38 @@ const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能�
 // more(it)：ほかの欄から付く札（祓魔術に付く拡張スキルなど）。groups：カテゴリごとにまとめて並べる（特技）
 const EXT = { key: "extension", label: "拡張スキル" };
 const TARGET = { key: "extension", label: "拡張対象" }; // 特技の側：どの祓魔術を拡張するか
-function ItemSection({ en, ja, items, attach, more, groups }) {
+const lv2 = (it) => (it?.vis?.self || it?.vis?.name || it?.vis?.description ? [it.vis.self, it.vis.name, it.vis.description].includes("private") ? "private" : "locked" : "public");
+function ItemSection({ en, ja, items, attach, more, groups, r, sk }) {
+  const see = useSee();
+  const L = (it, part) => itemLv(r, sk, it, part);
   const [open, setOpen] = useState(() => new Set());
   const badges = (it) => [...(more ? more(it) : []), ...(attach ? badgesOf(it, attach) : [])];
-  const has = items.map((it) => !!(it.description && String(it.description).trim()) || badges(it).some(([, , open]) => open !== false));
+  const has = items.map((it) => see(L(it)) && (!!(it.description && String(it.description).trim()) || (see(L(it, "description")) && badges(it).some(([, , open]) => open !== false))));
   const any = has.some(Boolean);
   const all = any && has.every((h, i) => !h || open.has(i));
   const toggle = (i) => setOpen((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
   return (
     <section className="isec">
-      <h3 className="bar">{en}<span>{ja}</span><small className="num">{items.length}</small>
+      <h3 className="bar">{en}<span>{ja}</span><VisMark level={secLv(r, sk)} />{see(secLv(r, sk)) && <small className="num">{items.length}</small>}
         {any && <button type="button" className="ex" aria-pressed={all} onClick={() => setOpen(all ? new Set() : new Set(has.flatMap((h, i) => (h ? [i] : []))))}>{all ? "すべて閉じる" : "すべて開く"}</button>}
       </h3>
-      {(groups ? groups(items) : [{ key: "", idx: items.map((_, i) => i) }]).map((g) => (
+      {!see(secLv(r, sk)) ? <Secret level={secLv(r, sk)} block /> : (groups ? groups(items) : [{ key: "", idx: items.map((_, i) => i) }]).map((g) => (
       <div className={`igrp${g.label ? " cat" : ""}`} key={g.key}>
       {g.label && <p className="icat">{g.label}<small className="num">{g.idx.length}</small></p>}
       <ul className="items">
         {g.idx.map((i) => {
           const it = items[i];
           const bd = badges(it);
-          const name = <span className="ihn"><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
-            {bd.some(([a]) => a.key !== "warn") && <span className="atb">{bd.filter(([a]) => a.key !== "warn").map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
+          if (!see(L(it))) return <li key={i}><div className="ih plain"><Secret level={L(it)} /></div></li>;
+          const name = <span className="ihn">{see(L(it, "name")) ? <b>{it.name || "名称未記入"}</b> : <Secret level={L(it, "name")} />}<VisMark level={lv2(it)} />{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
+            {see(L(it, "description")) && bd.some(([a]) => a.key !== "warn") && <span className="atb">{bd.filter(([a]) => a.key !== "warn").map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
               <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
               {open.has(i) && (
                 <>
-                  {it.description && String(it.description).trim() && <p className="id">{it.description}</p>}
-                  {bd.some(([, , o]) => o !== false) && (
+                  {it.description && String(it.description).trim() && (see(L(it, "description")) ? <p className="id">{it.description}</p> : <p className="id"><Secret level={L(it, "description")} /></p>)}
+                  {see(L(it, "description")) && bd.some(([, , o]) => o !== false) && (
                     <ul className="att">
                       {bd.filter(([, , o]) => o !== false).map(([a, v], j) => (
                         <li key={j} className={a.key}>
@@ -74,35 +80,50 @@ const mod = (r, k) => (r[`${k}_modifier`] ? <em>{r[`${k}_modifier`] > 0 ? "+" : 
 
 // シートの中身（基本情報・能力値・装備や技能・背景）
 export default function V2SheetBody({ t, r, isOwner, sections }) {
+  const see = useSee();
   const log = Array.isArray(r.played_scenarios) ? r.played_scenarios : [];
   const sum = totals(log);
   const kai = t === "kaii";
   const kv = kai
-    ? [["号級", r.rank || "未設定"], ["PL", r.player_name]]
-    : [["分類", other(r.classification, r.classification_custom) || "未設定"], ["所属", other(r.affiliation, r.affiliation_custom)], ["PL", r.player_name], ["年齢", r.age], ["性別", r.gender], ["作成", r.build_method]];
+    ? [["号級", r.rank || "未設定", "rank"], ["PL", r.player_name, "player_name"]]
+    : [["分類", other(r.classification, r.classification_custom) || "未設定", "classification"], ["所属", other(r.affiliation, r.affiliation_custom), "affiliation"], ["PL", r.player_name, "player_name"], ["年齢", r.age, "age"], ["性別", r.gender, "gender"], ["作成", r.build_method, "build_method"]];
+  const F = (sec, k) => fieldLv(r, sec, k);
   const dv = (kai ? KAI_DV : HUMAN_DV).filter(([, k]) => !(kai && k === "evasion_dice" && r.evasion_type !== "あり"));
   const lists = (kai ? KAI_LISTS : HUMAN_LISTS).filter(([, k]) => r[k]?.length);
   const bgs = (sections || (r.background_sections?.length ? r.background_sections : r.background ? [{ content: r.background }] : []))
-    .filter((s) => s.content && (isOwner || s.is_public !== false));
+    .filter((s) => s.content || bgLv(s) !== "public");
   const tags = tagNames(r.tags);
   const sec = kai ? null : humanSecondary(r); // 分類の補正と個別の補正を含んだ最終値
   return (
     <>
-      <h3 className="bar">PROFILE<span>基本情報</span></h3>
-      <dl className="kv">{kv.filter(([, v]) => v).map(([a, v]) => [<dt key={a}>【{a}】</dt>, <dd key={a + "v"}>{v}</dd>])}</dl>
-      <h3 className="bar">SPEC<span>能力値</span></h3>
-      <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small>{blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}{mod(r, k)}</div>)}</div>
-      <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small>{kai && blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{kai ? r[k] : sec[k]}</b>}</div>)}</div>
-      {(AB.some(([, k]) => blank(r[k])) || (kai && dv.some(([, k]) => blank(r[k])))) && <p className="nanote">「—」は記入されていない項目です。0とは区別しています。</p>}
+      <h3 className="bar">PROFILE<span>基本情報</span><VisMark level={secLv(r, "profile")} /></h3>
+      {!see(secLv(r, "profile")) ? <Secret level={secLv(r, "profile")} block /> : (
+        <dl className="kv">{kv.filter(([, v, k]) => v || F("profile", k) !== "public").map(([a, v, k]) => [<dt key={a}>【{a}】</dt>, <dd key={a + "v"}>{see(F("profile", k)) ? <>{v}<VisMark level={F("profile", k)} /></> : <Secret level={F("profile", k)} />}</dd>])}</dl>
+      )}
+      <h3 className="bar">SPEC<span>能力値</span><VisMark level={secLv(r, "spec")} /></h3>
+      {!see(secLv(r, "spec")) ? <Secret level={secLv(r, "spec")} block /> : (
+        <>
+          <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small>{!see(F("spec", k)) ? <b className="hid" title="機密情報">▇▇</b> : blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}{see(F("spec", k)) && mod(r, k)}<VisMark level={F("spec", k)} /></div>)}</div>
+          <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small>{!see(F("spec", k)) ? <b className="hid" title="機密情報">▇▇</b> : kai && blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{kai ? r[k] : sec[k]}</b>}<VisMark level={F("spec", k)} /></div>)}</div>
+          {[...AB, ...dv].some(([, k]) => !see(F("spec", k))) && <Secret level={[...AB, ...dv].map(([, k]) => F("spec", k)).find((l) => !see(l))} block />}
+          {(AB.some(([, k]) => see(F("spec", k)) && blank(r[k])) || (kai && dv.some(([, k]) => see(F("spec", k)) && blank(r[k])))) && <p className="nanote">「—」は記入されていない項目です。0とは区別しています。</p>}
+        </>
+      )}
       {lists.map(([a, k, en, attach]) => (
-        <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach}
+        <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach} r={r} sk={k}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
-          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : []) : k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : []) : k === "exorcism" ? (ex) => (see(secLv(r, "skills")) ? extensionsOf(r.skills, ex).filter((s) => see(itemLv(r, "skills", s))).map((s) => [EXT, see(itemLv(r, "skills", s, "name")) ? s : { ...s, name: "機密情報" }]) : []) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
-      {!kai && log.length > 0 && (
+      {!kai && log.length > 0 && !see(secLv(r, "log")) && (
         <>
           <h3 className="bar">LOG<span>プレイ記録</span></h3>
+          <Secret level={secLv(r, "log")} block />
+        </>
+      )}
+      {!kai && log.length > 0 && see(secLv(r, "log")) && (
+        <>
+          <h3 className="bar">LOG<span>プレイ記録</span><VisMark level={secLv(r, "log")} /></h3>
           <p className="sum">{log.length}件　獲得予算 <b className="num">{sum.budget}</b>　獲得余暇 <b className="num">{sum.leisure}</b></p>
           <ul className="log">
             {log.map((s, i) => (
@@ -120,7 +141,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
         </>
       )}
       {bgs.length > 0 && <h3 className="bar">OVERVIEW<span>背景</span></h3>}
-      {bgs.map((s, i) => <p key={i} className="txt">{s.content}{s.is_public === false && "（非公開の欄）"}</p>)}
+      {bgs.map((s, i) => (see(bgLv(s)) ? <p key={i} className="txt">{s.content}<VisMark level={bgLv(s)} /></p> : <Secret key={i} level={bgLv(s)} block />))}
       {tags.length > 0 && <ul className="tg tgl" aria-label="タグ（押すと台帳をそのタグで絞り込みます）">{tags.map((x) => <li key={x}><Link to={`/ledger/?l=all&t=${encodeURIComponent(x)}`}>{x}</Link></li>)}</ul>}
     </>
   );

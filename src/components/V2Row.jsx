@@ -8,10 +8,25 @@ const AB = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "m
 // 台帳の1行。チェックで複数選択、行を押すとシートを開く
 export default function V2Row({ x, no, total, checked }) {
   const { t, r, key } = x;
+  if (x.stub) return (
+    <li className="it stub">
+      <span className="ck" />
+      <div className="stb">
+        <div className="th"><span className="mark" /><small>CLASSIFIED</small></div>
+        <div>
+          {no && <span className="no">{pad(no)} / {pad(total)}</span>}
+          <div className="who"><i>[</i>███<i>]</i><span className="priv">非公開</span></div>
+          <div className="af">機密情報:閲覧権限が不足しています</div>
+        </div>
+      </div>
+    </li>
+  );
+  const hid = r._hid || {};
   const img = imgsOf(r)[0];
   const tags = [...new Set(tagNames(r.tags))];
   const af = t === "kaii"
-    ? r.rank || "号級未設定"
+    ? hid.rank ? "▇▇" : r.rank || "号級未設定"
+    : hid.classification || hid.affiliation ? "▇▇"
     : r.classification
       ? [r.classification === "その他" ? r.classification_custom || "その他" : r.classification,
          r.affiliation === "その他" ? r.affiliation_custom : r.affiliation].filter(Boolean).join("／")
@@ -36,7 +51,7 @@ export default function V2Row({ x, no, total, checked }) {
             {t === "kaii" && "　界異"}
             {r.player_name && `　PL ${r.player_name}`}
           </div>
-          <div className="st">{AB.map(([a, k]) => <span key={k}>{a}{blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}</span>)}</div>
+          <div className="st">{AB.map(([a, k]) => <span key={k}>{a}{hid[k] ? <b className="hid" title="機密情報">▇</b> : blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}</span>)}</div>
           {tags.length > 0 && <ul className="tg" aria-label="タグ">{tags.slice(0, 3).map((g) => <li key={g}>{g}</li>)}{tags.length > 3 && <li className="more">+{tags.length - 3}</li>}</ul>}
         </div>
       </Link>

@@ -1,6 +1,7 @@
 // シートの読み書きと台帳の振り分け（Supabase）
 import { supabase, siteUrl } from "./supabase";
 import { waitSession } from "./session";
+import { redact } from "./vis";
 
 export const LEDGERS = {
   all: { n: "全台帳", d: "すべての台帳を横断して照会" },
@@ -59,10 +60,19 @@ async function fetchAll() {
   if (b?.error) throw b.error;
   const map = new Map();
   for (const row of [...a.data, ...(b?.data || [])]) { const x = fromRow(row); map.set(x.key, x); }
-  const items = [...map.values()];
+  // 他人のシートには、見られる部分だけにした view を添える（台帳の表示・検索・出力用）
+  const items = [...map.values()].map((x) => (user && x.r.owner_id === user.id ? x : { ...x, view: redact(x.r, { owner: false }) }));
+  // 非公開シートは「███」の行だけ（自分のものは除く）
+  const { data: hid } = await supabase.rpc("ledger_hidden");
+  const own = new Set(items.map((x) => x.r.id));
+  const stubs = (hid || []).filter((h) => !own.has(h.id)).map((h) => ({
+    t: h.kind, key: keyOf(h.kind, h.id), stub: true,
+    r: { id: h.id, name: "███", is_public: true, classification: h.kind === "human" ? h.classification || "" : undefined, created_date: h.created_at, tags: [] },
+  }));
   return {
     user,
     items,
+    stubs,
     mine: user ? items.filter((x) => x.r.owner_id === user.id) : [],
     isOwner: (r) => !!user && r.owner_id === user.id,
   };
