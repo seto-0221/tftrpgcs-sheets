@@ -554,3 +554,29 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .elx .elxh b{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1;padding:4px 6px;background:var(--sumi);color:#fff}
 .v2 .elx.kyokushiki .elxh b{background:var(--shu)}
 .v2 .elx .elxh b small{margin:0;color:#fff;opacity:.8}
+/* 特技のカテゴリ：小さな見出しで分け、カテゴリ同士は余白で区切る */
+.v2 .igrp.cat+.igrp.cat{margin-top:18px}
+.v2 .icat{display:flex;align-items:baseline;gap:6px;margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--sub)}
+.v2 .icat small{font:400 11px/1 var(--mono);color:#9a9ea8}
+/* 拡張スキル */
+.v2 .atb em.extension{border-style:dashed}
+.v2 .att li.extension{border-style:dashed}
+.v2 .att li.extension em{background:#fff;color:var(--sumi);border:1px solid var(--sumi)}
+.v2 .atb em.cat{border-color:var(--rule);color:var(--sub)}
+.v2 .atb em.cat span{color:var(--sub);font-weight:500}
+/* 特技の編集：カテゴリの選択と拡張スキル */
+.v2 .skx{display:grid;gap:8px;margin:2px 0 4px}
+.v2 .skc{display:flex;flex-wrap:wrap;gap:6px}
+.v2 .skc button{min-height:36px;padding:0 10px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink)}
+.v2 .skc button.on{background:var(--sumi);border-color:var(--sumi);color:#fff}
+.v2 .ske{display:grid;gap:6px}
+.v2 .ck2{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13px}
+.v2 .ck2 input{width:18px;height:18px;margin:0}
+.v2 .elx.extension{border-style:dashed}
+.v2 .elx.extension .elxh b{background:#fff;color:var(--sumi);border:1px solid var(--sumi)}
+.v2 .elx .elxh small{font-size:11px;color:var(--sub)}
+.v2 .ron{margin:6px 0 0;font-size:13px;line-height:1.6}
+.v2 .ron strong{display:block}
+.v2 .ron span{display:block;color:var(--sub);white-space:pre-wrap}
+.v2 .dpv .atb:empty,.v2 .atb:empty{display:none}
+.v2 .ske select{min-height:44px;padding:0 10px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink)}

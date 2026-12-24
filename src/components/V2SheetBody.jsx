@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
 import { badgesOf } from "@/lib/exorcism";
+import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
@@ -16,9 +17,12 @@ const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能�
 
 // 説明のある項目は、名前を押すと開く。帯の右の「すべて開く」で一度に開け閉めできる
 // attach：祓魔術のように、項目ごとに極式・制約・強化が付くもの
-function ItemSection({ en, ja, items, attach }) {
+// more(it)：ほかの欄から付く札（祓魔術に付く拡張スキルなど）。groups：カテゴリごとにまとめて並べる（特技）
+const EXT = { key: "extension", label: "拡張スキル" };
+function ItemSection({ en, ja, items, attach, more, groups }) {
   const [open, setOpen] = useState(() => new Set());
-  const has = items.map((it) => !!(it.description && String(it.description).trim()) || (attach && badgesOf(it).length > 0));
+  const badges = (it) => [...(attach ? badgesOf(it) : []), ...(more ? more(it) : [])];
+  const has = items.map((it) => !!(it.description && String(it.description).trim()) || badges(it).some(([, , open]) => open !== false));
   const any = has.some(Boolean);
   const all = any && has.every((h, i) => !h || open.has(i));
   const toggle = (i) => setOpen((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
@@ -27,9 +31,13 @@ function ItemSection({ en, ja, items, attach }) {
       <h3 className="bar">{en}<span>{ja}</span><small className="num">{items.length}</small>
         {any && <button type="button" className="ex" aria-pressed={all} onClick={() => setOpen(all ? new Set() : new Set(has.flatMap((h, i) => (h ? [i] : []))))}>{all ? "すべて閉じる" : "すべて開く"}</button>}
       </h3>
+      {(groups ? groups(items) : [{ key: "", idx: items.map((_, i) => i) }]).map((g) => (
+      <div className={`igrp${g.label ? " cat" : ""}`} key={g.key}>
+      {g.label && <p className="icat">{g.label}<small className="num">{g.idx.length}</small></p>}
       <ul className="items">
-        {items.map((it, i) => {
-          const bd = attach ? badgesOf(it) : [];
+        {g.idx.map((i) => {
+          const it = items[i];
+          const bd = badges(it);
           const name = <span className="ihn"><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
             {bd.length > 0 && <span className="atb">{bd.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
@@ -38,9 +46,9 @@ function ItemSection({ en, ja, items, attach }) {
               {open.has(i) && (
                 <>
                   {it.description && String(it.description).trim() && <p className="id">{it.description}</p>}
-                  {bd.length > 0 && (
+                  {bd.some(([, , o]) => o !== false) && (
                     <ul className="att">
-                      {bd.map(([a, v], j) => (
+                      {bd.filter(([, , o]) => o !== false).map(([a, v], j) => (
                         <li key={j} className={a.key}>
                           <em>{a.label}</em>
                           <div>{v.name && <b>{v.name}</b>}{v.description && <span>{v.description}</span>}</div>
@@ -54,6 +62,8 @@ function ItemSection({ en, ja, items, attach }) {
           ) : <li key={i}><div className="ih plain">{name}</div></li>;
         })}
       </ul>
+      </div>
+      ))}
     </section>
   );
 }
@@ -82,7 +92,12 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       <div className="ab">{AB.map(([a, k]) => <div key={k}><small>// {a}</small>{blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{r[k]}</b>}{mod(r, k)}</div>)}</div>
       <div className="dv" style={{ gridTemplateColumns: `repeat(${dv.length}, minmax(0, 1fr))` }}>{dv.map(([a, k]) => <div key={k}><small>{a}</small>{kai && blank(r[k]) ? <b className="na" title="未記入">—</b> : <b>{kai ? r[k] : sec[k]}</b>}</div>)}</div>
       {(AB.some(([, k]) => blank(r[k])) || (kai && dv.some(([, k]) => blank(r[k])))) && <p className="nanote">「—」は記入されていない項目です。0とは区別しています。</p>}
-      {lists.map(([a, k, en, attach]) => <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach} />)}
+      {lists.map(([a, k, en, attach]) => (
+        <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach}
+          // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
+          more={k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[EXT, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          groups={k === "skills" ? groupSkills : null} />
+      ))}
       {!kai && log.length > 0 && (
         <>
           <h3 className="bar">LOG<span>プレイ記録</span></h3>

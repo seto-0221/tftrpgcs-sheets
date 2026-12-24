@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { valuesOf, badgesOf } from "@/lib/exorcism";
+import { newId } from "@/lib/skills";
 
 const toNum = (v) => Number(String(v).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) || 0;
 const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s.split("\n").length - 1));
@@ -8,7 +9,9 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 // 名前と個数はいつでも直せる。説明と並べ替え・削除は、項目を開いたときだけ出す（長くなりすぎないように）
 // attach：祓魔術のように、項目1つごとに付ける欄（極式は1つまで、制約・強化はいくつでも）
 // need：この一覧（奥義・式法絶印）を持つための条件。can にその可否が入る
-export default function EditList({ label, items, onChange, withQty, attach, can, need, needText }) {
+// extra(it, put)：開いたときに出す、その一覧だけの欄（特技のカテゴリなど）。put(変更) で項目を書き換える
+// badges(it)：閉じているときに出す札。idOnAdd：追加した項目に id を付ける（祓魔術）
+export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, idOnAdd }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const unset = (i, k) => onChange(items.map((it, n) => { if (n !== i) return it; const c = { ...it }; delete c[k]; return c; }));
@@ -23,7 +26,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
     setOpen((o) => { const m = new Set(); o.forEach((x) => { if (x < i) m.add(x); else if (x > i) m.add(x - 1); }); return m; });
   };
   const add = () => {
-    onChange([...items, withQty ? { name: "", description: "", quantity: 1 } : { name: "", description: "" }]);
+    onChange([...items, { ...(idOnAdd ? { id: newId() } : {}), name: "", description: "", ...(withQty ? { quantity: 1 } : {}) }]);
     setOpen((o) => new Set(o).add(items.length));
   };
   const all = items.length > 0 && items.every((_, i) => open.has(i));
@@ -46,6 +49,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
             {on ? (
               <>
                 <textarea rows={rowsOf(it.description)} value={it.description || ""} placeholder="効果・説明" aria-label={`${label} ${i + 1} の説明`} onChange={(e) => set(i, "description", e.target.value)} />
+                {extra && extra(it, (patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x))))}
                 {attach && (
                   <div className="ela">
                     {attach.flatMap((a) => {
@@ -86,7 +90,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               </>
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
-                {attach && <Badges it={it} />}
+                {(attach || badges) && <span className="atb">{attach && <Badges it={it} />}{badges && badges(it)}</span>}
                 {desc || "説明なし（押して書く）"}
               </button>
             )}
@@ -104,5 +108,5 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
 function Badges({ it }) {
   const on = badgesOf(it);
   if (!on.length) return null;
-  return <span className="atb">{on.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>;
+  return on.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>);
 }

@@ -8,6 +8,8 @@ import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
+import { withIds } from "@/lib/skills";
+import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
 import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
@@ -58,7 +60,8 @@ export default function V2Edit() {
       if (!data.isOwner(r) && !demo) return setState("denied");
       const n = data.isOwner(r) ? await loadNote(t, id) : null;
       const auto = rebuildAutoTags(r, t).map((x) => x.name);
-      setD({ ...r, avatar_urls: imgsOf(r) });
+      // 祓魔術には、拡張スキルから指すための id を付けておく
+      setD({ ...r, avatar_urls: imgsOf(r), ...(t === "human" ? { exorcism: withIds(r.exorcism) } : {}) });
       setSavedImgs(imgsOf(r));
       setNote(n);
       const ms = mergeSections(r, n);
@@ -134,7 +137,12 @@ export default function V2Edit() {
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
-            {lists.map(([a, k, q, attach, need]) => <EditList key={k} label={a} items={d[k] || []} withQty={q} attach={attach} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)} />)}
+            {lists.map(([a, k, q, attach, need]) => (
+              <EditList key={k} label={a} items={d[k] || []} withQty={q} attach={attach} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
+                idOnAdd={k === "exorcism"}
+                extra={k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
+                badges={k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
+            ))}
             {t === "human" && (
               <>
                 <h3 className="bar">LOG<span>プレイ記録</span></h3>
