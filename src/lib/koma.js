@@ -41,7 +41,7 @@ export function buildPawn(t, r, suffix = "", opt = loadKomaOpt(t, r)) {
   const selected = { ...opt.selected, units: (opt.selected.units || []).filter((id) => valid.has(id)) };
   const pawn = toCcfoliaCharacter(r, t, selected, opt.customText, opt.memoText);
   pawn.data.commands = buildCommands(t, selected, opt.customText, r, units);
-  pawn.data.memo = encodeTfcsMemo(opt.memoText || "", {
+  pawn.data.memo = encodeTfcsMemo(opt.memoText || defaultMemo(t, r), {
     type: t === "kaii" ? "KAII" : "HUMAN",
     tags: tagNames(r.tags),
     link: r.alternate_form_url || "",
@@ -55,6 +55,21 @@ export function buildPawn(t, r, suffix = "", opt = loadKomaOpt(t, r)) {
   pawn.data.externalUrl = sheetUrl(t, r.id);
   if (suffix) pawn.data.name = `${pawn.data.name} ${suffix}`;
   return pawn;
+}
+
+// メモ欄の既定：人物は祓魔術（極式つき）・式法絶印・奥義・特技、界異は攻撃能力・特殊能力の名前を並べる
+const names = (xs) => (xs || []).map((x) => (x?.name || "").trim()).filter(Boolean);
+export function defaultMemo(t, r) {
+  const part = (label, xs) => (xs.length ? `【${label}】\n${xs.join("\n")}` : "");
+  const parts = t === "kaii"
+    ? [part("攻撃能力", names(r.attack_abilities)), part("特殊能力", names(r.special_abilities))]
+    : [
+      part("祓魔術", (r.exorcism || []).filter((x) => (x?.name || "").trim()).map((x) => x.name.trim() + (x.kyokushiki?.name ? `（極式：${x.kyokushiki.name.trim()}）` : ""))),
+      part("式法絶印", names(r.ritual_seal)),
+      part("奥義", names(r.secret_techniques)),
+      part("特技", names(r.skills)),
+    ];
+  return parts.filter(Boolean).join("\n\n");
 }
 
 export const suffixOf = (i, n) => (n > 1 ? String.fromCharCode(65 + i) : "");

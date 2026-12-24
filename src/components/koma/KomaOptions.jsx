@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { buildCommands, presetCommandUnits } from "@/lib/ccfolia";
 import { loadCustomCommandUnits } from "@/lib/customCommandUnits";
-import { loadKomaOpt, saveKomaOpt, copyPawn } from "@/lib/koma";
+import { defaultMemo, loadKomaOpt, saveKomaOpt, copyPawn } from "@/lib/koma";
 import KomaUnitManager from "./KomaUnitManager";
 
 const MELEE = ["smallMelee", "mediumMelee", "largeMelee", "spiritMelee"];
@@ -55,7 +55,7 @@ export default function KomaOptions({ open, t, r, mode = "copy", onClose }) {
           : !manage && <p className="hint">まだありません。「追加・管理」から作れます。</p>}
         {manage && <KomaUnitManager units={custom} onChange={setCustom} />}
         <h4>コマのメモ<small>ココフォリアのメモ欄に入る</small></h4>
-        <textarea className="ta" rows={3} value={opt.memoText} onChange={(e) => upd({ memoText: e.target.value })} placeholder="空なら定型文が入ります" />
+        <textarea className="ta" rows={6} value={opt.memoText} onChange={(e) => upd({ memoText: e.target.value })} placeholder={`空のときは、次の内容が入ります\n\n${defaultMemo(t, r) || "（ここにキャラクターの設定やメモを記入）"}`} />
         <h4>追加コマンド</h4>
         <textarea className="ta mono" rows={3} value={opt.customText} onChange={(e) => upd({ customText: e.target.value })} placeholder={"1行に1つ\n例：1d100  //その他の判定"} />
         <details className="pv"><summary>出力されるコマンドを見る</summary><pre>{preview || "（コマンドなし）"}</pre></details>

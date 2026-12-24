@@ -641,3 +641,12 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .it.stub .th small{font-size:9px;letter-spacing:.08em}
 .v2 .it.stub .who{color:var(--sub)}
 .v2 .it.stub .af{font-size:12px}
+/* 引き出し型の窓（共有・コマ出力など）は画面の下端まで。ページ末尾の余白の規則を受けないように */
+.v2>.dlg:not(.hd),.v2>.selbar:not(.hd){margin:0}
+.v2 .sh{margin-bottom:40px}
+/* マイページ：幅が十分あれば、自分のシートも2列に */
+@media(min-width:1240px){
+  .v2 .wrap.me{max-width:1320px}
+  .v2 .mmain .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  .v2 .mmain .list .empty{grid-column:1/-1}
+}
