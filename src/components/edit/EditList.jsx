@@ -48,32 +48,26 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
                 <textarea rows={rowsOf(it.description)} value={it.description || ""} placeholder="効果・説明" aria-label={`${label} ${i + 1} の説明`} onChange={(e) => set(i, "description", e.target.value)} />
                 {attach && (
                   <div className="ela">
-                    {attach.map((a) => {
+                    {attach.flatMap((a) => {
+                      // 極式・制約・強化を、1つずつ別の枠にする（同じ種類が続いても境目が見えるように）
                       const v = valuesOf(it, a);
                       const ok = !a.need || can?.[a.need];
-                      const has = a.multi ? v.length > 0 : v != null;
-                      if (!has) return null;
-                      return (
-                        <div className="elx" key={a.key}>
-                          <div className="elxh"><b>{a.label}{a.multi && <small className="num">{v.length}</small>}</b>
-                            {!a.multi && <button type="button" className="press" onClick={() => unset(i, a.key)}>外す</button>}
+                      const xs = a.multi ? v : v != null ? [v] : [];
+                      return xs.map((x, j) => {
+                        const put = (k, val) => set(i, a.key, a.multi ? v.map((y, n) => (n === j ? { ...y, [k]: val } : y)) : { ...x, [k]: val });
+                        const drop = () => (a.multi && v.length > 1 ? set(i, a.key, v.filter((_, n) => n !== j)) : unset(i, a.key));
+                        const label2 = `${it.name || label}の${a.label}${a.multi ? ` ${j + 1}` : ""}`;
+                        return (
+                          <div className={`elx ${a.key}`} key={`${a.key}${j}`}>
+                            <div className="elxh"><b>{a.label}{a.multi && v.length > 1 && <small className="num">{j + 1}</small>}</b>
+                              <button type="button" className="press" onClick={drop}>外す</button>
+                            </div>
+                            {!ok && <p className="nok">条件を満たしていません。{needText[a.need]}。</p>}
+                            <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
+                            <textarea rows={a.multi ? 2 : rowsOf(x.description)} value={x.description || ""} placeholder={`${a.label}の効果・説明`} aria-label={`${label2}の説明`} onChange={(e) => put("description", e.target.value)} />
                           </div>
-                          {!ok && <p className="nok">条件を満たしていません。{needText[a.need]}。</p>}
-                          {(a.multi ? v : [v]).map((x, j) => {
-                            const put = (k, val) => set(i, a.key, a.multi ? v.map((y, n) => (n === j ? { ...y, [k]: val } : y)) : { ...x, [k]: val });
-                            const label2 = `${it.name || label}の${a.label}${a.multi ? ` ${j + 1}` : ""}`;
-                            return (
-                              <div className="elm" key={j}>
-                                <div className="elmf">
-                                  <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
-                                  <textarea rows={a.multi ? 2 : rowsOf(x.description)} value={x.description || ""} placeholder={`${a.label}の効果・説明`} aria-label={`${label2}の説明`} onChange={(e) => put("description", e.target.value)} />
-                                </div>
-                                {a.multi && <button type="button" className="press" onClick={() => (v.length > 1 ? set(i, a.key, v.filter((_, n) => n !== j)) : unset(i, a.key))}>外す</button>}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
+                        );
+                      });
                     })}
                     <div className="elad">
                       {attach.filter((a) => (!a.need || can?.[a.need]) && (a.multi || valuesOf(it, a) == null)).map((a) => (

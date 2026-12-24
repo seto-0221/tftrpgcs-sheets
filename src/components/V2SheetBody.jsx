@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
-import { attachedOf, badgesOf } from "@/lib/exorcism";
+import { badgesOf } from "@/lib/exorcism";
 import { humanSecondary } from "@/lib/koma";
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
@@ -18,7 +18,7 @@ const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能�
 // attach：祓魔術のように、項目ごとに極式・制約・強化が付くもの
 function ItemSection({ en, ja, items, attach }) {
   const [open, setOpen] = useState(() => new Set());
-  const has = items.map((it) => !!(it.description && String(it.description).trim()) || (attach && attachedOf(it).length > 0));
+  const has = items.map((it) => !!(it.description && String(it.description).trim()) || (attach && badgesOf(it).length > 0));
   const any = has.some(Boolean);
   const all = any && has.every((h, i) => !h || open.has(i));
   const toggle = (i) => setOpen((o) => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
@@ -29,7 +29,6 @@ function ItemSection({ en, ja, items, attach }) {
       </h3>
       <ul className="items">
         {items.map((it, i) => {
-          const att = attach ? attachedOf(it) : [];
           const bd = attach ? badgesOf(it) : [];
           const name = <span className="ihn"><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
             {bd.length > 0 && <span className="atb">{bd.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
@@ -39,13 +38,15 @@ function ItemSection({ en, ja, items, attach }) {
               {open.has(i) && (
                 <>
                   {it.description && String(it.description).trim() && <p className="id">{it.description}</p>}
-                  {att.length > 0 && (
-                    <dl className="att">
-                      {att.map(([a, v]) => [
-                        <dt key={a.key}>{a.label}</dt>,
-                        <dd key={a.key + "v"}>{(a.multi ? v : [v]).map((x, j) => <div className="atx" key={j}>{x.name && <b>{x.name}</b>}{x.description && <span>{x.description}</span>}</div>)}</dd>,
-                      ])}
-                    </dl>
+                  {bd.length > 0 && (
+                    <ul className="att">
+                      {bd.map(([a, v], j) => (
+                        <li key={j} className={a.key}>
+                          <em>{a.label}</em>
+                          <div>{v.name && <b>{v.name}</b>}{v.description && <span>{v.description}</span>}</div>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </>
               )}

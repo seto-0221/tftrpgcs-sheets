@@ -539,3 +539,18 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .att .atx span{display:block}
 .v2 .elmf{flex:1;min-width:0;display:grid;gap:4px}
 .v2 .elm+.elm{padding-top:8px;border-top:1px dashed var(--rule)}
+
+/* 極式・制約・強化は、紐づきは位置で分かるので縦線はやめ、1つずつ別の枠にする */
+.v2 .att{display:grid;gap:6px;margin:0 0 12px;padding:0;border:0;list-style:none;grid-template-columns:none}
+.v2 .att li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--rule);background:#fff}
+.v2 .att li em{font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;background:var(--sumi);color:#fff;margin-top:2px}
+.v2 .att li.kyokushiki{border-color:var(--shu)}
+.v2 .att li.kyokushiki em{background:var(--shu)}
+.v2 .att li b{display:block;font-size:14px;line-height:1.5}
+.v2 .att li span{display:block;font-size:13px;line-height:1.7;color:var(--sub);white-space:pre-wrap}
+.v2 .ela{border-left:0;padding-left:0;gap:8px}
+.v2 .elx{padding:8px 10px 10px;border:1px solid var(--rule);background:#fff}
+.v2 .elx.kyokushiki{border-color:var(--shu)}
+.v2 .elx .elxh b{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1;padding:4px 6px;background:var(--sumi);color:#fff}
+.v2 .elx.kyokushiki .elxh b{background:var(--shu)}
+.v2 .elx .elxh b small{margin:0;color:#fff;opacity:.8}
