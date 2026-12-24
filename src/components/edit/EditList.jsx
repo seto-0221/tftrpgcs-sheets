@@ -103,7 +103,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
             ) : (
               <button type="button" className={`dpv${desc ? "" : " none"}`} onClick={() => flip(i)}>
                 <span className="atb"><ItemVisMark it={it} />{attach && <Badges it={it} attach={attach} />}{badges && badges(it)}</span>
-                {desc || "説明なし（押して書く）"}
+                <span className="dpt">{desc || "説明なし（押して書く）"}</span>
               </button>
             )}
           </div>

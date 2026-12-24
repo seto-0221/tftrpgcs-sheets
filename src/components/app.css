@@ -673,3 +673,4 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @media(min-width:960px){.v2 .ntcs{max-width:820px}}
 @media(prefers-reduced-motion:reduce){.v2 .ntc summary::after{transition:none}}
 .v2 .ntm{min-height:44px;margin:-8px 0 8px;padding:0;border:0;background:none;font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.v2 .dpv .dpt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
