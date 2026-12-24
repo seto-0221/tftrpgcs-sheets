@@ -11,9 +11,10 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 // attach：祓魔術のように、項目1つごとに付ける欄（極式は1つまで、制約・強化はいくつでも）
 // need：この一覧（奥義・式法絶印）を持つための条件。can にその可否が入る
 // extra(it, put)：開いたときに出す、その一覧だけの欄（特技のカテゴリなど）。put(変更) で項目を書き換える
+// nameAside(it, put)：名前の横に置く小さな欄（異植のチェックなど）
 // badges(it)：閉じているときに出す札。idOnAdd：追加した項目に id を付ける（祓魔術）
 // secVis / onSecVis：この欄全体の公開範囲
-export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, badgeFirst, idOnAdd, secVis, onSecVis }) {
+export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, badgeFirst, nameAside, idOnAdd, secVis, onSecVis }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const unset = (i, k) => onChange(items.map((it, n) => { if (n !== i) return it; const c = { ...it }; delete c[k]; return c; }));
@@ -45,6 +46,7 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
           <div className={`eli${on ? " on" : ""}`} key={i}>
             <div className="elr">
               <input type="text" value={it.name || ""} placeholder="名前" aria-label={`${label} ${i + 1} の名前`} onChange={(e) => set(i, "name", e.target.value)} />
+              {nameAside && nameAside(it, (patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x))))}
               {withQty && <input type="text" inputMode="numeric" className="qty" value={it.quantity ?? ""} placeholder="個数" aria-label="個数"
                 onChange={(e) => set(i, "quantity", e.target.value === "" ? undefined : toNum(e.target.value))} />}
               <button type="button" className="tg2 press" aria-expanded={on} aria-label={on ? "説明を閉じる" : "説明を開く"} onClick={() => flip(i)}><i aria-hidden="true" /></button>

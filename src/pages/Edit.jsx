@@ -9,6 +9,8 @@ import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, PROTO_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
 import ProtoExtra, { ProtoBadge } from "@/components/edit/ProtoExtra";
+import { ImplantCheck, ImplantBadge, ImplantSum } from "@/components/edit/Implant";
+import { IMPLANT_LISTS } from "@/lib/implant";
 import { withIds, groupSkills } from "@/lib/skills";
 import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
 import InitialFill from "@/components/edit/InitialFill";
@@ -164,8 +166,10 @@ export default function V2Edit() {
             <VisRow d={d} set={set} sec="spec" label="能力値" fields={[["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"], ...(t === "kaii" ? [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]] : [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]])]} />
             <h3 className="bar">ARMAMENT<span>装備・技能</span></h3>
             {t === "human" && <InitialFill d={d} setMany={(patch) => { setDirty(true); setD((p) => ({ ...p, ...patch })); }} />}
+            {t === "human" && <ImplantSum d={d} />}
             {lists.map(([a, k, q, attach, need]) => {
               const proto = t === "human" && (k === "offensive_implements" || k === "defensive_implements");
+              const imp = t === "human" && IMPLANT_LISTS.includes(k);
               const vis = d.vis || {};
               return (
                 <EditList key={k} label={a} items={d[k] || []} withQty={q} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
@@ -173,7 +177,8 @@ export default function V2Edit() {
                   secVis={vis[k]} onSecVis={(v) => { const n = { ...vis }; if (!v || v === "public") delete n[k]; else n[k] = v; set("vis", n); }}
                   attach={proto ? PROTO_ATTACH : attach}
                   extra={proto ? (it, put) => <ProtoExtra it={it} put={put} d={d} /> : k === "skills" ? (it, put) => <SkillExtra it={it} put={put} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} /> : null}
-                  badgeFirst={proto} badges={proto ? (it) => <ProtoBadge it={it} d={d} /> : k === "skills" ? (it) => <SkillBadges it={it} exorcism={d.exorcism || []} /> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
+                  nameAside={imp ? (it, put) => <ImplantCheck it={it} put={put} d={d} /> : null}
+                  badgeFirst={proto} badges={proto ? (it) => <><ImplantBadge it={it} d={d} /><ProtoBadge it={it} d={d} /></> : k === "skills" ? (it) => <><ImplantBadge it={it} d={d} /><SkillBadges it={it} exorcism={d.exorcism || []} /></> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
               );
             })}
             {t === "human" && (

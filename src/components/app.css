@@ -696,3 +696,18 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
   .v2 .hmain{display:contents}
   .v2 .hmain .mk{order:1}.v2 .hside{order:2}.v2 .hmain .ledg{order:3}.v2 .hmain #mine{order:4}
 }
+/* 異植者：名前の横のチェックと集計 */
+.v2 .elr .imck{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);font-size:13px;font-weight:700;cursor:pointer;background:#fff}
+.v2 .elr .imck:has(input:checked){border-color:var(--sumi);background:var(--sumi);color:#fff}
+.v2 .elr .imck:has(input:disabled){color:var(--sub);cursor:default}
+.v2 .elr .imck input{width:18px;height:18px;margin:0;accent-color:var(--shu)}
+.v2 .imsum{margin:0 0 16px;padding:12px 14px;border-left:3px solid var(--sumi);background:var(--tint);display:grid;gap:4px}
+.v2 .imsum p{margin:0}
+.v2 .imsum p:first-child{display:flex;align-items:baseline;gap:8px}
+.v2 .imsum p:first-child .num{font:400 24px/1 var(--mono)}
+.v2 .imsum small{font-size:13px;color:var(--sub)}
+.v2 .imsum small .num{font-size:15px;color:var(--ink)}
+.v2 .atb em.implant{background:var(--sumi);border-color:var(--sumi);color:#fff}
+.v2 .atb em.implant span{color:#fff}
+.v2 .atb em.implant.off{background:#fff;border-color:var(--sub);color:var(--sub)}
+.v2 .atb em.implant.off span{color:var(--sub)}

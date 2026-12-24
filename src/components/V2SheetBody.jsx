@@ -9,9 +9,10 @@ const PROTO_WARN = { key: "warn", label: "注意" };
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 import Linkify from "@/components/Linkify";
+import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
 
-// 札の並び：試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
-const ORDER = ["prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
+// 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
+const ORDER = ["implant", "prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
 const rank = ([a]) => { const n = ORDER.indexOf(a.key); return n < 0 ? 99 : n; };
 
 const other = (v, c) => (v === "その他" ? c || "その他" : v);
@@ -91,9 +92,12 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
   const log = Array.isArray(r.played_scenarios) ? r.played_scenarios : [];
   const sum = totals(log);
   const kai = t === "kaii";
+  // 異植者：祭具・特技の「異植」の札と、プロフィールの異植総数
+  const implanter = !kai && isImplanter(r);
+  const imp = (x) => (x.implant ? [[IMPLANT_MARK, { name: implanter ? "" : "対象外" }, false]] : []);
   const kv = kai
     ? [["号級", r.rank || "未設定", "rank"], ["PL", r.player_name, "player_name"]]
-    : [["分類", other(r.classification, r.classification_custom) || "未設定", "classification"], ["所属", other(r.affiliation, r.affiliation_custom), "affiliation"], ["PL", r.player_name, "player_name"], ["年齢", r.age, "age"], ["性別", r.gender, "gender"], ["作成", r.build_method, "build_method"]];
+    : [["分類", other(r.classification, r.classification_custom) || "未設定", "classification"], ["所属", other(r.affiliation, r.affiliation_custom), "affiliation"], ["PL", r.player_name, "player_name"], ["年齢", r.age, "age"], ["性別", r.gender, "gender"], ["作成", r.build_method, "build_method"], ...(implanter ? [["異植総数", r._hid?.body || r._hid?.spirit ? String(implantCount(r)) : `${implantCount(r)}／異植の器 ${implantVessel(r)}`, "implant"]] : [])];
   const F = (sec, k) => fieldLv(r, sec, k);
   const dv = (kai ? KAI_DV : HUMAN_DV).filter(([, k]) => !(kai && k === "evasion_dice" && r.evasion_type !== "あり"));
   const lists = (kai ? KAI_LISTS : HUMAN_LISTS).filter(([, k]) => r[k]?.length);
@@ -119,7 +123,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       {lists.map(([a, k, en, attach]) => (
         <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach} r={r} sk={k}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
-          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => (x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : []) : k === "exorcism" ? (ex) => (see(secLv(r, "skills")) ? extensionsOf(r.skills, ex).filter((s) => see(itemLv(r, "skills", s))).map((s) => [EXT, see(itemLv(r, "skills", s, "name")) ? s : { ...s, name: "機密情報" }]) : []) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          more={k === "offensive_implements" || k === "defensive_implements" ? (x) => [...imp(x), ...(x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : [])] : k === "exorcism" ? (ex) => (see(secLv(r, "skills")) ? extensionsOf(r.skills, ex).filter((s) => see(itemLv(r, "skills", s))).map((s) => [EXT, see(itemLv(r, "skills", s, "name")) ? s : { ...s, name: "機密情報" }]) : []) : k === "skills" ? (s) => [...imp(s), ...(isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : [])] : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
       {!kai && log.length > 0 && !see(secLv(r, "log")) && (

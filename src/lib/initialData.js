@@ -9,7 +9,9 @@ const R9 = "https://note.com/vorpal_notch/n/nf10d29ef392b";
 const R11 = "https://note.com/vorpal_notch/n/na8f15b52c748";
 const text = (name, sec, url) => `${EFFECTS[name]?.[1] ?? ""}\n\n引用元：ヴォーパルのっち「現代戦術祓魔TRPG タクティカル祓魔師」${sec}　${url}`;
 const sk = (name, sec, url, extra = {}) => ({ name, description: text(name, sec, url), category: "auto", ...extra });
-const pick = (name, sec, url) => sk(name, sec, url, { category: "auto_pick" });
+const pick = (name, sec, url, extra = {}) => sk(name, sec, url, { category: "auto_pick", ...extra });
+// 異植者専用特技は異植総数に数える
+const IMP = { implant: true };
 const item = (name, quantity, sec, url) => ({ name, quantity, description: text(name, sec, url) });
 
 // cond：能力値の条件。d はシートの中身。満たしたときだけ入れる（満たさないものは案内だけ出す）
@@ -121,10 +123,10 @@ export const BY_AFFILIATION = {
   },
   異植者: {
     skills: [
-      pick("頭部強化", "Ex-11-3-3", R11),
-      pick("腕部強化", "Ex-11-3-3", R11),
-      pick("胴体強化", "Ex-11-3-3", R11),
-      pick("脚部強化", "Ex-11-3-3", R11),
+      pick("頭部強化", "Ex-11-3-3", R11, IMP),
+      pick("腕部強化", "Ex-11-3-3", R11, IMP),
+      pick("胴体強化", "Ex-11-3-3", R11, IMP),
+      pick("脚部強化", "Ex-11-3-3", R11, IMP),
     ],
   },
   渾血: {
