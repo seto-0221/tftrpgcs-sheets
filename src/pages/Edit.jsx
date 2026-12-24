@@ -92,6 +92,9 @@ export default function V2Edit() {
   const save = async () => {
     if (demo) return toast("見本モードなので保存しません");
     if (!d.name?.trim()) return toast.error("名前を入力してください");
+    // 試作型祭具の改造は、消費スロットが必須
+    const noSlot = [...(d.offensive_implements || []), ...(d.defensive_implements || [])].some((x) => x.prototype && (x.mods || []).some((m) => !(Number(m?.slots) > 0)));
+    if (noSlot) return toast.error("改造の消費スロットを入力してください");
     setState("saving");
     const { publicSections, privateTexts } = splitSections(secs.filter((s) => s.content.trim() || s.is_public === false));
     const payload = Object.fromEntries(Object.entries(d).filter(([k]) => !SYS.includes(k)));

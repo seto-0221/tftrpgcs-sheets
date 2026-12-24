@@ -53,7 +53,7 @@ function ItemSection({ en, ja, items, attach, more, groups }) {
                       {bd.filter(([, , o]) => o !== false).map(([a, v], j) => (
                         <li key={j} className={a.key}>
                           <em>{a.label}</em>
-                          <div>{v.name && <b>{v.name}</b>}{v.description && <span>{v.description}</span>}</div>
+                          <div>{v.name && <b>{v.name}{v.slots ? <small className="slv">消費スロット {v.slots}</small> : null}</b>}{v.description && <span>{v.description}</span>}</div>
                         </li>
                       ))}
                     </ul>

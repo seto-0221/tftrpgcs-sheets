@@ -8,7 +8,7 @@ export const EXORCISM_ATTACH = [
 
 // 祭具開発課の試作型祭具（Ex-7-5-1）。攻性・防性祭具に prototype: true を付け、改造を mods に持つ
 // when：その項目で付けられるときだけ出す
-export const PROTO_ATTACH = [{ key: "mods", label: "改造", multi: true, when: (it) => !!it?.prototype }];
+export const PROTO_ATTACH = [{ key: "mods", label: "改造", multi: true, slots: true, when: (it) => !!it?.prototype }];
 export const PROTO_MARK = { key: "prototype", label: "試作型" };
 
 // 制約・強化は { name, description } の配列。少しのあいだ文字列で保存できたので、それは説明として読む
