@@ -522,3 +522,10 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .elxh button{min-height:32px;padding:0 6px;border:0;background:none;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 .v2 .elad{display:flex;flex-wrap:wrap;gap:6px}
 .v2 .elad button{min-height:36px;padding:0 12px;border:1px dashed var(--line);background:#fff;font-size:13px}
+.v2 .elxh b small{margin-left:6px;font:400 12px/1 var(--mono);color:#9a9ea8}
+.v2 .elm{display:flex;gap:6px;align-items:flex-start}
+.v2 .elm textarea{flex:1;min-width:0}
+.v2 .elm button{min-height:36px;padding:0 6px;border:0;background:none;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;flex:none}
+.v2 .nok{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--sub)}
+.v2 .elx .nok{color:var(--shu)}
+.v2 .att dd ol{margin:0;padding-left:1.4em}

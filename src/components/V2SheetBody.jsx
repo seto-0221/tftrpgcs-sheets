@@ -31,7 +31,7 @@ function ItemSection({ en, ja, items, attach }) {
         {items.map((it, i) => {
           const att = attach ? attachedOf(it) : [];
           const name = <><b>{it.name || "名称未記入"}</b>{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
-            {att.length > 0 && <span className="atb">{att.map(([a]) => <em key={a.key} className={a.key}>{a.label}</em>)}</span>}</>;
+            {att.length > 0 && <span className="atb">{att.map(([a, v]) => <em key={a.key} className={a.key}>{a.label}{a.multi && v.length > 1 ? `×${v.length}` : ""}</em>)}</span>}</>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
               <button type="button" className="ih" aria-expanded={open.has(i)} onClick={() => toggle(i)}>{name}<i aria-hidden="true" /></button>
@@ -42,7 +42,7 @@ function ItemSection({ en, ja, items, attach }) {
                     <dl className="att">
                       {att.map(([a, v]) => [
                         <dt key={a.key}>{a.label}</dt>,
-                        <dd key={a.key + "v"}>{a.named ? <><b>{v.name || "名称未記入"}</b>{v.description && <span>{v.description}</span>}</> : v}</dd>,
+                        <dd key={a.key + "v"}>{a.named ? <><b>{v.name || "名称未記入"}</b>{v.description && <span>{v.description}</span>}</> : v.length > 1 ? <ol>{v.map((x, j) => <li key={j}>{x}</li>)}</ol> : v[0]}</dd>,
                       ])}
                     </dl>
                   )}

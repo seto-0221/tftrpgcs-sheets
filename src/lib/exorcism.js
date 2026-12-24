@@ -1,16 +1,34 @@
-// 祓魔術1つごとに付く項目。極式（拡張ルール Ex-15）は名前と説明、制約と強化は文章1つ
-// 祓魔術の項目の中に { kyokushiki: { name, description }, constraint: "…", enhancement: "…" } として持つ
+// 祓魔術1つごとに付く項目と、奥義・式法絶印・極式・制約・強化を持てる条件
+// 祓魔術の項目の中に { kyokushiki: { name, description }, constraints: ["…"], enhancements: ["…"] } として持つ
 export const EXORCISM_ATTACH = [
-  { key: "kyokushiki", label: "極式", named: true },
-  { key: "constraint", label: "制約" },
-  { key: "enhancement", label: "強化" },
+  { key: "kyokushiki", label: "極式", named: true, need: "kyokushiki" }, // 1つの祓魔術に1つまで
+  { key: "constraints", label: "制約", multi: true, need: "advanced" },   // いくつでも
+  { key: "enhancements", label: "強化", multi: true, need: "advanced" },
 ];
 
-// 付いているもの（中身が空のものは除く）を [定義, 値] の組で返す
+// 制約・強化は文字列の配列。それ以外の形なら空として読む
+export const valuesOf = (it, a) => (a.multi ? (Array.isArray(it?.[a.key]) ? it[a.key] : []) : it?.[a.key]);
+
+// 付いているもの（中身が空のものは除く）を [定義, 値] の組で返す。制約・強化の値は文字列の配列
 export const attachedOf = (it) =>
   EXORCISM_ATTACH.flatMap((a) => {
-    const v = it?.[a.key];
+    const v = valuesOf(it, a);
+    if (a.multi) { const xs = v.map((s) => String(s).trim()).filter(Boolean); return xs.length ? [[a, xs]] : []; }
     if (v == null) return [];
-    const filled = a.named ? (v.name || "").trim() || (v.description || "").trim() : String(v).trim();
-    return filled ? [[a, v]] : [];
+    return (v.name || "").trim() || (v.description || "").trim() ? [[a, v]] : [];
   });
+
+// 能力値（体・霊・巧・術）は、基本値に個別の補正を足した値で見る
+const AB = ["body", "spirit", "dexterity", "magic"];
+const abOf = (d, k) => (Number(d?.[k]) || 0) + (Number(d?.[`${k}_modifier`]) || 0);
+
+// advanced：奥義・式法絶印・制約・強化は、能力値のどれかが7以上
+// kyokushiki：極式は、それに加えて術が3以上
+export function eligibility(d) {
+  const advanced = AB.some((k) => abOf(d, k) >= 7);
+  return { advanced, kyokushiki: advanced && abOf(d, "magic") >= 3 };
+}
+export const NEED_TEXT = {
+  advanced: "能力値（体・霊・巧・術）のどれかが7以上で付けられます",
+  kyokushiki: "能力値のどれかが7以上、かつ術が3以上で付けられます",
+};
