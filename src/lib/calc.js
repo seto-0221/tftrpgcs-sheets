@@ -23,7 +23,10 @@ export function deriveHuman(d) {
   } else if (d.classification === "魔術師") {
     hp = Math.max(1, hp - 1); evasion_dice = Math.max(0, evasion_dice - 1); spiritual_power += 2;
   } else if (d.classification === "峡人") {
-    spiritual_power = Math.max(1, spiritual_power - 1); hp += 1;
+    // 峡人は所属先ごとに補正が違う（Ex-11-3／Ex-11-4／Ex-11-5 のPC作成オプション）。所属先が決まるまでは補正なし
+    if (d.affiliation === "異植者") { spiritual_power = Math.max(1, spiritual_power - 1); hp += 1; }
+    else if (d.affiliation === "渾血") { spiritual_power = Math.max(1, spiritual_power - 1); mobility += 1; }
+    else if (d.affiliation === "来訪者") { spiritual_power += 2; hp = Math.max(1, hp - 1); }
   }
   return { hp, spiritual_power, mobility, evasion_dice };
 }
