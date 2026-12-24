@@ -40,7 +40,7 @@ export function SkillBadges({ it, exorcism }) {
   return (
     <>
       {it.category && <em className="cat"><span>{catLabel(it.category)}</span></em>}
-      {ex && <em className="extension"><span>拡張スキル</span>：{ex.name || "名称未記入"}</em>}
+      {ex && <em className="extension"><span>拡張対象</span>：{ex.name || "名称未記入"}</em>}
     </>
   );
 }

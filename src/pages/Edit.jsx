@@ -8,7 +8,7 @@ import EditProfile from "@/components/edit/EditProfile";
 import EditSpec from "@/components/edit/EditSpec";
 import EditList from "@/components/edit/EditList";
 import { EXORCISM_ATTACH, eligibility, NEED_TEXT } from "@/lib/exorcism";
-import { withIds } from "@/lib/skills";
+import { withIds, groupSkills } from "@/lib/skills";
 import SkillExtra, { SkillBadges, ExorcismLinks } from "@/components/edit/SkillExtra";
 import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
@@ -25,6 +25,9 @@ const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", 
 const SYS = ["id", "created_date", "updated_date", "created_by", "created_by_id", "is_sample"];
 
 // 人物照会DB v2 編集画面（持ち主だけ）
+// 特技を、カテゴリの順（同じカテゴリの中は書いた順）に並べ直す。開いたときに1回だけ
+const sortSkills = (xs) => (Array.isArray(xs) ? groupSkills(xs).flatMap((g) => g.idx.map((i) => xs[i])) : xs);
+
 export default function V2Edit() {
   const [sp] = useSearchParams();
   const t = sp.get("type") === "kaii" ? "kaii" : "human";
@@ -61,7 +64,7 @@ export default function V2Edit() {
       const n = data.isOwner(r) ? await loadNote(t, id) : null;
       const auto = rebuildAutoTags(r, t).map((x) => x.name);
       // 祓魔術には、拡張スキルから指すための id を付けておく
-      setD({ ...r, avatar_urls: imgsOf(r), ...(t === "human" ? { exorcism: withIds(r.exorcism) } : {}) });
+      setD({ ...r, avatar_urls: imgsOf(r), ...(t === "human" ? { exorcism: withIds(r.exorcism), skills: sortSkills(r.skills) } : {}) });
       setSavedImgs(imgsOf(r));
       setNote(n);
       const ms = mergeSections(r, n);

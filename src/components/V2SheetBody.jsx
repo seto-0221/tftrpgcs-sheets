@@ -19,6 +19,7 @@ const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能�
 // attach：祓魔術のように、項目ごとに極式・制約・強化が付くもの
 // more(it)：ほかの欄から付く札（祓魔術に付く拡張スキルなど）。groups：カテゴリごとにまとめて並べる（特技）
 const EXT = { key: "extension", label: "拡張スキル" };
+const TARGET = { key: "extension", label: "拡張対象" }; // 特技の側：どの祓魔術を拡張するか
 function ItemSection({ en, ja, items, attach, more, groups }) {
   const [open, setOpen] = useState(() => new Set());
   const badges = (it) => [...(attach ? badgesOf(it) : []), ...(more ? more(it) : [])];
@@ -95,7 +96,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       {lists.map(([a, k, en, attach]) => (
         <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
-          more={k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[EXT, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
+          more={k === "exorcism" ? (ex) => extensionsOf(r.skills, ex).map((s) => [EXT, s]) : k === "skills" ? (s) => (isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : []) : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
       {!kai && log.length > 0 && (
