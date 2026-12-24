@@ -6,7 +6,7 @@ import V2Stage from "@/components/V2Stage";
 import V2Share from "@/components/V2Share";
 import V2SheetBody from "@/components/V2SheetBody";
 import useSheets from "@/components/useSheets";
-import { LEDGERS, sheetUrl, ledgerOf, inLedger, imgsOf, pad, getSheet, setPublic } from "@/lib/sheets";
+import { LEDGERS, sheetUrl, ledgerOf, inLedger, imgsOf, pad, ledgerRows, recNo, getSheet, setPublic } from "@/lib/sheets";
 import { exportHumanCharacter, exportKaiiCharacter, downloadJson } from "@/lib/tfcsExport";
 import KomaOptions from "@/components/koma/KomaOptions";
 import { loadNote, mergeSections } from "@/lib/privateNotes";
@@ -50,8 +50,9 @@ export default function V2Sheet() {
   }, [isOwner, r, t]);
   const blocked = r && !r.is_public && !isOwner;
   const l = r ? ledgerOf(t, r) : "exorcist";
-  const list = data ? inLedger(data.items, l) : [];
-  const no = r ? list.findIndex((x) => x.r.id === r.id) + 1 : 0;
+  // 台帳と同じ数え方（非公開も含めた登録数・古いものから 001）
+  const list = data ? inLedger(ledgerRows(data), l) : [];
+  const no = r ? recNo(list, list.find((x) => x.r.id === r.id)) : 0;
 
   const copyUrl = async (msg) => {
     try { await navigator.clipboard.writeText(sheetUrl(t, r.id)); toast.success(msg); }

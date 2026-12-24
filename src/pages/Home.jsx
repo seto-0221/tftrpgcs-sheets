@@ -7,7 +7,7 @@ import Notices from "@/components/Notices";
 import { basicSupply } from "@/lib/initialData";
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
-import { LEDGERS, inLedger, pad, createSheet } from "@/lib/sheets";
+import { LEDGERS, inLedger, pad, createSheet, ledgerRows, countOf } from "@/lib/sheets";
 import { toast } from "sonner";
 import { useSelection } from "@/lib/koma";
 
@@ -55,6 +55,7 @@ export default function V2() {
   }, [data, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (e) => { e.preventDefault(); nav(`/ledger?l=${scope}&q=${encodeURIComponent(q)}`); };
   const items = data?.items ?? [];
+  const rowsAll = ledgerRows(data); // 台帳と同じ数え方（非公開も含む）
   // 自分のシート：台帳の下。多いときはホームでは新しい順に6件まで
   const MAX = 6;
   const mine = (
@@ -113,7 +114,7 @@ export default function V2() {
                   <Link key={l} className="press" to={`/ledger?l=${l}`}>
                     <span className="nm"><span>[ </span>{LEDGERS[l].n}台帳<span> ]</span></span>
                     <span className="ds">{LEDGERS[l].d}</span>
-                    <span className="ct"><b className="num">{data ? pad(inLedger(items, l).length) : "---"}</b><small>件</small></span>
+                    <span className="ct"><b className="num">{data ? pad(inLedger(rowsAll, l).length) : "---"}</b><small>件</small>{data && <small className="brk">うち非公開 {countOf(inLedger(rowsAll, l)).priv}</small>}</span>
                   </Link>
                 ))}
               </div>

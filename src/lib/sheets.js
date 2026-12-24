@@ -120,8 +120,23 @@ export async function deleteSheet(id) {
   invalidateSheets();
 }
 
+// 台帳に載るもの：公開シート＋非公開シート（他人のものは「███」の行、自分のものはそのまま）
 export const inLedger = (items, l) =>
-  items.filter((x) => x.r.is_public && (l === "all" || ledgerOf(x.t, x.r) === l));
+  items.filter((x) => (x.r.is_public || x.ownPriv) && (l === "all" || ledgerOf(x.t, x.r) === l));
+
+// 台帳の全行（新しい順）。他人のシートは見られる部分だけの view で表示する
+// 件数と通し番号は、どの画面でもこれを元に数える（非公開も含めた登録数）
+const ctime = (x) => new Date(x.r.created_date || 0).getTime();
+export function ledgerRows(data) {
+  if (!data) return [];
+  const items = data.items.map((x) => (x.view ? { ...x, r: x.view, raw: x.r } : x))
+    .map((x) => (!x.r.is_public && data.user && (x.raw || x.r).owner_id === data.user.id ? { ...x, ownPriv: true } : x));
+  return [...items, ...(data.stubs ?? [])].sort((p, q) => ctime(q) - ctime(p));
+}
+// 通し番号：古いものから 001。新しいシートが増えても、前のシートの番号は変わらない
+export const recNo = (list, x) => { const i = list.indexOf(x); return i < 0 ? 0 : list.length - i; };
+// 件数の内訳
+export const countOf = (list) => { const priv = list.filter((x) => x.stub || x.ownPriv).length; return { all: list.length, pub: list.length - priv, priv }; };
 
 // スペース区切りのAND検索
 export function matches(x, q) {

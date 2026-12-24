@@ -12,7 +12,7 @@ const groupStubs = (rows) => rows.reduce((acc, x) => {
 }, []);
 import V2SelBar from "@/components/V2SelBar";
 import useSheets from "@/components/useSheets";
-import { LEDGERS, CLASSES, inLedger, matches, clsOf, pad, tagNames } from "@/lib/sheets";
+import { LEDGERS, CLASSES, inLedger, matches, clsOf, pad, tagNames, ledgerRows, recNo, countOf } from "@/lib/sheets";
 import { selection, useSelection } from "@/lib/koma";
 
 const yomi = (x) => x.r.name_furigana || x.r.name || "";
@@ -34,8 +34,8 @@ export default function V2Ledger() {
   const [q, setQ] = useState(sp.get("q") || "");
   const [cls, setCls] = useState(new Set(CLASSES));
   // 他人のシートは見られる部分だけで表示・検索する。非公開シートは「███」の行として登録順に混ぜる
-  const items = useMemo(() => (data?.items ?? []).map((x) => (x.view ? { ...x, r: x.view, raw: x.r } : x)), [data]);
-  const withStubs = useMemo(() => [...items, ...(data?.stubs ?? [])].sort((p, q) => time(q, "created_date") - time(p, "created_date")), [items, data]);
+  const withStubs = useMemo(() => ledgerRows(data), [data]);
+  const items = useMemo(() => withStubs.filter((x) => !x.stub), [withStubs]);
   const all = useMemo(() => inLedger(withStubs, l), [withStubs, l]);
   const sort = SORTS[sp.get("s")] ? sp.get("s") : "reg";
   const tag = sp.get("t") || "";
@@ -79,13 +79,13 @@ export default function V2Ledger() {
             </select>
           </label>
           {topTags.length > 0 && (
-            <div className="tagf" role="group" aria-label="タグで絞り込む">
+            <div className="tagw"><div className="tagf" role="group" aria-label="タグで絞り込む">
               {topTags.map(([t, c]) => (
                 <button key={t} type="button" className={`press${tag === t ? " on" : ""}`} aria-pressed={tag === t} onClick={() => setParam("t", tag === t ? "" : t)}>
                   {t}<small className="num">{c}</small>
                 </button>
               ))}
-            </div>
+            </div></div>
           )}
           {l === "exorcist" && (
             <details>
@@ -99,7 +99,7 @@ export default function V2Ledger() {
           )}
         </div>
         <div className="meta">
-          <span className="cnt">{!data ? "照会中…" : filtered ? <>該当 <b className="num">{pad(rows.length)}</b> 件／登録 <span className="num">{pad(all.length)}</span> 件</> : <>登録 <b className="num">{pad(all.length)}</b> 件</>}</span>
+          <span className="cnt">{!data ? "照会中…" : <>{filtered && <>該当 <b className="num">{pad(rows.filter((x) => !x.stub).length)}</b> 件／</>}登録 {filtered ? <span className="num">{pad(all.length)}</span> : <b className="num">{pad(all.length)}</b>} 件<small className="brk">（公開 <span className="num">{countOf(all).pub}</span>・非公開 <span className="num">{countOf(all).priv}</span>）</small></>}</span>
           {filtered && <button type="button" className="press" onClick={reset}>条件を初期化</button>}
           <button type="button" className="press" onClick={() => selection.addAll(rows.filter((x) => !x.stub).map((x) => x.key))} disabled={!rows.length}>表示中をすべて出力対象に</button>
         </div>
@@ -111,8 +111,8 @@ export default function V2Ledger() {
             </li>
           )}
           {groupStubs(rows).map((x) => (x.stubs
-            ? <StubRow key={x.stubs[0].key} n={x.stubs.length} nos={x.stubs.map((y) => all.indexOf(y) + 1)} total={all.length} />
-            : <V2Row key={x.key} x={x} no={all.indexOf(x) + 1} total={all.length} checked={sel.includes(x.key)} />))}
+            ? <StubRow key={x.stubs[0].key} n={x.stubs.length} nos={x.stubs.map((y) => recNo(all, y))} total={all.length} />
+            : <V2Row key={x.key} x={x} no={recNo(all, x)} total={all.length} checked={sel.includes(x.key)} />))}
         </ul>
       </div>
       <V2SelBar items={items} />

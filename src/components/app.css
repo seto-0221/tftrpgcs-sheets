@@ -2,7 +2,7 @@ html,body{margin:0;padding:0;background:#fff}
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Share+Tech+Mono&display=swap');
 
 /* 人物照会DB v2（刷新版）— .v2 の中だけに効く */
-.v2{--bg:#fff;--ink:#16181d;--sub:#5c6070;--rule:#e1e3e8;--line:#bcc0ca;--sumi:#17181c;--sumi2:#2a2c33;--tint:#f1f2f4;--shu:#c8282e;
+.v2{color-scheme:light;--bg:#fff;--ink:#16181d;--sub:#5c6070;--rule:#e1e3e8;--line:#bcc0ca;--sumi:#17181c;--sumi2:#2a2c33;--tint:#f1f2f4;--shu:#c8282e;
 --jp:"Noto Sans JP",system-ui,sans-serif;--en:"Chakra Petch","Noto Sans JP",sans-serif;--mono:"Share Tech Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);
 min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.7 var(--jp);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 /* 中身が短い画面でも、フッターを画面の下端まで届かせる */
@@ -491,7 +491,10 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
   .v2 .meta button:last-child{padding:0 0 0 12px}
 }
 /* タグの列は続きがあることを右端のフェードで示す */
-.v2 .tagf{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:36px}
+/* タグ欄の右端のぼかし：mask は一部の端末で黒く塗りつぶされることがあるので、上に地の色を重ねる方式にする */
+.v2 .tagw{position:relative}
+.v2 .tagw::after{content:"";position:absolute;top:10px;right:-12px;bottom:0;width:40px;pointer-events:none;background:linear-gradient(90deg,rgba(241,242,244,0),var(--tint))}
+.v2 .tagf{padding-right:36px}
 .v2 .selbar p{white-space:nowrap;min-width:0;flex:1 1 auto}
 @media(max-width:420px){.v2 .selbar .wrap{gap:6px}.v2 .selbar button{padding:0 10px;font-size:13px}.v2 .selbar button.x{padding:0 4px}}
 /* 未記入と0を分ける */
@@ -715,3 +718,6 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .ifill .ifp span{font-size:11px;font-weight:700;color:var(--sub)}
 .v2 .ifill .ifp select{min-height:44px;padding:0 10px;border:1px solid var(--line);font-size:16px;background:#fff}
 .v2 .ifill .btn:disabled{opacity:.4;cursor:default}
+.v2 .led .ct small.brk{display:block;margin-top:4px;font-size:11px;white-space:nowrap}
+.v2 .meta .cnt .brk{font-size:12px;color:var(--sub);white-space:nowrap}
+.v2 .meta .cnt .brk .num{font-size:12px}

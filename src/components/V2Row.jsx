@@ -5,6 +5,7 @@ import { thumbOf } from "@/lib/images";
 
 // 非公開シートの行。続いているものはまとめて「非公開 N件」にする
 export function StubRow({ n, nos, total }) {
+  nos = [...nos].sort((a, b) => a - b);
   const range = nos.length > 1 && nos[nos.length - 1] - nos[0] === nos.length - 1 ? `${pad(nos[0])}–${pad(nos[nos.length - 1])}` : pad(nos[0]);
   return (
     <li className="it stub">
