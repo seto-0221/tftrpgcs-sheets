@@ -10,6 +10,7 @@ import useSheets from "@/components/useSheets";
 import { supabase, SUPABASE_URL, siteUrl } from "@/lib/supabase";
 import { signOut, takeAuthError } from "@/lib/session";
 import { invalidateSheets, pad, matches } from "@/lib/sheets";
+import V2Loading from "@/components/V2Loading";
 
 const NAMES = { email: "メール", discord: "Discord", google: "Google", x: "X（Twitter）", twitter: "X（Twitter）", apple: "Apple" };
 // X は、Xの許可画面に「信頼性に欠ける開発者」と出るあいだは追加ボタンを隠す（すでに付いているXはそのまま使える）
@@ -77,7 +78,7 @@ export default function Me() {
     <V2Frame user={user}>
       <div className="wrap me">
         <h1 className="ttl2">マイページ</h1>
-        {!user ? <p className="loading">LOADING…</p> : (
+        {!user ? <V2Loading msg="あなたの記録を照会しています" steps={["台帳に接続", "本人確認", "記録を集計"]} /> : (
           <>
             <div className="acct"><p className="lead">{user.email || "メールアドレス未登録"}</p>
               <button type="button" className="btn press" onClick={async () => { await signOut(); invalidateSheets(); nav("/", { replace: true }); }}>ログアウト</button></div>

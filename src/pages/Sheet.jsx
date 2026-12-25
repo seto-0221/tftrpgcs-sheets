@@ -12,6 +12,7 @@ import KomaOptions from "@/components/koma/KomaOptions";
 import { loadNote, mergeSections } from "@/lib/privateNotes";
 import { LockCtx } from "@/components/Secret";
 import { hashPw, redact } from "@/lib/vis";
+import V2Loading from "@/components/V2Loading";
 
 // 人物照会DB v2 シート（閲覧・共有・コマ出力）
 export default function V2Sheet() {
@@ -68,7 +69,7 @@ export default function V2Sheet() {
 
   return (
     <V2Frame user={data?.user} active="ledger">
-      {!r && !missing && <p className="loading">LOADING RECORD…</p>}
+      {!r && !missing && <V2Loading msg="人物記録を照会しています" />}
       {(missing || blocked) && (
         <div className="wrap narrow" style={{ padding: "48px 16px 80px" }}>
           <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>{missing ? "シートが見つかりません" : "このシートは非公開です"}</h1>

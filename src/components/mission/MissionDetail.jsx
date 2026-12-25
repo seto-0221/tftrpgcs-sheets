@@ -5,6 +5,7 @@ import Linkify from "@/components/Linkify";
 import MissionStamp from "@/components/mission/Stamp";
 import { getMission, membersOf, applicationsOf, apply, decide, withdraw, setMissionStatus, deleteMission, STATUS, APP_STATUS } from "@/lib/missions";
 import { invalidateSheets } from "@/lib/sheets";
+import V2Loading from "@/components/V2Loading";
 
 const date = (s) => (s ? s.replaceAll("-", ".") : "");
 const day = (s) => (s ? new Date(s).toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("/", ".") : "");
@@ -28,7 +29,7 @@ export default function MissionDetail({ id, data }) {
   }, [id, user]);
   useEffect(() => { if (data) load(); }, [data, load]);
 
-  if (m === undefined) return <div className="wrap msn"><p className="lead">照会中…</p></div>;
+  if (m === undefined) return <V2Loading msg="任務依頼票を照会しています" steps={["任務台帳に接続", "依頼票を照合", "参加者を確認"]} />;
   if (!m) return <div className="wrap msn"><h1>任務依頼票</h1><p className="lead">この任務は見つかりません。削除されたか、URLが違います。</p><Link className="btn press" to="/missions">任務依頼票へ</Link></div>;
 
   const isGm = !!user && m.gm_id === user.id;

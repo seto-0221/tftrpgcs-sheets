@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
 import ClaimLegacy from "@/components/ClaimLegacy";
 import useSheets from "@/components/useSheets";
+import V2Loading from "@/components/V2Loading";
 
 const KEY = "claim-code";
 
@@ -33,7 +34,7 @@ export default function Claim() {
     <V2Frame user={data?.user}>
       <div className="wrap narrow">
         <h1 className="ttl2">旧サイトからの引き継ぎ</h1>
-        {!data ? <p className="loading">LOADING…</p> : !data.user ? (
+        {!data ? <V2Loading msg="引き継ぎの準備をしています" steps={["台帳に接続", "本人確認", "端末を準備"]} /> : !data.user ? (
           <div className="sec">
             <p className="lead">旧サイトで作ったシートは、こちらに移してあります。新サイトにログインすると、引き継ぎコード{code ? "（旧サイトから受け取り済み）" : ""}であなたのシートにできます。</p>
             <p className="lead">旧サイトと同じメールアドレスのGoogleアカウントかメールでログインすると、コードを使わなくても自動で引き継がれます。</p>

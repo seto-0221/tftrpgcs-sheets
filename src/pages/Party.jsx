@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/supabase";
 import { humanSecondary } from "@/lib/koma";
 import { secLv, canSee } from "@/lib/vis";
 import { badgesOf, EXORCISM_ATTACH } from "@/lib/exorcism";
+import V2Loading from "@/components/V2Loading";
 
 // 合同照会：選んだシートを横に並べて見比べる。URL（?ids=）で共有できる
 // 他人のシートは見られる部分だけ（台帳と同じ view）を使う。非公開の他人のシートは並ばない
@@ -91,7 +92,7 @@ export default function Party() {
             <p>台帳でシートの左のチェックを入れて、下の帯の「並べて見る」を押すと、ここに並びます（{MAX}件まで）。</p>
             <Link className="btn fill press" to="/ledger">台帳へ</Link>
           </div>
-        ) : !data ? <p className="lead">照会中…</p> : (
+        ) : !data ? <V2Loading msg="記録を並べて照会しています" steps={["台帳に接続", "記録を照合", "並びを整列"]} /> : (
           <div className="ptys" role="region" aria-label="並べたシート" tabIndex={0}>
             <table className="ptyt">
               <thead>

@@ -26,6 +26,7 @@ import { imgsOf, sheetPath, getSheet, updateSheet } from "@/lib/sheets";
 import { deriveHuman } from "@/lib/calc";
 import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateNotes";
 import { mergeTags, normalizeTags, rebuildAutoTags, tagsToStrings } from "@/lib/tagUtils";
+import V2Loading from "@/components/V2Loading";
 
 const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism", false, EXORCISM_ATTACH], ["特技", "skills"], ["奥義", "secret_techniques", false, null, "advanced"], ["式法絶印", "ritual_seal", false, null, "advanced"]];
 const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
@@ -149,7 +150,7 @@ export default function V2Edit() {
   );
   return (
     <V2Frame user={data?.user} active="ledger">
-      {state === "loading" && <p className="loading">LOADING RECORD…</p>}
+      {state === "loading" && <V2Loading msg="編集する記録を呼び出しています" steps={["台帳に接続", "記録を照合", "編集権限を確認"]} />}
       {(state === "missing" || state === "denied") && (
         <div className="wrap narrow" style={{ padding: "48px 16px 80px" }}>
           <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>{state === "missing" ? "シートが見つかりません" : "このシートは編集できません"}</h1>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getMission, createMission, updateMission } from "@/lib/missions";
+import V2Loading from "@/components/V2Loading";
 
 const GM_KEY = "tfcs-gm-name";
 const blank = () => {
@@ -31,7 +32,7 @@ export default function MissionForm({ id, user, ready }) {
     );
   }
   if (deny) return <div className="wrap msn"><h1>任務依頼票</h1><p className="lead">この任務は編集できません。</p><Link className="btn press" to="/missions">任務依頼票へ</Link></div>;
-  if (!m) return <div className="wrap msn"><p className="lead">照会中…</p></div>;
+  if (!m) return <V2Loading msg="任務依頼票を呼び出しています" steps={["任務台帳に接続", "依頼票を照合", "起票権限を確認"]} />;
   const set = (k) => (e) => setM((p) => ({ ...p, [k]: e.target.value }));
   const problems = [
     !m.title.trim() && "依頼名を入れてください",

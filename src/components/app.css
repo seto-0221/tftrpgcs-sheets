@@ -874,3 +874,32 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .msrw label{display:grid;gap:4px;font-size:12px}
 .v2 .msc{align-content:start}
 .v2 .msn h1,.v2 .mst2{text-wrap:wrap;word-break:auto-phrase}
+/* 照会中（ローディング）：端末の照合ログ */
+.v2.ldp{min-height:100vh;display:grid;place-items:center;background:#fff}
+.v2 .ldw{display:grid;place-items:center;min-height:min(60vh,520px);padding:48px 16px;opacity:0;animation:ldIn 220ms var(--ease) 160ms forwards}
+.v2 .ld{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:24px;width:min(100%,420px)}
+.v2 .ldm{position:relative;width:88px;height:88px;display:grid;place-items:center}
+.v2 .ldm img{width:46px;height:auto;opacity:.92}
+.v2 .ldm .ring{position:absolute;inset:0;width:100%;height:100%;animation:ldSpin 2.4s linear infinite}
+.v2 .ldm .r1{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:2 5}
+.v2 .ldm .r2{fill:none;stroke:var(--shu);stroke-width:3;stroke-dasharray:36 253;stroke-linecap:butt}
+.v2 .ldt{display:grid;gap:2px;min-width:0}
+.v2 .ldk{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub)}
+.v2 .ldh{font-size:26px;line-height:1.2;letter-spacing:.2em;color:var(--ink)}
+.v2 .ldl{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.v2 .ldlog{margin:0 0 10px;padding:0;list-style:none;display:grid;gap:3px;font:400 12px/1.5 var(--mono)}
+.v2 .ldlog li{display:flex;align-items:center;gap:8px;color:var(--ink);opacity:0;transform:translateY(3px);animation:ldLine 220ms var(--ease) calc(260ms + var(--i) * 420ms) forwards}
+.v2 .ldlog li::before{content:"▸";color:var(--sub)}
+.v2 .ldlog li::after{content:"…";margin-left:auto;color:var(--sub);animation:ldDone 1ms linear calc(620ms + var(--i) * 420ms) forwards}
+.v2 .ldlog li:last-child::after{animation:ldBlink 900ms steps(2) calc(620ms + var(--i) * 420ms) infinite}
+.v2 .ldbar{position:relative;height:2px;background:var(--rule);overflow:hidden}
+.v2 .ldbar i{position:absolute;top:0;bottom:0;left:0;width:34%;background:var(--sumi);animation:ldScan 1.1s cubic-bezier(.6,0,.4,1) infinite}
+.v2 .ldq{margin:8px 0 0;font-size:10px;letter-spacing:.08em;color:var(--sub)}
+@keyframes ldIn{to{opacity:1}}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+@keyframes ldLine{to{opacity:1;transform:none}}
+@keyframes ldDone{to{content:"済";color:var(--ink)}}
+@keyframes ldBlink{50%{opacity:0}}
+@keyframes ldScan{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@media(max-width:420px){.v2 .ld{grid-template-columns:minmax(0,1fr);justify-items:start;gap:16px}.v2 .ldm{width:72px;height:72px}.v2 .ldm img{width:38px}}
+@media(prefers-reduced-motion:reduce){.v2 .ldw,.v2 .ldlog li{animation:none;opacity:1;transform:none}.v2 .ldm .ring,.v2 .ldbar i,.v2 .ldlog li::after{animation:none}.v2 .ldbar i{width:60%}}

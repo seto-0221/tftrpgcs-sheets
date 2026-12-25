@@ -17,6 +17,7 @@ const Policy = lazy(() => import("./pages/Policy"));
 const Party = lazy(() => import("./pages/Party"));
 const Missions = lazy(() => import("./pages/Missions"));
 import V2Frame from "./components/V2Frame";
+import V2Loading from "@/components/V2Loading";
 
 // 画面が変わったら先頭から見せる（# 付きの移動は除く）
 function ScrollTop() {
@@ -40,7 +41,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <ScrollTop />
-      <Suspense fallback={<p className="loading" style={{ padding: 24 }}>LOADING…</p>}>
+      <Suspense fallback={<V2Loading page msg="照会端末を呼び出しています" steps={["端末を起動", "台帳に接続", "画面を展開"]} />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/ledger" element={<Ledger />} />

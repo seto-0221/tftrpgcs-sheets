@@ -7,6 +7,7 @@ import ImportRow from "@/components/ImportRow";
 import useSheets from "@/components/useSheets";
 import { parseAny, saveEntry } from "@/lib/importer";
 import { invalidateSheets } from "@/lib/sheets";
+import V2Loading from "@/components/V2Loading";
 
 let seq = 0;
 
@@ -66,7 +67,7 @@ export default function V2Import() {
     <V2Frame user={data?.user}>
       <div className="wrap narrow imp">
         <h1 className="ttl2">シートを取り込む</h1>
-        {!data ? <p className="loading">LOADING…</p> : !data.user ? (
+        {!data ? <V2Loading msg="取り込みの準備をしています" steps={["台帳に接続", "本人確認", "端末を準備"]} /> : !data.user ? (
           <div className="sec">
             <p className="lead">取り込んだシートはあなたのものとして保存されるので、ログインが必要です。</p>
             <Link className="btn fill press" to="/login?next=%2Fimport">ログインする</Link>
