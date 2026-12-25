@@ -90,7 +90,7 @@ if (!drawn.length) console.warn("共有カードは描きませんでした（�
 const siteImage = ogOf("default") || `${ROOT_URL}og/default.jpg`;
 // トップと各画面
 writeFileSync(join(dist, "index.html"), page({ title: SITE_TITLE, desc: SITE_DESC, url: ROOT_URL, image: siteImage }));
-const routes = { ledger: "台帳", import: "シートを取り込む", login: "ログイン", me: "マイページ", claim: "旧サイトからの引き継ぎ", terms: "利用規約", privacy: "プライバシーポリシー", edit: "シートの編集", sheet: "シート", CharacterSheet: "シート", KaiSheet: "シート" };
+const routes = { ledger: "台帳", party: "合同照会", import: "シートを取り込む", login: "ログイン", me: "マイページ", claim: "旧サイトからの引き継ぎ", terms: "利用規約", privacy: "プライバシーポリシー", edit: "シートの編集", sheet: "シート", CharacterSheet: "シート", KaiSheet: "シート" };
 for (const [path, name] of Object.entries(routes)) {
   write(path, page({ title: `${name}｜人物照会DB`, desc: SITE_DESC, url: `${ROOT_URL}${path}/`, image: siteImage }));
 }

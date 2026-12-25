@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import V2Frame from "@/components/V2Frame";
+import { AB_KEYS, FLAGS, parseAb, writeAb, parseFlags, specMatch } from "@/lib/specFilter";
 import V2Row, { StubRow } from "@/components/V2Row";
 
 // 続いている非公開シートは1行にまとめる（存在は伝えつつ、公開シートを埋もれさせない）
@@ -39,21 +40,24 @@ export default function V2Ledger() {
   const all = useMemo(() => inLedger(withStubs, l), [withStubs, l]);
   const sort = SORTS[sp.get("s")] ? sp.get("s") : "reg";
   const tag = sp.get("t") || "";
+  const ab = parseAb(sp.get("ab"));
+  const flags = parseFlags(sp.get("f"));
+  const specOn = Object.keys(ab).length + flags.length;
   // この台帳でよく使われているタグ（2件以上・多い順に12個まで）
   const topTags = useMemo(() => {
     const n = new Map();
     for (const x of all) for (const t of new Set(tagNames(x.r.tags))) n.set(t, (n.get(t) || 0) + 1);
     return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 12);
   }, [all]);
-  const rows = SORTS[sort].f(all.filter((x) => (x.stub ? !q && !tag : matches(x, q) && (!tag || tagNames(x.r.tags).includes(tag))) && (l !== "exorcist" || cls.has(clsOf(x.raw || x.r)))));
+  const rows = SORTS[sort].f(all.filter((x) => (x.stub ? !q && !tag && !specOn : matches(x, q) && (!tag || tagNames(x.r.tags).includes(tag)) && specMatch(x, ab, flags)) && (l !== "exorcist" || cls.has(clsOf(x.raw || x.r)))));
   const setParam = (k, v) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
   const toggleCls = (c) => setCls((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; });
   const submit = (e) => { e.preventDefault(); setParam("q", q); };
   // 絞り込みを1つでもかけているか。かけていれば「条件を初期化」を出す
-  const filtered = !!q || !!tag || (l === "exorcist" && cls.size !== CLASSES.length);
+  const filtered = !!q || !!tag || specOn > 0 || (l === "exorcist" && cls.size !== CLASSES.length);
   const reset = () => {
     setQ(""); setCls(new Set(CLASSES));
-    const n = new URLSearchParams(sp); n.delete("q"); n.delete("t"); setSp(n, { replace: true });
+    const n = new URLSearchParams(sp); n.delete("q"); n.delete("t"); n.delete("ab"); n.delete("f"); setSp(n, { replace: true });
   };
   return (
     <V2Frame user={data?.user} active="ledger">
@@ -86,6 +90,27 @@ export default function V2Ledger() {
                 </button>
               ))}
             </div></div>
+          )}
+          {l !== "kaii" && (
+            <details className="spf" open={specOn > 0 || undefined}>
+              <summary>能力値・特徴で絞り込む{specOn > 0 && <b className="num">{specOn}</b>}</summary>
+              <div className="abf">
+                {AB_KEYS.map(([a, k]) => (
+                  <label key={k}><span>{a}</span>
+                    <select value={ab[k] || ""} onChange={(e) => setParam("ab", writeAb({ ...ab, [k]: Number(e.target.value) || 0 }))}>
+                      <option value="">指定なし</option>
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}以上</option>)}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              <div className="chips">
+                {FLAGS.map(([k, n]) => (
+                  <label key={k}><input type="checkbox" checked={flags.includes(k)} onChange={() => setParam("f", (flags.includes(k) ? flags.filter((x) => x !== k) : [...flags, k]).join(","))} />{n}</label>
+                ))}
+              </div>
+              <p className="qhelp">能力値は補正込みの値です。条件をかけると人物だけに絞ります。</p>
+            </details>
           )}
           {l === "exorcist" && (
             <details>
