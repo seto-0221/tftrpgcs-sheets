@@ -769,3 +769,29 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .abf label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
 .v2 .abf select{min-height:44px;width:100%;padding:0 6px;border:1px solid var(--line);background:#fff;font-size:16px;color:var(--ink)}
 @media(max-width:420px){.v2 .abf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 任務歴の同行者 */
+.v2 .ally{display:grid;gap:8px;position:relative}
+.v2 .allyc{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.v2 .allyc li{display:flex;align-items:center;border:1px solid var(--sumi);background:#fff}
+.v2 .allyc li span{padding:0 4px 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.v2 .allyc li button{min-height:36px;padding:0 10px;border:0;background:transparent;font-size:12px;color:var(--sub)}
+.v2 .allyc li button:hover{color:var(--shu)}
+.v2 .allyh{margin:0;padding:0;list-style:none;border:1px solid var(--line);background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.v2 .allyh li+li{border-top:1px solid var(--rule)}
+.v2 .allyh button{width:100%;min-height:48px;padding:6px 12px;border:0;background:transparent;display:grid;justify-items:start;gap:2px;text-align:left}
+.v2 .allyh button:hover,.v2 .allyh button:focus-visible{background:var(--tint)}
+.v2 .allyh b{font-size:15px;color:var(--ink)}
+.v2 .allyh small{font-size:12px;color:var(--sub)}
+.v2 .log .alls{display:flex;flex-wrap:wrap;gap:4px 12px}
+.v2 .log .alls a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.v2 .log .alls a:hover{color:var(--shu)}
+.v2 .log .alls .gone{color:var(--sub)}
+/* 同行記録（このシートを同行者に入れている記録） */
+.v2 .alb{margin:0 0 24px;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.v2 .alb li{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto auto;align-items:center;gap:4px 14px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.v2 .alb a{color:var(--ink);text-decoration:none}
+.v2 .alb a:hover b{color:var(--shu)}
+.v2 .alb .num{font-family:var(--mono);font-size:13px;color:var(--sub)}
+.v2 .alb button{min-height:36px;padding:0 10px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--sub)}
+.v2 .alb li.off{opacity:.45}
+@media(max-width:600px){.v2 .alb li{grid-template-columns:minmax(0,1fr) auto}.v2 .alb li span:not(.num){grid-column:1/-1;order:3;color:var(--sub);font-size:13px}}

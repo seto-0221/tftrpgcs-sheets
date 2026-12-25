@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import useSheets from "@/components/useSheets";
+import { alliesOf, backlinksTo } from "@/lib/allies";
+import { updateSheet, sheetPath } from "@/lib/sheets";
 import { Link } from "react-router-dom";
 import { Secret, VisMark, useSee } from "@/components/Secret";
 import { secLv, fieldLv, itemLv, bgLv } from "@/lib/vis";
@@ -105,6 +109,18 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
     .filter((s) => s.content || bgLv(s) !== "public");
   const tags = tagNames(r.tags);
   const sec = kai ? null : humanSecondary(r); // 分類の補正と個別の補正を含んだ最終値
+  // 同行者の名前と、このシートを同行者に入れている記録（持ち主が隠したものは、持ち主にだけ薄く出す）
+  const { data, reload } = useSheets();
+  const nameOf = (aid) => { const y = data?.items.find((z) => z.r.id === aid); return y ? { t: y.t, r: y.view || y.r } : null; };
+  const hidden = Array.isArray(r.hidden_allies) ? r.hidden_allies : [];
+  const links = backlinksTo(data?.items, r.id).filter(({ x }) => isOwner || !hidden.includes(x.r.id));
+  const toggleHide = async (sid) => {
+    const next = hidden.includes(sid) ? hidden.filter((v) => v !== sid) : [...hidden, sid];
+    const own = data?.items.find((z) => z.r.id === r.id)?.r;
+    if (!own) return;
+    try { await updateSheet(t, r.id, { ...own, hidden_allies: next }); reload?.(); toast.success(hidden.includes(sid) ? "同行記録に戻しました" : "同行記録から隠しました"); }
+    catch { toast.error("変更できませんでした"); }
+  };
   return (
     <>
       <h3 className="bar">PROFILE<span>基本情報</span><VisMark level={secLv(r, "profile")} /></h3>
@@ -128,26 +144,46 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
       ))}
       {!kai && log.length > 0 && !see(secLv(r, "log")) && (
         <>
-          <h3 className="bar">LOG<span>プレイ記録</span></h3>
+          <h3 className="bar">MISSION<span>任務歴</span></h3>
           <Secret level={secLv(r, "log")} block />
         </>
       )}
       {!kai && log.length > 0 && see(secLv(r, "log")) && (
         <>
-          <h3 className="bar">LOG<span>プレイ記録</span><VisMark level={secLv(r, "log")} /></h3>
+          <h3 className="bar">MISSION<span>任務歴</span><VisMark level={secLv(r, "log")} /></h3>
           <p className="sum">{log.length}件　獲得予算 <b className="num">{sum.budget}</b>　獲得余暇 <b className="num">{sum.leisure}</b></p>
           <ul className="log">
             {log.map((s, i) => (
               <li key={i}>
-                <div className="lh"><b>{s.scenario_name || "シナリオ名未記入"}</b><span className="num">{showDate(s.session_date)}</span></div>
+                <div className="lh"><b>{s.scenario_name || "任務名未記入"}</b><span className="num">{showDate(s.session_date)}</span></div>
                 <dl>
                   {s.gm_name && <><dt>GM</dt><dd>{s.gm_name}</dd></>}
-                  {(s.participant_players || []).filter(Boolean).length > 0 && <><dt>同卓</dt><dd>{s.participant_players.filter(Boolean).join("、")}</dd></>}
+                  {alliesOf(s).length > 0 && <><dt>同行者</dt><dd className="alls">{alliesOf(s).map((aid) => { const y = nameOf(aid); return y ? <Link key={aid} to={sheetPath(y.t, aid)}>@{y.r.name}</Link> : <span key={aid} className="gone">@照会できないシート</span>; })}</dd></>}
+                  {(s.participant_players || []).filter(Boolean).length > 0 && <><dt>同行PL</dt><dd>{s.participant_players.filter(Boolean).join("、")}</dd></>}
                   <dt>獲得</dt><dd>予算 <span className="num">{Number(s.earned_budget) || 0}</span>　余暇 <span className="num">{Number(s.earned_leisure) || 0}</span></dd>
                 </dl>
                 {s.notes && <p className="txt">{s.notes}</p>}
               </li>
             ))}
+          </ul>
+        </>
+      )}
+      {links.length > 0 && (
+        <>
+          <h3 className="bar">ALLIED<span>同行記録</span></h3>
+          <p className="sum">ほかのシートの任務歴に、同行者として載っている記録です。{isOwner && "載せたくないシートは「隠す」で外せます（自分にだけ薄く残ります）。"}</p>
+          <ul className="alb">
+            {links.map(({ x, s }, i) => {
+              const hid = hidden.includes(x.r.id);
+              return (
+                <li key={i} className={hid ? "off" : ""}>
+                  <Link to={sheetPath(x.t, x.r.id)}><b>@{x.r.name}</b></Link>
+                  <span>{s.scenario_name || "任務名未記入"}</span>
+                  <span className="num">{showDate(s.session_date)}</span>
+                  {isOwner && <button type="button" className="press" onClick={() => toggleHide(x.r.id)}>{hid ? "戻す" : "隠す"}</button>}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

@@ -192,9 +192,9 @@ export default function V2Edit() {
             })}
             {t === "human" && (
               <>
-                <h3 className="bar">LOG<span>プレイ記録</span></h3>
-                <VisRow d={d} set={set} sec="log" label="プレイ記録" />
-                <EditScenarios items={d.played_scenarios || []} onChange={(v) => set("played_scenarios", v)} />
+                <h3 className="bar">MISSION<span>任務歴</span></h3>
+                <VisRow d={d} set={set} sec="log" label="任務歴" />
+                <EditScenarios items={d.played_scenarios || []} selfId={d.id || id} onChange={(v) => set("played_scenarios", v)} />
               </>
             )}
             <h3 className="bar">OVERVIEW<span>背景</span></h3>
