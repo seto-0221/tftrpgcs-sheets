@@ -15,6 +15,7 @@ const Me = lazy(() => import("./pages/Me"));
 const Claim = lazy(() => import("./pages/Claim"));
 const Policy = lazy(() => import("./pages/Policy"));
 const Party = lazy(() => import("./pages/Party"));
+const Missions = lazy(() => import("./pages/Missions"));
 import V2Frame from "./components/V2Frame";
 
 // 画面が変わったら先頭から見せる（# 付きの移動は除く）
@@ -50,6 +51,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/login" element={<Login />} />
         <Route path="/me" element={<Me />} />
         <Route path="/party" element={<Party />} />
+        <Route path="/missions" element={<Missions />} />
         <Route path="/claim" element={<Claim />} />
         <Route path="/terms" element={<Policy kind="terms" />} />
         <Route path="/privacy" element={<Policy kind="privacy" />} />

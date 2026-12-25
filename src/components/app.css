@@ -795,3 +795,82 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .alb button{min-height:36px;padding:0 10px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--sub)}
 .v2 .alb li.off{opacity:.45}
 @media(max-width:600px){.v2 .alb li{grid-template-columns:minmax(0,1fr) auto}.v2 .alb li span:not(.num){grid-column:1/-1;order:3;color:var(--sub);font-size:13px}}
+/* 任務依頼票 */
+.v2 .msn{padding-top:28px;padding-bottom:120px}
+.v2 .msn h1{margin:0 0 8px;font-size:30px;line-height:1.25;text-wrap:balance}
+.v2 .msn .kick{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--sub)}
+.v2 .msnh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}
+.v2 .msnh .lead{margin:0;max-width:40em}
+.v2 .msnf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.v2 .msnf button{min-height:40px;padding:0 14px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;color:var(--sub)}
+.v2 .msnf button.on{border-color:var(--sumi);background:var(--sumi);color:#fff}
+.v2 .msnf .cnt{margin-left:auto;font-size:13px;color:var(--sub)}
+.v2 .msnf .cnt .num{font-size:18px;color:var(--ink)}
+.v2 .msnl{margin:0;padding:0;list-style:none;display:grid;gap:16px}
+@media(min-width:960px){.v2 .msnl{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
+.v2 .msc{display:grid;gap:8px;height:100%;padding:0 18px 16px;border:1px solid var(--line);border-top:4px solid var(--sumi);background:#fff;color:var(--ink);text-decoration:none;position:relative;transition:border-color 220ms var(--ease)}
+.v2 .msc:hover{border-color:var(--sumi)}
+.v2 .msc.done,.v2 .msc.cancelled{border-top-color:var(--line);color:var(--sub)}
+.v2 .msch{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:1px dashed var(--line)}
+.v2 .msch .num{font-size:12px;letter-spacing:.04em;color:var(--sub)}
+.v2 .mst2{font-size:19px;line-height:1.4;text-wrap:pretty}
+.v2 .msn2{font-size:13px;color:var(--sub)}
+.v2 .msc dl,.v2 .msdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:4px 0 0;font-size:14px}
+.v2 .msc dt,.v2 .msdl dt{color:var(--sub);font-size:12px;font-weight:700;padding-top:2px}
+.v2 .msc dd,.v2 .msdl dd{margin:0;overflow-wrap:anywhere}
+.v2 .msc dd small,.v2 .msdl dd small{margin-left:6px;font-size:12px;color:var(--sub)}
+.v2 .msc .num,.v2 .msdl .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.v2 .msme{justify-self:start;margin-top:4px;padding:2px 8px;background:var(--tint);font-size:12px;font-weight:700}
+.v2 .mst{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:2px solid var(--sub);font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--sub)}
+.v2 .mst.open{border-color:var(--shu);background:var(--shu);color:#fff}
+.v2 .mst.closed{border-color:var(--sumi);color:var(--ink)}
+.v2 .msnote{margin-top:28px}
+/* 詳細：書類の体裁 */
+.v2 .msd .back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px;font-size:14px;color:var(--ink);text-decoration:none}
+.v2 .msd .back:hover{color:var(--shu)}
+.v2 .msdoc{max-width:860px;padding:0 24px 24px;border:1px solid var(--line);border-top:6px solid var(--sumi);background:#fff}
+.v2 .msdoc header{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin-bottom:12px;border-bottom:1px dashed var(--line)}
+.v2 .msdoc header .kick{margin:0;font-size:13px;letter-spacing:.2em}
+.v2 .msdoc h1{font-size:26px;margin:0 0 16px}
+.v2 .msdl{padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;gap:10px 20px}
+.v2 .msdl .nok{display:block;margin:2px 0 0}
+.v2 .pre{white-space:pre-wrap}
+.v2 .msdoc h2,.v2 .msbox h2{margin:20px 0 8px;font-size:16px}
+.v2 .msdoc h2 small,.v2 .msbox h3 small{margin-left:8px;font:400 13px/1 var(--mono);color:var(--sub)}
+.v2 .mssum p{margin:0;line-height:1.85}
+.v2 .msmem ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px}
+.v2 .msmem a{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.v2 .msmem a:hover{color:var(--shu)}
+.v2 .msmem small{color:var(--sub);font-size:12px}
+.v2 .msbox{max-width:860px;margin-top:20px;padding:4px 24px 20px;background:var(--tint)}
+.v2 .msbox h3{margin:16px 0 8px;font-size:14px}
+.v2 .msapply{display:grid;gap:12px;max-width:520px}
+.v2 .msapply .fl select,.v2 .msapply .fl textarea{width:100%;min-height:46px;border:1px solid var(--line);background:#fff;padding:8px 12px;font-size:16px;font-family:var(--jp)}
+.v2 .msapply .btn{justify-self:start}
+.v2 .msapps{margin:0 0 8px;padding:0;list-style:none;border-top:1px solid var(--line)}
+.v2 .msapps li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.v2 .msapps li a{color:var(--ink);text-decoration:none}
+.v2 .msapps li a:hover b{color:var(--shu)}
+.v2 .msapps li small{color:var(--sub);font-size:12px;font-weight:400}
+.v2 .msapps button{min-height:40px;padding:0 12px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--ink)}
+.v2 .msapps button.approved{border-color:var(--sumi);background:var(--sumi);color:#fff}
+.v2 .msapps li > button{margin-left:auto}
+.v2 .msapps .amsg{flex-basis:100%;margin:0;padding:8px 10px;background:#fff;font-size:14px}
+.v2 .msapps .abtn{display:flex;gap:6px;flex-wrap:wrap}
+.v2 .apst{min-width:64px;padding:2px 8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;text-align:center;color:var(--sub)}
+.v2 .apst.approved{border-color:var(--sumi);background:var(--sumi);color:#fff}
+.v2 .apst.rejected{text-decoration:line-through}
+.v2 .msst{display:flex;flex-wrap:wrap;gap:6px}
+.v2 .msst button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:#fff;font-weight:700;color:var(--ink)}
+.v2 .msst button.on{border-color:var(--sumi);background:var(--sumi);color:#fff;opacity:1}
+.v2 .msfb{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+/* 起票フォーム */
+.v2 .msf{max-width:860px}
+.v2 .msfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:600px){.v2 .msfg{grid-template-columns:minmax(0,1fr)}}
+.v2 .msfg textarea{width:100%;border:1px solid var(--line);background:#fff;padding:10px 12px;font-size:16px;font-family:var(--jp);color:var(--ink);line-height:1.7}
+.v2 .msfg .req{display:inline-block;vertical-align:2px;margin-left:6px;padding:0 5px;line-height:16px;background:var(--shu);color:#fff;font-size:10px}
+.v2 .msrw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v2 .msrw label{display:grid;gap:4px;font-size:12px}
+.v2 .msc{align-content:start}
+.v2 .msn h1,.v2 .mst2{text-wrap:wrap;word-break:auto-phrase}
