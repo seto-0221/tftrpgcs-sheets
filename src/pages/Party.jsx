@@ -5,7 +5,6 @@ import V2Frame from "@/components/V2Frame";
 import useSheets from "@/components/useSheets";
 import { imgsOf, sheetPath, blank } from "@/lib/sheets";
 import { siteUrl } from "@/lib/supabase";
-import { thumbOf } from "@/lib/images";
 import { humanSecondary } from "@/lib/koma";
 import { secLv, canSee } from "@/lib/vis";
 import { badgesOf, EXORCISM_ATTACH } from "@/lib/exorcism";
@@ -104,7 +103,7 @@ export default function Party() {
                         <div className="who miss"><b>照会できません</b><small>非公開か、削除されたシートです</small></div>
                       ) : (
                         <Link className="who" to={sheetPath(x.t, x.r.id)}>
-                          <span className="th">{imgsOf(x.r)[0] ? <img src={thumbOf(imgsOf(x.r)[0])} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>NO IMAGE</i>}</span>
+                          <span className="th">{imgsOf(x.r)[0] ? <img src={imgsOf(x.r)[0]} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>NO IMAGE</i>}</span>
                           <b>{x.r.name || "名前未設定"}</b>
                           <small>{x.t === "kaii" ? "界異" : [other(x.r.classification, x.r.classification_custom), other(x.r.affiliation, x.r.affiliation_custom)].filter(Boolean).join("／") || "未設定"}</small>
                           {x.r.player_name && <small>PL {x.r.player_name}</small>}
