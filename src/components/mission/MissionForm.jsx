@@ -4,12 +4,23 @@ import { toast } from "sonner";
 import { getMission, createMission, updateMission } from "@/lib/missions";
 import { uploadImage, removeImages } from "@/lib/images";
 import V2Loading from "@/components/V2Loading";
+import { urlOk, siteOf } from "@/lib/links";
+
+// 作戦立案から「任務依頼票を起票」したときの下書き（1時間だけ有効、読んだら消す）
+export const DRAFT_KEY = "tfcs-mission-draft";
+function takeDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    localStorage.removeItem(DRAFT_KEY);
+    return d && Date.now() - d.at < 3600e3 ? d : null;
+  } catch { return null; }
+}
 
 const GM_KEY = "tfcs-gm-name";
 const blank = () => {
   let gm = "";
   try { gm = localStorage.getItem(GM_KEY) || ""; } catch { /* 使えない環境 */ }
-  return { title: "", gm_name: gm, scenario_name: "", summary: "", schedule: "", session_date: "", slots: "", conditions: "", contact_url: "", reward_budget: "", reward_leisure: "", status: "open", image_url: "" };
+  return { title: "", gm_name: gm, scenario_name: "", summary: "", schedule: "", session_date: "", slots: "", conditions: "", contact_url: "", reward_budget: "", reward_leisure: "", status: "open", image_url: "", scenario_url: "" };
 };
 const intOk = (v, lo, hi) => v === "" || v === null || (Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi);
 
@@ -22,6 +33,24 @@ export default function MissionForm({ id, user, ready }) {
   const [upl, setUpl] = useState(false);
   const [orig, setOrig] = useState(""); // 保存済みの画像（差し替えたら、保存のあとに古い方を消す）
   const fresh = useRef([]);            // この画面で上げた画像（保存せずに閉じたら残るが、本人の置き場の中だけ）
+  const [fromScn, setFromScn] = useState("");
+  useEffect(() => {
+    if (id || !user) return;
+    const d = takeDraft();
+    if (!d) return;
+    const { at, thumb, ...f } = d;
+    setM((p) => ({ ...p, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== "" && v != null)) }));
+    setFromScn(d.scenario_name || d.title || "作戦立案");
+    if (thumb) (async () => {
+      setUpl(true);
+      try {
+        const blob = await (await fetch(thumb)).blob();
+        const url = await uploadImage(new File([blob], "thumb.webp", { type: blob.type || "image/webp" }), user.id);
+        fresh.current.push(url);
+        setM((p) => (p.image_url ? p : { ...p, image_url: url }));
+      } catch { toast.error("サムネイルを上げられませんでした。画像は選び直してください"); } finally { setUpl(false); }
+    })();
+  }, [id, user]);
   useEffect(() => {
     if (!id || !ready) return;
     getMission(id).then((x) => {
@@ -54,6 +83,7 @@ export default function MissionForm({ id, user, ready }) {
     !m.title.trim() && "依頼名を入れてください",
     !m.gm_name.trim() && "依頼者（GM）の名前を入れてください",
     m.contact_url.trim() && !/^https?:\/\/[^\s<>"]+$/.test(m.contact_url.trim()) && "連絡先は https:// から始まるURLにしてください",
+    (m.scenario_url || "").trim() && !urlOk(m.scenario_url) && "シナリオのページは https:// から始まるURLにしてください",
     !intOk(m.slots, 1, 12) && "募集人数は1〜12にしてください",
     !intOk(m.reward_budget, 0, 999) && "報酬の予算は0〜999の整数にしてください",
     !intOk(m.reward_leisure, 0, 999) && "報酬の余暇は0〜999の整数にしてください",
@@ -72,11 +102,14 @@ export default function MissionForm({ id, user, ready }) {
     <div className="wrap msn msf">
       <p className="kick">環境庁 神祇部　任務管理</p>
       <h1>{id ? "任務依頼票を直す" : "任務を起票する"}</h1>
+      {fromScn && <p className="msfrom">作戦立案「{fromScn}」の内容を入れました。確かめてから起票してください。</p>}
       <p className="lead">承認した参加者のシートには、依頼名（シナリオ名があればそちら）・実施日・依頼者・報酬が任務歴として入ります。あとで直すと、参加者の任務歴も合わせて直ります。</p>
       <div className="msfg">
         <label className="fl wide"><span>依頼名<b className="req">必須</b></span><input type="text" maxLength={80} value={m.title} onChange={set("title")} placeholder="例：廃病院に巣食う界異の祓除" /></label>
         <label className="fl"><span>依頼者（GM）<b className="req">必須</b></span><input type="text" maxLength={40} value={m.gm_name} onChange={set("gm_name")} /></label>
         <label className="fl">シナリオ名<input type="text" maxLength={80} value={m.scenario_name} onChange={set("scenario_name")} placeholder="任務歴にはこちらが入ります" /></label>
+        <label className="fl wide">シナリオのページ（URL・任意）<input type="url" maxLength={300} value={m.scenario_url || ""} onChange={set("scenario_url")} placeholder="TALTO・pixiv・BOOTHなど、シナリオを載せたページ" />
+          {urlOk(m.scenario_url) && <small className="nok">{siteOf(m.scenario_url)}へのリンクとして表示します</small>}</label>
         <label className="fl">実施予定<input type="text" maxLength={200} value={m.schedule} onChange={set("schedule")} placeholder="例：1/10（土）21時〜 ボイセ" /></label>
         <label className="fl">実施日（任務歴に入る日付）<input type="date" value={m.session_date || ""} onChange={set("session_date")} /></label>
         <label className="fl">募集人数<input type="text" inputMode="numeric" value={m.slots} onChange={set("slots")} placeholder="例：4（空欄なら制限なし）" /></label>

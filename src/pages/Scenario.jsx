@@ -8,13 +8,15 @@ import { useSession } from "@/lib/session";
 import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize, enemyFromSheet } from "@/lib/scenario/model";
 import { listScenarios, getScenario, putScenario, deleteScenario, deleteImage, listSnapshots, putSnapshot, deleteSnapshot, deleteSnapshotsOf } from "@/lib/scenario/store";
 import { wrapField, PHRASES, makeRe, findAll, replaceAll } from "@/lib/scenario/textops";
-import { saveImageFile, useImageUrl, collectImages, restoreImages } from "@/lib/scenario/images";
+import { saveImageFile, useImageUrl, collectImages, restoreImages, imageDataOf } from "@/lib/scenario/images";
 import { listMaps } from "@/lib/map/store";
 import useSheets from "@/components/useSheets";
 import { imgsOf, thumbOfSafe } from "@/lib/scenario/sheetpick";
 import { humanSecondary } from "@/lib/koma";
 import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fileName } from "@/lib/scenario/export";
 import { FlowView, PlotView } from "@/components/scenario/Diagrams";
+import { urlOk, siteOf } from "@/lib/links";
+import { DRAFT_KEY } from "@/components/mission/MissionForm";
 import PlayView from "@/components/scenario/Play";
 
 
@@ -439,6 +441,17 @@ function MetaView({ s, setMeta, up }) {
         <Field label="予定プレイ時間"><input value={m.time} maxLength={40} onChange={(e) => setMeta("time", e.target.value)} placeholder="例：ボイセ4時間" /></Field>
       </div>
       <label className="sc-chk"><input type="checkbox" checked={m.spotPlanning} onChange={(e) => setMeta("spotPlanning", e.target.checked)} />スポットルール「プランニングフェイズ」（EX-14）を採用する<small>ブリーフィングの後にタスク表が増えます</small></label>
+      <h3>掲載先<small className="sc-h3s">TALTO・pixiv・BOOTHなどに載せたら、そのページのURLを。任務依頼票を起票するときに一緒に入ります</small></h3>
+      <div className="sc-links">
+        {(s.links || []).map((l, i) => (
+          <div key={l.id} className="sc-linkr">
+            <input type="url" value={l.url} maxLength={300} placeholder="https://talto.cc/… や https://www.pixiv.net/novel/…" aria-label={`掲載先${i + 1}のURL`} onChange={(e) => up((x) => ({ ...x, links: x.links.map((y, n) => (n === i ? { ...y, url: e.target.value } : y)) }))} />
+            {urlOk(l.url) ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="sc-site">{siteOf(l.url)}を開く</a> : l.url ? <span className="sc-warn">https:// から始まるURLにしてください</span> : null}
+            <Mini onDel={() => up((x) => ({ ...x, links: x.links.filter((_, n) => n !== i) }))} />
+          </div>
+        ))}
+        {(s.links || []).length < 10 && <button type="button" className="sc-link" onClick={() => up((x) => ({ ...x, links: [...(x.links || []), { id: newId(), url: "" }] }))}>＋ 掲載先を足す</button>}
+      </div>
       <h3>あらすじ・トレーラー</h3>
       <Area rows={5} value={s.trailer} onChange={(v) => up((x) => ({ ...x, trailer: v }))} placeholder="募集や頒布ページに載せる、PL向けのあらすじ" />
       <h3>0. レギュレーション</h3>
@@ -756,6 +769,21 @@ function ExportView({ s }) {
     setTimeout(() => w.print(), 900);
   };
   const saveFile = async () => download(scenarioJson(s, await collectImages(s)), fileName(s, "tfscenario.json"), "application/json");
+  const nav = useNavigate();
+  const toMission = async () => {
+    const m = s.meta, r = s.rewards || {};
+    const n = String(m.pcs || "").match(/\d+/)?.[0];
+    const budget = String(r.items?.[0]?.budget || "").match(/^\d{1,3}$/)?.[0] || "";
+    const leisure = String(r.leisure || "").match(/^\d{1,3}$/)?.[0] || "";
+    const link = (s.links || []).find((l) => urlOk(l.url))?.url || "";
+    const conditions = [`PC：${m.pcs}`, `作成：${m.build}`, `難易度：${m.diff}`, `キャラロスト：${m.lost}`, m.time && `予定プレイ時間：${m.time}`, s.regulation?.trim()].filter(Boolean).join("\n").slice(0, 1000);
+    let thumb = "";
+    if (s.thumb?.src) { try { thumb = (await imageDataOf(s.thumb)) || ""; } catch { /* 画像なしで続ける */ } }
+    const draft = { at: Date.now(), title: s.title.slice(0, 80), scenario_name: s.title.slice(0, 80), summary: (s.trailer || "").slice(0, 4000), conditions, slots: n && Number(n) <= 12 ? n : "", reward_budget: budget, reward_leisure: leisure, scenario_url: link, thumb };
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
+    catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, thumb: "" })); toast("サムネイルが大きすぎたので、画像は依頼票で選び直してください"); } catch { return toast.error("下書きを渡せませんでした"); } }
+    nav("/missions?new=1");
+  };
   const sceneZip = async () => {
     const z = await sceneImagesZip(s, await collectImages(s));
     if (!z) return toast("画像ブロックに画像が入っていません");
@@ -766,6 +794,10 @@ function ExportView({ s }) {
   return (
     <section className="sc-sec">
       <h2>書き出す</h2>
+      <div className="sc-mis">
+        <div><b>任務依頼票を起票する</b><small>シナリオ名・あらすじ・PC数・レギュレーション・報酬・サムネイル・掲載先を、依頼票に写します。起票の前に中身を確かめられます（ログインが要ります）。</small></div>
+        <button type="button" className="btn fill press" onClick={toMission}>依頼票に写す</button>
+      </div>
       <div className="sc-seg">{Object.entries(modes).map(([k, [n]]) => <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => setMode(k)}>{n}</button>)}</div>
       <p className="sc-note">{mode === "text" ? "見出しを■◆◇で付けた汎用のテキスト。TALTOの本文などに。画像は［画像：キャプション］の目印になります。" : mode === "md" ? "Markdownの見出し付き。対応しているエディタやGitHubに。" : "pixivの [chapter:] で目次ができ、フェイズごとに [newpage] で改ページします。"}</p>
       <div className="sc-acts">

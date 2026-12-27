@@ -62,6 +62,7 @@ export function newScenario(title = "無題のシナリオ") {
     chapters: [newChapter("briefing", "ブリーフィング"), newChapter("mission", ""), newChapter("assess", "ミッション報酬")],
     planning: { limit: 3, tasks: [] },
     plot: { theme: "", goal: "", beats: [], rels: [] }, // 制作メモ（書き出しには入れない）
+    links: [], // 掲載先（TALTO・pixivなど）{ id, url }
     rewards: { items: [{ id: uid(), label: "依頼達成", budget: "40", text: "" }], grades: [], leisure: "3", text: "" },
   };
 }
@@ -103,6 +104,7 @@ export function normalize(raw) {
       ...(b.t === "timeline" ? { rows: (b.rows || []).slice(0, 200).map((r) => ({ id: uid(), when: str(r.when, 200), what: str(r.what, 2000) })) } : {}),
     })),
     })),
+    links: (raw.links || []).slice(0, 10).map((x) => ({ id: uid(), url: str(x.url, 300) })),
     plot: {
       theme: str(raw.plot?.theme, 2000), goal: str(raw.plot?.goal, 2000),
       beats: (raw.plot?.beats || []).slice(0, 100).map((x) => ({ id: uid(), title: str(x.title, 200), text: str(x.text, 4000) })),

@@ -7,6 +7,7 @@ import { getMission, membersOf, applicationsOf, apply, decide, withdraw, setMiss
 import { invalidateSheets } from "@/lib/sheets";
 import { removeImages } from "@/lib/images";
 import V2Loading from "@/components/V2Loading";
+import { siteOf } from "@/lib/links";
 
 const date = (s) => (s ? s.replaceAll("-", ".") : "");
 const day = (s) => (s ? new Date(s).toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("/", ".") : "");
@@ -52,7 +53,7 @@ export default function MissionDetail({ id, data }) {
         <h1>{m.title}</h1>
         <dl className="msdl">
           <dt>依頼者（GM）</dt><dd>{m.gm_name}</dd>
-          {m.scenario_name && <><dt>シナリオ</dt><dd>{m.scenario_name}</dd></>}
+          {(m.scenario_name || m.scenario_url) && <><dt>シナリオ</dt><dd>{m.scenario_name || "シナリオのページ"}{m.scenario_url && <a href={m.scenario_url} target="_blank" rel="noopener noreferrer nofollow ugc" className="ulink msslink">{siteOf(m.scenario_url)}で読む</a>}</dd></>}
           <dt>実施予定</dt><dd>{m.schedule || date(m.session_date) || "未定"}{m.schedule && m.session_date ? <small>（{date(m.session_date)}）</small> : null}</dd>
           <dt>募集</dt><dd><span className="num">{members.length}</span>{m.slots ? <> / <span className="num">{m.slots}</span> 名</> : " 名（上限なし）"}{full && m.status === "open" ? <small>（定員に達しました）</small> : null}</dd>
           {(m.reward_budget != null || m.reward_leisure != null) && <><dt>報酬</dt><dd>予算 <span className="num">{m.reward_budget ?? "—"}</span>　余暇 <span className="num">{m.reward_leisure ?? "—"}</span></dd></>}
