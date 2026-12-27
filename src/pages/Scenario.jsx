@@ -1,0 +1,447 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import "@/components/scenario/scenario.css";
+import V2Frame from "@/components/V2Frame";
+import V2Loading from "@/components/V2Loading";
+import { useSession } from "@/lib/session";
+import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize } from "@/lib/scenario/model";
+import { listScenarios, getScenario, putScenario, deleteScenario } from "@/lib/scenario/store";
+import { scenarioText, scenarioHtml, scenarioJson, download, fileName } from "@/lib/scenario/export";
+
+// 試験中のため、作者（Seto）のアカウントでだけ開ける。メニューにも出さない
+const OWNER = "d382925f-2ab3-453e-a95e-5265972ff0ee";
+
+export default function ScenarioPage() {
+  const [sp] = useSearchParams();
+  const id = sp.get("id");
+  const { ready, user } = useSession();
+  return (
+    <V2Frame user={user}>
+      {!ready ? <V2Loading msg="照会しています" />
+        : user?.id !== OWNER ? <div className="wrap sc-list"><h1>ページが見つかりません</h1><Link className="btn press" to="/">ホームへ</Link></div>
+          : id ? <Editor id={id} /> : <List />}
+    </V2Frame>
+  );
+}
+
+const fmt = (t) => { const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+function List() {
+  const nav = useNavigate();
+  const [items, setItems] = useState(null);
+  const fileRef = useRef(null);
+  const load = () => listScenarios().then(setItems, () => setItems([]));
+  useEffect(() => { load(); }, []);
+  const create = async () => { const s = newScenario(); await putScenario(s); nav(`/scenario?id=${s.id}`); };
+  const importFile = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    try { const s = normalize(JSON.parse(await f.text())); if (!s) throw new Error(); await putScenario(s); toast.success("シナリオを読み込みました"); nav(`/scenario?id=${s.id}`); }
+    catch { toast.error("シナリオファイルとして読めませんでした"); }
+  };
+  const dup = async (s) => { await putScenario({ ...structuredClone(s), id: newId(), title: `${s.title} のコピー`, created: Date.now() }); load(); };
+  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); load(); };
+  return (
+    <div className="wrap sc-list">
+      <p className="sc-kick">試験運用中　作者のみ</p>
+      <h1>シナリオを書く</h1>
+      <p className="sc-lead">タクティカル祓魔師TRPGのシナリオを、公式の作法（ブリーフィング→ミッション→査定、描写・解説・処理・台詞）で書けます。書いたものはこの端末のブラウザにだけ保存されます。</p>
+      <div className="sc-acts">
+        <button type="button" className="btn fill press" onClick={create}>新しいシナリオを書く</button>
+        <button type="button" className="btn press" onClick={() => fileRef.current?.click()}>シナリオファイルを読み込む</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
+      </div>
+      {!items ? <V2Loading msg="シナリオを探しています" steps={["保管庫を開く"]} />
+        : !items.length ? <p className="sc-empty">この端末に保存されたシナリオはまだありません。</p>
+          : <ul className="sc-cards">{items.map((s) => (
+            <li key={s.id}>
+              <Link to={`/scenario?id=${s.id}`} className="sc-card"><b>{s.title}</b><span>{s.meta?.pcs}　{s.meta?.diff}　{s.chapters?.length || 0}章</span><small className="num">更新 {fmt(s.updated)}</small></Link>
+              <div className="sc-cardacts"><button type="button" onClick={() => dup(s)}>複製</button><button type="button" onClick={() => del(s)}>削除</button></div>
+            </li>))}</ul>}
+    </div>
+  );
+}
+
+// 入力欄：文字数に合わせて高さが伸びる
+function Area({ value, onChange, placeholder, rows = 2, onKeyDown, autoFocus, className = "" }) {
+  const r = useRef(null);
+  useLayoutEffect(() => { const el = r.current; if (!el) return; el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; }, [value]);
+  return <textarea ref={r} className={`sc-ta ${className}`} rows={rows} value={value || ""} placeholder={placeholder} autoFocus={autoFocus} onKeyDown={onKeyDown} onChange={(e) => onChange(e.target.value)} />;
+}
+const Field = ({ label, children, wide }) => <label className={`sc-f${wide ? " wide" : ""}`}><span>{label}</span>{children}</label>;
+
+function Editor({ id }) {
+  const [s, setS] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [view, setView] = useState("meta"); // meta / background / npcs / enemies / planning / rewards / export / 章のid
+  const [saved, setSaved] = useState(true);
+  const [focusId, setFocusId] = useState(null);
+  const ref = useRef(null);
+  useEffect(() => { getScenario(id).then((x) => (x ? (ref.current = x, setS(x)) : setMissing(true)), () => setMissing(true)); }, [id]);
+  useEffect(() => {
+    if (!s) return;
+    setSaved(false);
+    const t = setTimeout(() => putScenario(s).then(() => setSaved(true), () => toast.error("保存できませんでした")), 700);
+    return () => clearTimeout(t);
+  }, [s]);
+  const up = useCallback((fn) => setS((x) => { const n = fn(x); ref.current = n; return n; }), []);
+  const setMeta = (k, v) => up((x) => ({ ...x, meta: { ...x.meta, [k]: v } }));
+
+  if (missing) return <div className="wrap sc-list"><h1>シナリオが見つかりません</h1><Link className="btn press" to="/scenario">一覧へ</Link></div>;
+  if (!s) return <V2Loading msg="シナリオを開いています" steps={["保管庫を開く"]} />;
+
+  const ch = s.chapters.find((c) => c.id === view);
+  const addChapter = (phase) => { const c = newChapter(phase); up((x) => ({ ...x, chapters: [...x.chapters, c] })); setView(c.id); };
+  const outline = (
+    <nav className="sc-nav" aria-label="シナリオの目次">
+      {[["meta", "概要・レギュレーション"], ["background", "シナリオ背景"], ["npcs", `登場人物（${s.npcs.length}）`], ["enemies", `エネミー（${s.enemies.length}）`]].map(([k, n]) => (
+        <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => setView(k)}>{n}</button>
+      ))}
+      {PHASES.map((p) => (
+        <div key={p.key} className="sc-ph">
+          <p>{p.no}. {p.n}</p>
+          {s.chapters.filter((c) => c.phase === p.key).map((c) => (
+            <button key={c.id} type="button" className={view === c.id ? "on" : ""} onClick={() => setView(c.id)}><span className="num">{chapterNo(s, c)}</span>{c.title || "無題の章"}</button>
+          ))}
+          <button type="button" className="sc-add" onClick={() => addChapter(p.key)}>＋ 章を足す</button>
+          {p.key === "briefing" && s.meta.spotPlanning && <button type="button" className={view === "planning" ? "on" : ""} onClick={() => setView("planning")}><span className="num">P</span>プランニングフェイズ</button>}
+          {p.key === "assess" && <button type="button" className={view === "rewards" ? "on" : ""} onClick={() => setView("rewards")}><span className="num">¥</span>報酬・評価</button>}
+        </div>
+      ))}
+      <button type="button" className={`sc-ex${view === "export" ? " on" : ""}`} onClick={() => setView("export")}>書き出す</button>
+    </nav>
+  );
+  const allViews = [["meta", "概要・レギュレーション"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ...PHASES.flatMap((p) => [
+    ...s.chapters.filter((c) => c.phase === p.key).map((c) => [c.id, `${chapterLabel(s, c)}`]),
+    ...(p.key === "briefing" && s.meta.spotPlanning ? [["planning", "プランニングフェイズ"]] : []),
+    ...(p.key === "assess" ? [["rewards", "報酬・評価"]] : []),
+  ]), ["export", "書き出す"]];
+
+  return (
+    <div className="sc-ed">
+      <div className="sc-top wrap">
+        <Link to="/scenario">← 一覧</Link>
+        <input className="sc-title" value={s.title} maxLength={80} aria-label="シナリオ名" onChange={(e) => up((x) => ({ ...x, title: e.target.value }))} />
+        <span className={`sc-saved${saved ? "" : " ing"}`} role="status"><i aria-hidden="true" />{saved ? "保存済み" : "保存中"}</span>
+      </div>
+      <div className="sc-body wrap">
+        <aside className="sc-side">{outline}</aside>
+        <select className="sc-jump" value={view} onChange={(e) => setView(e.target.value)} aria-label="開く場所">{allViews.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+        <main className="sc-main">
+          {view === "meta" && <MetaView s={s} setMeta={setMeta} up={up} />}
+          {view === "background" && <section className="sc-sec"><h2>シナリオ背景<small>GM向け：事件の真相、裏で起きていること</small></h2><Area rows={10} value={s.background} onChange={(v) => up((x) => ({ ...x, background: v }))} placeholder="PLには明かさない、事件の経緯や真相" /></section>}
+          {view === "npcs" && <NpcView s={s} up={up} />}
+          {view === "enemies" && <EnemyView s={s} up={up} />}
+          {view === "planning" && <PlanningView s={s} up={up} />}
+          {view === "rewards" && <RewardView s={s} up={up} />}
+          {view === "export" && <ExportView s={s} />}
+          {ch && <ChapterView key={ch.id} s={s} ch={ch} up={up} setView={setView} focusId={focusId} setFocusId={setFocusId} />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function MetaView({ s, setMeta, up }) {
+  const m = s.meta;
+  return (
+    <section className="sc-sec">
+      <h2>概要・レギュレーション</h2>
+      <div className="sc-grid">
+        <Field label="PC数"><input value={m.pcs} maxLength={40} onChange={(e) => setMeta("pcs", e.target.value)} placeholder="例：4人" /></Field>
+        <Field label="作成方式"><input value={m.build} maxLength={80} list="sc-builds" onChange={(e) => setMeta("build", e.target.value)} /></Field>
+        <datalist id="sc-builds"><option value="スクラッチビルド（初期作成）" /><option value="上級スクラッチビルド" /><option value="成長済み" /></datalist>
+        <Field label="難易度"><select value={m.diff} onChange={(e) => setMeta("diff", e.target.value)}>{["NORMAL", "HARD", "EASY", "ULTRA-HARD"].map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="キャラロスト"><select value={m.lost} onChange={(e) => setMeta("lost", e.target.value)}>{["あり", "なし", "低い", "高い"].map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="陣営"><select value={m.side} onChange={(e) => setMeta("side", e.target.value)}>{["祓魔師", "呪詛犯罪者", "混成", "その他"].map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="予定プレイ時間"><input value={m.time} maxLength={40} onChange={(e) => setMeta("time", e.target.value)} placeholder="例：ボイセ4時間" /></Field>
+      </div>
+      <label className="sc-chk"><input type="checkbox" checked={m.spotPlanning} onChange={(e) => setMeta("spotPlanning", e.target.checked)} />スポットルール「プランニングフェイズ」（EX-14）を採用する<small>ブリーフィングの後にタスク表が増えます</small></label>
+      <h3>あらすじ・トレーラー</h3>
+      <Area rows={5} value={s.trailer} onChange={(v) => up((x) => ({ ...x, trailer: v }))} placeholder="募集や頒布ページに載せる、PL向けのあらすじ" />
+      <h3>0. レギュレーション</h3>
+      <Area rows={5} value={s.regulation} onChange={(v) => up((x) => ({ ...x, regulation: v }))} placeholder="想定PC、人数が違うときの調整（例：PCが5人以上ならボスの【強度】+5）、使えるデータなど" />
+    </section>
+  );
+}
+
+const Mini = ({ onUp, onDown, onDup, onDel }) => (
+  <span className="sc-mini">
+    {onUp && <button type="button" onClick={onUp} aria-label="上へ" title="上へ">↑</button>}
+    {onDown && <button type="button" onClick={onDown} aria-label="下へ" title="下へ">↓</button>}
+    {onDup && <button type="button" onClick={onDup} aria-label="複製" title="複製">複製</button>}
+    {onDel && <button type="button" onClick={onDel} aria-label="削除" title="削除">削除</button>}
+  </span>
+);
+const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return arr; const a = [...arr]; [a[i], a[j]] = [a[j], a[i]]; return a; };
+// 消したものは、通知の「元に戻す」でひとつ前に戻せる
+function removeWithUndo(up, label, fn) {
+  let before;
+  up((x) => { before = x; return fn(x); });
+  toast(`${label}を削除しました`, { action: { label: "元に戻す", onClick: () => up(() => before) } });
+}
+
+function NpcView({ s, up }) {
+  const set = (i, k, v) => up((x) => ({ ...x, npcs: x.npcs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+  return (
+    <section className="sc-sec">
+      <h2>登場人物<small>台詞の話者として選べます</small></h2>
+      {s.npcs.map((n, i) => (
+        <div key={n.id} className="sc-row">
+          <div className="sc-grid3">
+            <Field label="名前"><input value={n.name} maxLength={60} onChange={(e) => set(i, "name", e.target.value)} /></Field>
+            <Field label="読み"><input value={n.ruby} maxLength={60} onChange={(e) => set(i, "ruby", e.target.value)} /></Field>
+            <Field label="役どころ"><input value={n.role} maxLength={200} onChange={(e) => set(i, "role", e.target.value)} placeholder="例：依頼人、仲介業者" /></Field>
+          </div>
+          <Mini onUp={i > 0 ? () => up((x) => ({ ...x, npcs: move(x.npcs, i, -1) })) : null} onDown={i < s.npcs.length - 1 ? () => up((x) => ({ ...x, npcs: move(x.npcs, i, 1) })) : null} onDel={() => removeWithUndo(up, n.name || "登場人物", (x) => ({ ...x, npcs: x.npcs.filter((y) => y.id !== n.id) }))} />
+        </div>
+      ))}
+      <button type="button" className="btn press sc-addbtn" onClick={() => up((x) => ({ ...x, npcs: [...x.npcs, newNpc()] }))}>＋ 登場人物を足す</button>
+    </section>
+  );
+}
+
+function EnemyView({ s, up }) {
+  const setE = (i, patch) => up((x) => ({ ...x, enemies: x.enemies.map((e, j) => (j === i ? { ...e, ...patch } : e)) }));
+  const num = (i, k) => (e) => setE(i, { [k]: Math.max(0, Math.min(999, Number(e.target.value) || 0)) });
+  const abilList = (i, k, label) => {
+    const e = s.enemies[i];
+    const list = e[k] || [];
+    const setA = (j, patch) => setE(i, { [k]: list.map((a, n) => (n === j ? { ...a, ...patch } : a)) });
+    return (
+      <div className="sc-abil" key={k}>
+        <h4>{label}</h4>
+        {list.map((a, j) => (
+          <div key={a.id} className="sc-abrow">
+            <input className="sc-abn" value={a.name} maxLength={80} placeholder="能力名" onChange={(ev) => setA(j, { name: ev.target.value })} />
+            <Area rows={1} value={a.text} onChange={(v) => setA(j, { text: v })} placeholder="効果（参照する能力値、射程、ダメージなど）" />
+            <Mini onDel={() => setE(i, { [k]: list.filter((_, n) => n !== j) })} />
+          </div>
+        ))}
+        <button type="button" className="sc-link" onClick={() => setE(i, { [k]: [...list, { id: newId(), name: "", text: "" }] })}>＋ {label}を足す</button>
+      </div>
+    );
+  };
+  return (
+    <section className="sc-sec">
+      <h2>エネミーデータ<small>公式の書式（【体】【霊】【巧】／【強度】【穢装】【機動力】／回避種別）で書き出します</small></h2>
+      {s.enemies.map((e, i) => (
+        <article key={e.id} className="sc-enemy">
+          <header>
+            <div className="sc-grid3">
+              <Field label="名前"><input value={e.name} maxLength={80} onChange={(ev) => setE(i, { name: ev.target.value })} /></Field>
+              <Field label="読み"><input value={e.ruby} maxLength={80} onChange={(ev) => setE(i, { ruby: ev.target.value })} /></Field>
+              <Field label="号級・分類"><input value={e.grade} maxLength={80} list="sc-grades" onChange={(ev) => setE(i, { grade: ev.target.value })} placeholder="例：一号級／呪詛犯罪者" /></Field>
+            </div>
+            <Mini onUp={i > 0 ? () => up((x) => ({ ...x, enemies: move(x.enemies, i, -1) })) : null} onDown={i < s.enemies.length - 1 ? () => up((x) => ({ ...x, enemies: move(x.enemies, i, 1) })) : null} onDup={() => up((x) => ({ ...x, enemies: [...x.enemies.slice(0, i + 1), { ...structuredClone(e), id: newId(), name: `${e.name} 2` }, ...x.enemies.slice(i + 1)] }))} onDel={() => removeWithUndo(up, e.name || "エネミー", (x) => ({ ...x, enemies: x.enemies.filter((y) => y.id !== e.id) }))} />
+          </header>
+          <datalist id="sc-grades">{["一号級", "二号級", "三号級", "四号級", "五号級", "呪詛犯罪者", "ボス", "中ボス"].map((g) => <option key={g} value={g} />)}</datalist>
+          <div className="sc-stats">
+            {[["体", "body"], ["霊", "spirit"], ["巧", "dex"], ["強度", "fort"], ["穢装", "def"], ["機動力", "mob"]].map(([n, k]) => (
+              <label key={k}><span>{n}</span><input type="number" inputMode="numeric" min="0" max="999" value={e[k]} onChange={num(i, k)} /></label>
+            ))}
+            <label><span>回避種別</span><select value={e.evade} onChange={(ev) => setE(i, { evade: ev.target.value })}><option>なし</option><option>あり</option></select></label>
+          </div>
+          {abilList(i, "attacks", "攻撃能力")}
+          {abilList(i, "specials", "特殊能力")}
+          <div className="sc-grid2">
+            <Field label="解説"><Area rows={2} value={e.note} onChange={(v) => setE(i, { note: v })} placeholder="世界観の説明" /></Field>
+            <Field label="エネミーの動き方"><Area rows={2} value={e.behavior} onChange={(v) => setE(i, { behavior: v })} placeholder="例：最も近いPCに近接攻撃。体力半分で撤退" /></Field>
+          </div>
+        </article>
+      ))}
+      <button type="button" className="btn press sc-addbtn" onClick={() => up((x) => ({ ...x, enemies: [...x.enemies, newEnemy()] }))}>＋ エネミーを足す</button>
+    </section>
+  );
+}
+
+function PlanningView({ s, up }) {
+  const p = s.planning;
+  const setT = (i, patch) => up((x) => ({ ...x, planning: { ...x.planning, tasks: x.planning.tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)) } }));
+  return (
+    <section className="sc-sec">
+      <h2>プランニングフェイズ<small>スポットルール EX-14</small></h2>
+      <div className="sc-grid"><Field label="リミット（ターン数）"><input type="number" min="1" max="20" value={p.limit} onChange={(e) => up((x) => ({ ...x, planning: { ...x.planning, limit: Math.max(1, Math.min(20, Number(e.target.value) || 1)) } }))} /></Field></div>
+      <p className="sc-note">タスク処理ダイス（PCごと）は 7−（最大能力値−平均能力値）。平均は【体】【霊】【巧】の平均の切り上げで、平均が2以下ならさらに−2。</p>
+      {p.tasks.map((t, i) => (
+        <div key={t.id} className="sc-task">
+          <div className="sc-grid4">
+            <Field label="タスク名"><input value={t.name} maxLength={80} onChange={(e) => setT(i, { name: e.target.value })} placeholder="例：事件の調査" /></Field>
+            <Field label="難易度"><select value={t.diff} onChange={(e) => setT(i, { diff: e.target.value })}>{DIFFS.map((d) => <option key={d}>{d}</option>)}</select></Field>
+            <Field label="必要成功数"><input type="number" min="1" max="99" value={t.need} onChange={(e) => setT(i, { need: Math.max(1, Number(e.target.value) || 1) })} /></Field>
+            <Field label="前提タスク"><select value={t.pre} onChange={(e) => setT(i, { pre: e.target.value })}><option value="">なし</option>{p.tasks.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.name || "（無題）"}</option>)}</select></Field>
+          </div>
+          <Field label="成功報酬" wide><Area rows={1} value={t.reward} onChange={(v) => setT(i, { reward: v })} placeholder="例：エネミーデータを開示／マップの見取り図／エントリーポイントの追加／結界の事前設置／支給装備1種の調達／余暇1日" /></Field>
+          <Mini onUp={i > 0 ? () => up((x) => ({ ...x, planning: { ...x.planning, tasks: move(x.planning.tasks, i, -1) } })) : null} onDown={i < p.tasks.length - 1 ? () => up((x) => ({ ...x, planning: { ...x.planning, tasks: move(x.planning.tasks, i, 1) } })) : null} onDel={() => removeWithUndo(up, t.name || "タスク", (x) => ({ ...x, planning: { ...x.planning, tasks: x.planning.tasks.filter((y) => y.id !== t.id) } }))} />
+        </div>
+      ))}
+      <div className="sc-acts">
+        <button type="button" className="btn press" onClick={() => up((x) => ({ ...x, planning: { ...x.planning, tasks: [...x.planning.tasks, newTask()] } }))}>＋ タスクを足す</button>
+        {!p.tasks.length && <button type="button" className="btn press" onClick={() => {
+          const a = { ...newTask(), name: "事件の調査", diff: "NORMAL", need: 3, reward: "事件の概要と、敵の種類を開示" };
+          const b = { ...newTask(), name: "敵の戦力調査", diff: "HARD", need: 3, pre: a.id, reward: "エネミーデータと配置を開示" };
+          const c = { ...newTask(), name: "現場検証", diff: "NORMAL", need: 2, reward: "マップの見取り図を開示" };
+          const d = { ...newTask(), name: "現場工作", diff: "HARD", need: 3, pre: c.id, reward: "エントリーポイントを1つ追加" };
+          const e2 = { ...newTask(), name: "支給装備の追加調達", diff: "ULTRA-HARD", need: 2, reward: "支給装備1種類を追加（このシナリオ限り）" };
+          up((x) => ({ ...x, planning: { ...x.planning, tasks: [a, b, c, d, e2] } }));
+        }}>汎用セットを入れる</button>}
+      </div>
+    </section>
+  );
+}
+
+function RewardView({ s, up }) {
+  const r = s.rewards;
+  const setR = (patch) => up((x) => ({ ...x, rewards: { ...x.rewards, ...patch } }));
+  const setItem = (i, patch) => setR({ items: r.items.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
+  const setGrade = (i, patch) => setR({ grades: r.grades.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
+  return (
+    <section className="sc-sec">
+      <h2>報酬・評価<small>査定フェイズで使う</small></h2>
+      <h3>報酬</h3>
+      {r.items.map((t, i) => (
+        <div key={t.id} className="sc-row">
+          <div className="sc-grid3">
+            <Field label="項目"><input value={t.label} maxLength={120} onChange={(e) => setItem(i, { label: e.target.value })} placeholder="例：依頼達成／追加目標／特別手当" /></Field>
+            <Field label="予算"><input value={t.budget} maxLength={40} inputMode="numeric" onChange={(e) => setItem(i, { budget: e.target.value })} /></Field>
+            <Field label="条件・補足"><input value={t.text} maxLength={2000} onChange={(e) => setItem(i, { text: e.target.value })} placeholder="例：一人あたり／撃丹3個につき5" /></Field>
+          </div>
+          <Mini onDel={() => setR({ items: r.items.filter((y) => y.id !== t.id) })} />
+        </div>
+      ))}
+      <button type="button" className="sc-link" onClick={() => setR({ items: [...r.items, { id: newId(), label: "", budget: "", text: "" }] })}>＋ 報酬を足す</button>
+      <h3>評価</h3>
+      {r.grades.map((g, i) => (
+        <div key={g.id} className="sc-row">
+          <div className="sc-grid3 g">
+            <Field label="評価"><input value={g.grade} maxLength={10} onChange={(e) => setGrade(i, { grade: e.target.value })} /></Field>
+            <Field label="条件"><input value={g.cond} maxLength={400} onChange={(e) => setGrade(i, { cond: e.target.value })} /></Field>
+            <Field label="結果"><input value={g.text} maxLength={2000} onChange={(e) => setGrade(i, { text: e.target.value })} placeholder="例：特別手当 予算10" /></Field>
+          </div>
+          <Mini onDel={() => setR({ grades: r.grades.filter((y) => y.id !== g.id) })} />
+        </div>
+      ))}
+      <div className="sc-acts">
+        <button type="button" className="sc-link" onClick={() => setR({ grades: [...r.grades, { id: newId(), grade: "", cond: "", text: "" }] })}>＋ 評価を足す</button>
+        {!r.grades.length && <button type="button" className="sc-link" onClick={() => setR({ grades: ["A", "B", "C", "D"].map((g) => ({ id: newId(), grade: g, cond: "", text: "" })) })}>A〜Dを入れる</button>}
+      </div>
+      <div className="sc-grid"><Field label="余暇スロット"><input value={r.leisure} maxLength={20} onChange={(e) => setR({ leisure: e.target.value })} placeholder="例：3" /></Field></div>
+      <Field label="補足" wide><Area rows={2} value={r.text} onChange={(v) => setR({ text: v })} /></Field>
+    </section>
+  );
+}
+
+function ChapterView({ s, ch, up, setView, focusId, setFocusId }) {
+  const [adding, setAdding] = useState(null); // ブロックを差し込む位置（そのブロックのid）
+  const setCh = (patch) => up((x) => ({ ...x, chapters: x.chapters.map((c) => (c.id === ch.id ? { ...c, ...patch } : c)) }));
+  const setBlocks = (fn) => up((x) => ({ ...x, chapters: x.chapters.map((c) => (c.id === ch.id ? { ...c, blocks: fn(c.blocks) } : c)) }));
+  const setB = (i, patch) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  const insert = (after, t) => {
+    const b = newBlock(t);
+    setBlocks((bs) => { const i = after == null ? bs.length : bs.findIndex((x) => x.id === after) + 1; return [...bs.slice(0, i), b, ...bs.slice(i)]; });
+    setFocusId(b.id); setAdding(null);
+  };
+  const same = s.chapters.filter((c) => c.phase === ch.phase);
+  const idx = same.findIndex((c) => c.id === ch.id);
+  const reorder = (d) => up((x) => {
+    const list = x.chapters.filter((c) => c.phase === ch.phase), other = x.chapters.filter((c) => c.phase !== ch.phase);
+    return { ...x, chapters: [...other, ...move(list, idx, d)] };
+  });
+  // Ctrl+Enter：同じ種類のブロックを下に足す
+  const keys = (b) => (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); insert(b.id, b.t === "line" ? "line" : b.t === "desc" ? "desc" : b.t); } };
+  const npcs = s.npcs.filter((n) => n.name);
+  const picker = (after) => (
+    <div className="sc-pick" role="group" aria-label="ブロックを足す">
+      {Object.entries(BLOCKS).map(([k, v]) => <button key={k} type="button" className={`sc-bt-${k}`} onClick={() => insert(after, k)}>{v.n}</button>)}
+    </div>
+  );
+  return (
+    <section className="sc-sec sc-chap">
+      <div className="sc-chead">
+        <span className="sc-cno num">{chapterNo(s, ch)}</span>
+        <input className="sc-ctitle" value={ch.title} maxLength={80} placeholder="章の名前（例：エントランスホールと廊下）" onChange={(e) => setCh({ title: e.target.value })} />
+        <select value={ch.phase} aria-label="フェイズ" onChange={(e) => setCh({ phase: e.target.value })}>{PHASES.map((p) => <option key={p.key} value={p.key}>{p.n}</option>)}</select>
+        <Mini onUp={idx > 0 ? () => reorder(-1) : null} onDown={idx < same.length - 1 ? () => reorder(1) : null}
+          onDup={() => { const c = { ...structuredClone(ch), id: newId(), title: `${ch.title} のコピー`, blocks: ch.blocks.map((b) => ({ ...structuredClone(b), id: newId() })) }; up((x) => ({ ...x, chapters: [...x.chapters, c] })); setView(c.id); }}
+          onDel={() => { const rest = s.chapters.filter((c) => c.id !== ch.id); removeWithUndo(up, `章「${ch.title || chapterNo(s, ch)}」`, (x) => ({ ...x, chapters: x.chapters.filter((c) => c.id !== ch.id) })); setView(rest[0]?.id || "meta"); }} />
+      </div>
+      {ch.blocks.map((b, i) => (
+        <div key={b.id} className={`sc-blk sc-b-${b.t}`}>
+          <div className="sc-bh">
+            <select className="sc-btype" value={b.t} aria-label="ブロックの種類" onChange={(e) => setB(i, { ...newBlock(e.target.value), id: b.id, text: b.text })}>{Object.entries(BLOCKS).map(([k, v]) => <option key={k} value={k}>{v.n}</option>)}</select>
+            {b.t === "line" && (
+              <span className="sc-who">
+                <select value={npcs.some((n) => n.id === b.speaker) ? b.speaker : b.speaker ? "__free" : ""} aria-label="話者" onChange={(e) => setB(i, { speaker: e.target.value === "__free" ? " " : e.target.value })}>
+                  <option value="">話者を選ぶ</option>{npcs.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}<option value="__free">名前を直接入れる</option>
+                </select>
+                {b.speaker && !npcs.some((n) => n.id === b.speaker) && <input value={b.speaker.trim()} maxLength={40} placeholder="話者の名前" onChange={(e) => setB(i, { speaker: e.target.value || " " })} />}
+              </span>
+            )}
+            {b.t === "check" && <span className="sc-chk2">
+              <select value={b.stat} aria-label="能力値" onChange={(e) => setB(i, { stat: e.target.value })}>{[...STATS, "体/霊/巧", "任意"].map((x) => <option key={x}>{x}</option>)}</select>
+              <select value={b.diff} aria-label="難易度" onChange={(e) => setB(i, { diff: e.target.value })}>{DIFFS.map((d) => <option key={d}>{d}</option>)}</select>
+            </span>}
+            {b.t === "info" && <input className="sc-cond" value={b.cond} maxLength={200} placeholder="開示する条件（例：【霊】判定に成功したら）" onChange={(e) => setB(i, { cond: e.target.value })} />}
+            {b.t === "trigger" && <input className="sc-cond" value={b.when} maxLength={200} placeholder="〇〇時（例：共啼撃破時、3ターン目の開始時）" onChange={(e) => setB(i, { when: e.target.value })} />}
+            <Mini onUp={i > 0 ? () => setBlocks((bs) => move(bs, i, -1)) : null} onDown={i < ch.blocks.length - 1 ? () => setBlocks((bs) => move(bs, i, 1)) : null}
+              onDel={() => removeWithUndo(up, BLOCKS[b.t].n, (x) => ({ ...x, chapters: x.chapters.map((c) => (c.id === ch.id ? { ...c, blocks: c.blocks.filter((y) => y.id !== b.id) } : c)) }))} />
+          </div>
+          {b.t === "branch" ? (
+            <div className="sc-br">
+              {(b.opts || []).map((o, j) => (
+                <div key={o.id} className="sc-bro">
+                  <input value={o.label} maxLength={200} placeholder="条件（例：交渉に成功した）" onChange={(e) => setB(i, { opts: b.opts.map((x, n) => (n === j ? { ...x, label: e.target.value } : x)) })} />
+                  <span aria-hidden="true">→</span>
+                  <select value={o.to} aria-label="行き先の章" onChange={(e) => setB(i, { opts: b.opts.map((x, n) => (n === j ? { ...x, to: e.target.value } : x)) })}>
+                    <option value="">行き先の章</option>{s.chapters.filter((c) => c.id !== ch.id).map((c) => <option key={c.id} value={c.id}>{chapterLabel(s, c)}</option>)}
+                  </select>
+                  {o.to && <button type="button" className="sc-link" onClick={() => setView(o.to)}>開く</button>}
+                  <Mini onDel={() => setB(i, { opts: b.opts.filter((_, n) => n !== j) })} />
+                </div>
+              ))}
+              <button type="button" className="sc-link" onClick={() => setB(i, { opts: [...(b.opts || []), { id: newId(), label: "", to: "" }] })}>＋ 分岐を足す</button>
+            </div>
+          ) : b.t === "goal" ? (
+            <input className="sc-goal" value={b.text} maxLength={300} placeholder={BLOCKS.goal.hint} autoFocus={focusId === b.id} onChange={(e) => setB(i, { text: e.target.value })} onKeyDown={keys(b)} />
+          ) : (
+            <>
+              {b.t === "check" && <p className="sc-lbl">成功したとき</p>}
+              <Area value={b.text} onChange={(v) => setB(i, { text: v })} placeholder={b.t === "check" ? "伝えること・起きること" : BLOCKS[b.t].hint} autoFocus={focusId === b.id} onKeyDown={keys(b)} />
+              {b.t === "check" && <><p className="sc-lbl">失敗したとき</p><Area value={b.fail} onChange={(v) => setB(i, { fail: v })} placeholder="空欄なら書き出しません" className="sc-fail" /></>}
+            </>
+          )}
+          <div className="sc-ins">{adding === b.id ? picker(b.id) : <button type="button" className="sc-plus" onClick={() => setAdding(b.id)} aria-label="ここにブロックを足す">＋</button>}</div>
+        </div>
+      ))}
+      <div className="sc-tail"><p>ブロックを足す<small>入力中に Ctrl+Enter で、同じ種類を下に足せます</small></p>{picker(null)}</div>
+    </section>
+  );
+}
+
+function ExportView({ s }) {
+  const [mode, setMode] = useState("text");
+  const text = useMemo(() => scenarioText(s, mode), [s, mode]);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); toast.success("コピーしました"); } catch { toast.error("コピーできませんでした"); } };
+  const print = () => {
+    const w = window.open("", "_blank");
+    if (!w) return toast.error("新しいタブを開けませんでした。ポップアップを許可してください");
+    w.document.open(); w.document.write(scenarioHtml(s)); w.document.close();
+    setTimeout(() => w.print(), 600);
+  };
+  const modes = { text: ["テキスト", "txt"], md: ["Markdown", "md"], pixiv: ["pixiv用", "txt"] };
+  return (
+    <section className="sc-sec">
+      <h2>書き出す</h2>
+      <div className="sc-seg">{Object.entries(modes).map(([k, [n]]) => <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => setMode(k)}>{n}</button>)}</div>
+      <p className="sc-note">{mode === "text" ? "見出しを■◆◇で付けた汎用のテキスト。TALTOの本文などに。" : mode === "md" ? "Markdownの見出し付き。対応しているエディタやGitHubに。" : "pixivの [chapter:] で目次ができ、フェイズごとに [newpage] で改ページします。"}</p>
+      <div className="sc-acts">
+        <button type="button" className="btn fill press" onClick={copy}>全文をコピー</button>
+        <button type="button" className="btn press" onClick={() => download(text, fileName(s, modes[mode][1]))}>ファイルで保存</button>
+        <button type="button" className="btn press" onClick={print}>印刷・PDF</button>
+        <button type="button" className="btn press" onClick={() => download(scenarioJson(s), fileName(s, "tfscenario.json"), "application/json")}>シナリオファイル（続きを書く用）</button>
+      </div>
+      <pre className="sc-pre">{text}</pre>
+    </section>
+  );
+}
