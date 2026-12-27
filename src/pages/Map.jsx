@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import "@/components/map/map.css";
 import V2Frame from "@/components/V2Frame";
 import V2Loading from "@/components/V2Loading";
-import useSheets from "@/components/useSheets";
+import { useSession } from "@/lib/session";
 import { TOOLS, LIMIT, DIRS, DIR_NAME, CELL_PX, newMap, newFloor, resize, key, normalize, colName, doorAxis, normRect, inRect, takeRect, clearRect, putClip } from "@/lib/map/model";
 import { drawBoard, drawSelection, cellAt } from "@/lib/map/render";
 import { listMaps, getMap, putMap, deleteMap } from "@/lib/map/store";
@@ -14,9 +14,10 @@ import { exportBoardPng, exportFramePng, exportRoomZip, exportMapJson, readUnder
 export default function MapPage() {
   const [sp] = useSearchParams();
   const id = sp.get("id");
-  const { data } = useSheets();
+  // ヘッダーのログイン表示だけ。シートの一覧は読まない（作戦図はサーバーを使わない）
+  const { user } = useSession();
   return (
-    <V2Frame user={data?.user} active="map">
+    <V2Frame user={user} active="map">
       {id ? <Editor id={id} /> : <MapList />}
     </V2Frame>
   );
