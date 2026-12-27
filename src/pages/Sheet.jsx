@@ -95,6 +95,7 @@ export default function V2Sheet() {
               {isOwner && <button type="button" className="btn press" onClick={() => setKomaOpen(true)}>コマ出力</button>}
               <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
               {!isOwner && <button type="button" className="btn press" onClick={json}>JSON</button>}
+              {t === "human" && <Link className="btn press" to={`/card?id=${r.id}`}>紹介カード</Link>}
             </div>
             <LockCtx.Provider value={lock}>
               <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />

@@ -170,7 +170,7 @@ export default function V2Edit() {
             <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} onUploaded={(v) => { uploaded.current.push(...v); }} />
             <h3 className="bar">PROFILE<span>基本情報</span></h3>
             <EditProfile t={t} d={d} set={set} />
-            <VisRow d={d} set={set} sec="profile" label="基本情報" fields={t === "kaii" ? [["号級", "rank"], ["プレイヤー名", "player_name"], ["別形態リンク", "alternate_form_url"]] : [["分類", "classification"], ["所属先", "affiliation"], ["プレイヤー名", "player_name"], ["年齢", "age"], ["性別", "gender"], ["ビルド方式", "build_method"], ["別形態リンク", "alternate_form_url"]]} />
+            <VisRow d={d} set={set} sec="profile" label="基本情報" fields={t === "kaii" ? [["号級", "rank"], ["プレイヤー名", "player_name"], ["別形態リンク", "alternate_form_url"]] : [["分類", "classification"], ["所属先", "affiliation"], ["プレイヤー名", "player_name"], ["年齢", "age"], ["性別", "gender"], ["ビルド方式", "build_method"], ["決め台詞", "catchphrase"], ["別形態リンク", "alternate_form_url"]]} />
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
             <VisRow d={d} set={set} sec="spec" label="能力値" fields={[["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"], ...(t === "kaii" ? [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]] : [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]])]} />

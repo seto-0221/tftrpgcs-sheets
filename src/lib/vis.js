@@ -36,7 +36,7 @@ export function usesLevel(r, level, secs) {
 }
 
 // 見られない部分を取り除いたコピー（コマ出力・JSON・台帳の検索と表示に使う）
-const PROFILE = ["player_name", "age", "gender", "build_method", "classification", "classification_custom", "affiliation", "affiliation_custom", "rank", "alternate_form_url"];
+const PROFILE = ["player_name", "catchphrase", "age", "gender", "build_method", "classification", "classification_custom", "affiliation", "affiliation_custom", "rank", "alternate_form_url"];
 const SPEC = ["body", "spirit", "dexterity", "magic", "hp", "spiritual_power", "mobility", "evasion_dice", "armor", "fortitude", "defilement"];
 const LISTS = ["supply_equipment", "offensive_implements", "defensive_implements", "exorcism", "skills", "secret_techniques", "ritual_seal", "attack_abilities", "special_abilities"];
 const specKeys = (k) => (k === "armor" ? ["armor_modifier"] : [k, `${k}_modifier`]);

@@ -9,10 +9,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^6.0.1",
+    "@fontsource/noto-sans-jp": "^6.0.0",
+    "@fontsource/share-tech-mono": "^6.0.0",
+    "@fontsource/shippori-mincho-b1": "^6.0.0",
+    "@fontsource/yuji-syuku": "^6.0.0",
+    "@fontsource/zen-antique": "^6.0.0",
     "@jsquash/webp": "^1.5.0",
     "@supabase/auth-js": "^2.120.1",
     "@supabase/postgrest-js": "^2.120.1",
     "@supabase/storage-js": "^2.120.1",
+    "html-to-image": "^2.3.26",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.6",
