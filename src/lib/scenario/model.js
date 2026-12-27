@@ -21,6 +21,10 @@ export const BLOCKS = {
   goal: { n: "作戦目標", hint: "例：ボスの撃破、30ターン以内の脱出", key: "8" },
   branch: { n: "分岐", hint: "", key: "9" },
   image: { n: "画像", hint: "キャプション（例：2-6 修練の間のマップ）", key: "" },
+  table: { n: "表", hint: "", key: "" },
+  doc: { n: "資料", hint: "PLに渡す手記・報告書・メールなどの本文", key: "" },
+  timeline: { n: "時系列", hint: "", key: "" },
+  ending: { n: "エンディング", hint: "エンディングの描写", key: "" },
   memo: { n: "GMメモ", hint: "GMだけが知っておくこと", key: "0" },
 };
 
@@ -36,6 +40,10 @@ export function newBlock(t, extra = {}) {
   if (t === "branch") b.opts = [{ id: uid(), label: "", to: "" }];
   // 画像：src = file（この端末に保存した画像）/ map（作戦図）/ url（シートの立ち絵など）
   if (t === "image") Object.assign(b, { src: "", img: "", map: "", floor: "", url: "" });
+  if (t === "table") Object.assign(b, { cols: ["項目", "内容"], rows: [["", ""], ["", ""]] }); // text は表の題
+  if (t === "doc") b.title = "";
+  if (t === "timeline") b.rows = [{ id: uid(), when: "", what: "" }];
+  if (t === "ending") Object.assign(b, { title: "", cond: "" });
   return { ...b, ...extra };
 }
 export const newChapter = (phase, title = "") => ({ id: uid(), phase, title, blocks: [newBlock("note")] });
@@ -53,6 +61,7 @@ export function newScenario(title = "無題のシナリオ") {
     npcs: [], enemies: [],
     chapters: [newChapter("briefing", "ブリーフィング"), newChapter("mission", ""), newChapter("assess", "ミッション報酬")],
     planning: { limit: 3, tasks: [] },
+    plot: { theme: "", goal: "", beats: [], rels: [] }, // 制作メモ（書き出しには入れない）
     rewards: { items: [{ id: uid(), label: "依頼達成", budget: "40", text: "" }], grades: [], leisure: "3", text: "" },
   };
 }
@@ -89,8 +98,16 @@ export function normalize(raw) {
     })),
     chapters: raw.chapters.slice(0, 400).filter((c) => PHASES.some((p) => p.key === c.phase)).map((c) => ({
       id: str(c.id, 40) || uid(), phase: c.phase, title: str(c.title, 80),
-      blocks: (c.blocks || []).slice(0, 500).filter((b) => okT(b.t)).map((b) => ({ ...newBlock(b.t), ...Object.fromEntries(Object.entries(b).filter(([k]) => ["text", "speaker", "stat", "diff", "fail", "cond", "when", "src", "img", "url", "map", "floor"].includes(k)).map(([k, v]) => [k, str(v)])), id: uid(), ...(b.t === "branch" ? { opts: (b.opts || []).slice(0, 20).map((o) => ({ id: uid(), label: str(o.label, 200), to: str(o.to, 40) })) } : {}) })),
+      blocks: (c.blocks || []).slice(0, 500).filter((b) => okT(b.t)).map((b) => ({ ...newBlock(b.t), ...Object.fromEntries(Object.entries(b).filter(([k]) => ["text", "speaker", "stat", "diff", "fail", "cond", "when", "src", "img", "url", "map", "floor", "title"].includes(k)).map(([k, v]) => [k, str(v)])), id: uid(), ...(b.t === "branch" ? { opts: (b.opts || []).slice(0, 20).map((o) => ({ id: uid(), label: str(o.label, 200), to: str(o.to, 40) })) } : {}),
+      ...(b.t === "table" ? { cols: (b.cols || []).slice(0, 12).map((x) => str(x, 200)), rows: (b.rows || []).slice(0, 200).map((r) => (r || []).slice(0, 12).map((x) => str(x, 2000))) } : {}),
+      ...(b.t === "timeline" ? { rows: (b.rows || []).slice(0, 200).map((r) => ({ id: uid(), when: str(r.when, 200), what: str(r.what, 2000) })) } : {}),
     })),
+    })),
+    plot: {
+      theme: str(raw.plot?.theme, 2000), goal: str(raw.plot?.goal, 2000),
+      beats: (raw.plot?.beats || []).slice(0, 100).map((x) => ({ id: uid(), title: str(x.title, 200), text: str(x.text, 4000) })),
+      rels: (raw.plot?.rels || []).slice(0, 200).map((x) => ({ id: uid(), a: str(x.a, 40), b: str(x.b, 40), label: str(x.label, 200) })),
+    },
     planning: { limit: Number(raw.planning?.limit) || 3, tasks: (raw.planning?.tasks || []).slice(0, 60).map((t) => ({ ...newTask(), id: str(t.id, 40) || uid(), name: str(t.name, 80), diff: DIFFS.includes(t.diff) ? t.diff : "NORMAL", need: Number(t.need) || 1, pre: str(t.pre, 40), reward: str(t.reward, 2000) })) },
     rewards: {
       items: (raw.rewards?.items || []).slice(0, 60).map((r) => ({ id: uid(), label: str(r.label, 120), budget: str(r.budget, 40), text: str(r.text, 2000) })),

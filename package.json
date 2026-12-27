@@ -21,6 +21,7 @@
     "@supabase/storage-js": "^2.120.1",
     "fflate": "^0.8.4",
     "html-to-image": "^2.3.26",
+    "mammoth": "^1.13.1",
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

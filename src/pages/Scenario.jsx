@@ -6,13 +6,15 @@ import V2Frame from "@/components/V2Frame";
 import V2Loading from "@/components/V2Loading";
 import { useSession } from "@/lib/session";
 import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize, enemyFromSheet } from "@/lib/scenario/model";
-import { listScenarios, getScenario, putScenario, deleteScenario, deleteImage } from "@/lib/scenario/store";
+import { listScenarios, getScenario, putScenario, deleteScenario, deleteImage, listSnapshots, putSnapshot, deleteSnapshot, deleteSnapshotsOf } from "@/lib/scenario/store";
+import { wrapField, PHRASES, makeRe, findAll, replaceAll, parseText, readImportFile } from "@/lib/scenario/textops";
 import { saveImageFile, useImageUrl, collectImages, restoreImages } from "@/lib/scenario/images";
 import { listMaps } from "@/lib/map/store";
 import useSheets from "@/components/useSheets";
 import { imgsOf, thumbOfSafe } from "@/lib/scenario/sheetpick";
 import { humanSecondary } from "@/lib/koma";
-import { scenarioText, scenarioHtml, scenarioJson, download, fileName } from "@/lib/scenario/export";
+import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fileName } from "@/lib/scenario/export";
+import { FlowView, PlotView } from "@/components/scenario/Diagrams";
 
 // 試験中のため、作者（Seto）のアカウントでだけ開ける。メニューにも出さない
 const OWNER = "d382925f-2ab3-453e-a95e-5265972ff0ee";
@@ -45,9 +47,23 @@ function List() {
     try { const s = normalize(await restoreImages(JSON.parse(await f.text()))); if (!s) throw new Error(); await putScenario(s); toast.success("シナリオを読み込みました"); nav(`/scenario?id=${s.id}`); }
     catch { toast.error("シナリオファイルとして読めませんでした"); }
   };
+  const txtRef = useRef(null);
+  const importText = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    try {
+      const s = parseText(await readImportFile(f), f.name.replace(/\.(txt|md|docx)$/i, ""));
+      await putScenario(s);
+      toast.success(`${s.chapters.length}章に分けて取り込みました。見出しや台詞の分かれ方を確かめてください`);
+      nav(`/scenario?id=${s.id}`);
+    } catch { toast.error("このファイルは読み込めませんでした"); }
+  };
   const dup = async (s) => { await putScenario({ ...structuredClone(s), id: newId(), title: `${s.title} のコピー`, created: Date.now() }); load(); };
-  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); const imgIds = (x) => [x.thumb?.img, ...(x.chapters || []).flatMap((c) => (c.blocks || []).map((b) => (b.t === "image" ? b.img : "")))].filter(Boolean);
-    const used = new Set((await listScenarios()).flatMap(imgIds));
+  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); await deleteSnapshotsOf(s.id).catch(() => {});
+    const imgIds = (x) => [x.thumb?.img, ...(x.chapters || []).flatMap((c) => (c.blocks || []).map((b) => (b.t === "image" ? b.img : "")))].filter(Boolean);
+    const rest = await listScenarios();
+    const snaps = (await Promise.all(rest.map((x) => listSnapshots(x.id).catch(() => [])))).flat().map((x) => x.data);
+    const used = new Set([...rest, ...snaps].flatMap(imgIds));
     for (const i of imgIds(s)) if (!used.has(i)) deleteImage(i).catch(() => {});
     load(); };
   return (
@@ -58,8 +74,11 @@ function List() {
       <div className="sc-acts">
         <button type="button" className="btn fill press" onClick={create}>新しいシナリオを書く</button>
         <button type="button" className="btn press" onClick={() => fileRef.current?.click()}>シナリオファイルを読み込む</button>
+        <button type="button" className="btn press" onClick={() => txtRef.current?.click()}>テキスト・Wordから取り込む</button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
+        <input ref={txtRef} type="file" accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={importText} />
       </div>
+      <p className="sc-note">取り込みは、見出し（■◆◇・#・「2-1」・Wordの見出しスタイル）で章に分け、【描写】【解説】などの目印と「」の台詞をブロックにします。</p>
       {!items ? <V2Loading msg="シナリオを探しています" steps={["保管庫を開く"]} />
         : !items.length ? <p className="sc-empty">この端末に保存されたシナリオはまだありません。</p>
           : <ul className="sc-cards">{items.map((s) => (
@@ -191,6 +210,147 @@ function ImageBlock({ b, set }) {
   );
 }
 
+// 記法の1ボタン入力。押しても入力欄からフォーカスが外れないよう mousedown を止める
+function Toolbar({ field, onFind, onHistory }) {
+  const go = (kind) => (e) => {
+    e.preventDefault();
+    const el = field.current;
+    if (!el || !el.isConnected) return toast("文字を入れる欄を選んでから押してください");
+    wrapField(el, kind);
+  };
+  const keep = (e) => e.preventDefault();
+  return (
+    <div className="sc-tool wrap" role="toolbar" aria-label="入力の補助">
+      <div className="sc-toolg">
+        <button type="button" onMouseDown={go("ruby")} onClick={(e) => e.detail === 0 && go("ruby")(e)} title="選んだ文字にルビ　｜漢字《かんじ》">ルビ</button>
+        <button type="button" onMouseDown={go("bouten")} onClick={(e) => e.detail === 0 && go("bouten")(e)} title="選んだ文字に傍点　《《文字》》"><em className="sc-bt">傍点</em></button>
+        <button type="button" onMouseDown={go("kagi")} onClick={(e) => e.detail === 0 && go("kagi")(e)} title="選んだ文字を「」で囲む">「」</button>
+        <button type="button" onMouseDown={go("sumi")} onClick={(e) => e.detail === 0 && go("sumi")(e)} title="選んだ文字を【】で囲む">【】</button>
+        <select aria-label="定型文を入れる" value="" onMouseDown={() => {}} onChange={(e) => { const v = e.target.value; const el = field.current; if (el?.isConnected) wrapField(el, v); else toast("文字を入れる欄を選んでから選んでください"); }}>
+          <option value="">定型文</option>{PHRASES.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </div>
+      <div className="sc-toolg">
+        <button type="button" onMouseDown={keep} onClick={onFind}>検索・置換</button>
+        <button type="button" onMouseDown={keep} onClick={onHistory}>版の履歴</button>
+      </div>
+    </div>
+  );
+}
+
+function FindModal({ s, up, setView, onClose }) {
+  const [q, setQ] = useState(""), [to, setTo] = useState(""), [regex, setRegex] = useState(false), [caseOn, setCaseOn] = useState(false);
+  const re = useMemo(() => makeRe(q, { regex, caseOn }), [q, regex, caseOn]);
+  const hits = useMemo(() => findAll(s, re), [s, re]);
+  const bad = q && !re;
+  const doAll = async () => {
+    if (!hits.length) return;
+    if (!window.confirm(`${hits.length}${hits.length >= 500 ? "件以上" : "件"}を「${to}」に置き換えます。置き換える前の版を履歴に残します。`)) return;
+    try { await putSnapshot(s, `置換の前（${q} → ${to || "空欄"}）`); } catch { return toast.error("置換前の版を残せなかったので、置換をやめました"); }
+    up((x) => replaceAll(x, makeRe(q, { regex, caseOn }), regex ? to : () => to));
+    toast.success(`${hits.length}件を置き換えました。版の履歴から元に戻せます`);
+  };
+  return (
+    <Modal title="検索・置換" onClose={onClose}>
+      <div className="sc-find">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="探す言葉" aria-label="探す言葉" autoFocus />
+        <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="置き換える言葉" aria-label="置き換える言葉" />
+        <div className="sc-findopt">
+          <label><input type="checkbox" checked={caseOn} onChange={(e) => setCaseOn(e.target.checked)} />英字の大文字・小文字を区別</label>
+          <label><input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} />正規表現</label>
+        </div>
+        <p className="sc-findn num" role="status">{bad ? "正規表現の書き方が正しくありません" : q ? `${hits.length}${hits.length >= 500 ? "件以上" : "件"}見つかりました` : "シナリオ全体（本文・エネミー・報酬・メモ）から探します"}</p>
+        <button type="button" className="btn fill press" disabled={!hits.length} onClick={doAll}>すべて置き換える</button>
+      </div>
+      <ul className="sc-hits">{hits.slice(0, 200).map((h, i) => (
+        <li key={i}><button type="button" onClick={() => { setView(h.view); onClose(); }}><small>{h.label}</small><span>{h.before}<mark>{h.hit}</mark>{h.after}</span></button></li>
+      ))}</ul>
+    </Modal>
+  );
+}
+
+function HistoryModal({ s, up, onClose }) {
+  const [list, setList] = useState(null), [label, setLabel] = useState("");
+  const load = () => listSnapshots(s.id).then(setList, () => setList([]));
+  useEffect(() => { load(); }, []);
+  const chars = (d) => JSON.stringify(d.chapters || []).length;
+  const keep = async () => { await putSnapshot(s, label.trim() || "手動で残した版"); setLabel(""); toast.success("今の版を残しました"); load(); };
+  const restore = async (x) => {
+    if (!window.confirm(`${fmt(x.at)}「${x.label}」の版に戻します。今の内容も「戻す前」として履歴に残ります。`)) return;
+    await putSnapshot(s, "戻す前");
+    up(() => ({ ...structuredClone(x.data), id: s.id }));
+    toast.success("その版に戻しました"); onClose();
+  };
+  return (
+    <Modal title="版の履歴" onClose={onClose}>
+      <p className="sc-note">開いたときと置換の前に自動で残ります（自動は20件、手動は30件まで）。この端末の中だけに保存されます。</p>
+      <div className="sc-snapadd">
+        <input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder="版の名前（例：テストプレイ前）" aria-label="版の名前" onKeyDown={(e) => e.key === "Enter" && keep()} />
+        <button type="button" className="btn fill press" onClick={keep}>今の版を残す</button>
+      </div>
+      {!list ? <p className="sc-note">読み込んでいます…</p> : !list.length ? <p className="sc-note">まだ版がありません。</p> : (
+        <ul className="sc-snaps">{list.map((x) => (
+          <li key={x.id}>
+            <div><b>{x.label}</b>{x.auto && <span className="sc-tag">自動</span>}<small className="num">{fmt(x.at)}　{(x.data.chapters || []).length}章　約{Math.round(chars(x.data) / 100) / 10}k字</small></div>
+            <span className="sc-mini"><button type="button" onClick={() => restore(x)}>この版に戻す</button><button type="button" onClick={async () => { await deleteSnapshot(x.id); load(); }}>削除</button></span>
+          </li>))}</ul>
+      )}
+    </Modal>
+  );
+}
+
+// ダイス表：1列目に出目を入れる
+const DICE = { "1D6": [1, 2, 3, 4, 5, 6], "2D6": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "1D10": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], D66: [11, 12, 13, 14, 15, 16, 21, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36, 41, 42, 43, 44, 45, 46, 51, 52, 53, 54, 55, 56, 61, 62, 63, 64, 65, 66] };
+function TableBlock({ b, set }) {
+  const cols = b.cols || [], rows = b.rows || [];
+  const setCell = (r, c, v) => set({ rows: rows.map((x, i) => (i === r ? cols.map((_, j) => (j === c ? v : x[j] || "")) : x)) });
+  const dice = (k) => {
+    const ns = DICE[k];
+    if (rows.some((r) => r.slice(1).some(Boolean)) && rows.length > ns.length && !window.confirm(`${ns.length}行に減らします。はみ出した行は消えます`)) return;
+    const nc = [k, ...(cols.length > 1 ? cols.slice(1) : ["結果"])];
+    set({ cols: nc, rows: ns.map((n, i) => [String(n), ...nc.slice(1).map((_, j) => rows[i]?.[j + 1] || "")]) });
+  };
+  return (
+    <div className="sc-tbl">
+      <input value={b.text} maxLength={200} placeholder="表の題（例：遭遇表、手がかり一覧）" aria-label="表の題" onChange={(e) => set({ text: e.target.value })} />
+      <div className="sc-tscroll">
+        <table>
+          <thead><tr>{cols.map((c, j) => (
+            <th key={j}><input value={c} maxLength={60} aria-label={`${j + 1}列目の見出し`} onChange={(e) => set({ cols: cols.map((x, n) => (n === j ? e.target.value : x)) })} />
+              {cols.length > 1 && <button type="button" className="sc-x" aria-label={`${j + 1}列目を消す`} onClick={() => set({ cols: cols.filter((_, n) => n !== j), rows: rows.map((r) => r.filter((_, n) => n !== j)) })}>×</button>}</th>
+          ))}<th aria-hidden="true" /></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={i}>{cols.map((_, j) => <td key={j}><Area rows={1} value={r[j] || ""} onChange={(v) => setCell(i, j, v)} /></td>)}
+              <td><button type="button" className="sc-x" aria-label={`${i + 1}行目を消す`} onClick={() => set({ rows: rows.filter((_, n) => n !== i) })}>×</button></td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="sc-tacts">
+        <button type="button" className="sc-link" onClick={() => set({ rows: [...rows, cols.map(() => "")] })}>＋ 行</button>
+        {cols.length < 8 && <button type="button" className="sc-link" onClick={() => set({ cols: [...cols, ""], rows: rows.map((r) => [...r, ""]) })}>＋ 列</button>}
+        <span className="sc-tdice">ダイス表にする {Object.keys(DICE).map((k) => <button key={k} type="button" className="sc-link" onClick={() => dice(k)}>{k}</button>)}</span>
+      </div>
+    </div>
+  );
+}
+
+function TimelineBlock({ b, set }) {
+  const rows = b.rows || [];
+  const setRow = (i, patch) => set({ rows: rows.map((r, n) => (n === i ? { ...r, ...patch } : r)) });
+  return (
+    <div className="sc-tl">
+      {rows.map((r, i) => (
+        <div key={r.id} className="sc-tlr">
+          <input value={r.when} maxLength={60} placeholder="いつ（例：10年前、事件当夜 22時）" aria-label="いつ" onChange={(e) => setRow(i, { when: e.target.value })} />
+          <Area rows={1} value={r.what} onChange={(v) => setRow(i, { what: v })} placeholder="何が起きたか" />
+          <Mini onUp={i > 0 ? () => set({ rows: move(rows, i, -1) }) : null} onDown={i < rows.length - 1 ? () => set({ rows: move(rows, i, 1) }) : null} onDel={() => set({ rows: rows.filter((_, n) => n !== i) })} />
+        </div>
+      ))}
+      <button type="button" className="sc-link" onClick={() => set({ rows: [...rows, { id: newId(), when: "", what: "" }] })}>＋ 出来事を足す</button>
+    </div>
+  );
+}
+
 const Field = ({ label, children, wide }) => <label className={`sc-f${wide ? " wide" : ""}`}><span>{label}</span>{children}</label>;
 
 function Editor({ id }) {
@@ -200,7 +360,9 @@ function Editor({ id }) {
   const [saved, setSaved] = useState(true);
   const [focusId, setFocusId] = useState(null);
   const ref = useRef(null);
-  useEffect(() => { getScenario(id).then((x) => (x ? (ref.current = x, setS(x)) : setMissing(true)), () => setMissing(true)); }, [id]);
+  const [modal, setModal] = useState(null); // find / history
+  const field = useRef(null); // 最後に触った入力欄（記法ボタンの入れ先）
+  useEffect(() => { getScenario(id).then((x) => { if (!x) return setMissing(true); ref.current = x; setS(x); putSnapshot(x, "開いたとき", true).catch(() => {}); }, () => setMissing(true)); }, [id]);
   useEffect(() => {
     if (!s) return;
     setSaved(false);
@@ -220,6 +382,7 @@ function Editor({ id }) {
       {[["meta", "概要・レギュレーション"], ["background", "シナリオ背景"], ["npcs", `登場人物（${s.npcs.length}）`], ["enemies", `エネミー（${s.enemies.length}）`]].map(([k, n]) => (
         <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => setView(k)}>{n}</button>
       ))}
+      {[["plot", "テーマ・プロット・相関図"], ["flow", "分岐図"]].map(([k, n]) => <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => setView(k)}>{n}</button>)}
       {PHASES.map((p) => (
         <div key={p.key} className="sc-ph">
           <p>{p.no}. {p.n}</p>
@@ -234,7 +397,7 @@ function Editor({ id }) {
       <button type="button" className={`sc-ex${view === "export" ? " on" : ""}`} onClick={() => setView("export")}>書き出す</button>
     </nav>
   );
-  const allViews = [["meta", "概要・レギュレーション"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ...PHASES.flatMap((p) => [
+  const allViews = [["meta", "概要・レギュレーション"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ["plot", "テーマ・プロット・相関図"], ["flow", "分岐図"], ...PHASES.flatMap((p) => [
     ...s.chapters.filter((c) => c.phase === p.key).map((c) => [c.id, `${chapterLabel(s, c)}`]),
     ...(p.key === "briefing" && s.meta.spotPlanning ? [["planning", "プランニングフェイズ"]] : []),
     ...(p.key === "assess" ? [["rewards", "報酬・評価"]] : []),
@@ -247,10 +410,13 @@ function Editor({ id }) {
         <input className="sc-title" value={s.title} maxLength={80} aria-label="シナリオ名" onChange={(e) => up((x) => ({ ...x, title: e.target.value }))} />
         <span className={`sc-saved${saved ? "" : " ing"}`} role="status"><i aria-hidden="true" />{saved ? "保存済み" : "保存中"}</span>
       </div>
+      <Toolbar field={field} onFind={() => setModal("find")} onHistory={() => setModal("history")} />
+      {modal === "find" && <FindModal s={s} up={up} setView={setView} onClose={() => setModal(null)} />}
+      {modal === "history" && <HistoryModal s={s} up={up} onClose={() => setModal(null)} />}
       <div className="sc-body wrap">
         <aside className="sc-side">{outline}</aside>
         <select className="sc-jump" value={view} onChange={(e) => setView(e.target.value)} aria-label="開く場所">{allViews.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
-        <main className="sc-main">
+        <main className="sc-main" onFocus={(e) => { const t = e.target; if (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (!t.type || t.type === "text" || t.type === "search"))) field.current = t; }}>
           {view === "meta" && <MetaView s={s} setMeta={setMeta} up={up} />}
           {view === "background" && <section className="sc-sec"><h2>シナリオ背景<small>GM向け：事件の真相、裏で起きていること</small></h2><Area rows={10} value={s.background} onChange={(v) => up((x) => ({ ...x, background: v }))} placeholder="PLには明かさない、事件の経緯や真相" /></section>}
           {view === "npcs" && <NpcView s={s} up={up} />}
@@ -258,6 +424,8 @@ function Editor({ id }) {
           {view === "planning" && <PlanningView s={s} up={up} />}
           {view === "rewards" && <RewardView s={s} up={up} />}
           {view === "export" && <ExportView s={s} />}
+          {view === "flow" && <FlowView s={s} setView={setView} />}
+          {view === "plot" && <PlotView s={s} up={up} Area={Area} Mini={Mini} />}
           {ch && <ChapterView key={ch.id} s={s} ch={ch} up={up} setView={setView} focusId={focusId} setFocusId={setFocusId} />}
         </main>
       </div>
@@ -547,6 +715,23 @@ function ChapterView({ s, ch, up, setView, focusId, setFocusId }) {
               ))}
               <button type="button" className="sc-link" onClick={() => setB(i, { opts: [...(b.opts || []), { id: newId(), label: "", to: "" }] })}>＋ 分岐を足す</button>
             </div>
+          ) : b.t === "table" ? (
+            <TableBlock b={b} set={(patch) => setB(i, patch)} />
+          ) : b.t === "timeline" ? (
+            <TimelineBlock b={b} set={(patch) => setB(i, patch)} />
+          ) : b.t === "doc" ? (
+            <div className="sc-doc">
+              <input value={b.title} maxLength={120} placeholder="資料の名前（例：被害者の手記、調査報告書）" aria-label="資料の名前" onChange={(e) => setB(i, { title: e.target.value })} />
+              <Area rows={5} value={b.text} onChange={(v) => setB(i, { text: v })} placeholder={BLOCKS.doc.hint} autoFocus={focusId === b.id} onKeyDown={keys(b)} />
+            </div>
+          ) : b.t === "ending" ? (
+            <div className="sc-end">
+              <div className="sc-endh">
+                <input value={b.title} maxLength={120} placeholder="エンディングの名前（例：True End）" aria-label="エンディングの名前" onChange={(e) => setB(i, { title: e.target.value })} />
+                <input value={b.cond} maxLength={200} placeholder="条件（例：共啼を撃破し、少女を保護した）" aria-label="エンディングの条件" onChange={(e) => setB(i, { cond: e.target.value })} />
+              </div>
+              <Area rows={4} value={b.text} onChange={(v) => setB(i, { text: v })} placeholder={BLOCKS.ending.hint} autoFocus={focusId === b.id} onKeyDown={keys(b)} />
+            </div>
           ) : b.t === "goal" ? (
             <input className="sc-goal" value={b.text} maxLength={300} placeholder={BLOCKS.goal.hint} autoFocus={focusId === b.id} onChange={(e) => setB(i, { text: e.target.value })} onKeyDown={keys(b)} />
           ) : (
@@ -577,6 +762,12 @@ function ExportView({ s }) {
     setTimeout(() => w.print(), 900);
   };
   const saveFile = async () => download(scenarioJson(s, await collectImages(s)), fileName(s, "tfscenario.json"), "application/json");
+  const sceneZip = async () => {
+    const z = await sceneImagesZip(s, await collectImages(s));
+    if (!z) return toast("画像ブロックに画像が入っていません");
+    download(z.blob, fileName(s, "scenes.zip"), "application/zip");
+    toast.success(`${z.count}枚をまとめました`);
+  };
   const modes = { text: ["テキスト", "txt"], md: ["Markdown", "md"], pixiv: ["pixiv用", "txt"] };
   return (
     <section className="sc-sec">
@@ -588,7 +779,9 @@ function ExportView({ s }) {
         <button type="button" className="btn press" onClick={() => download(text, fileName(s, modes[mode][1]))}>ファイルで保存</button>
         <button type="button" className="btn press" onClick={print}>印刷・PDF</button>
         <button type="button" className="btn press" onClick={saveFile}>シナリオファイル（画像も入ります）</button>
+        <button type="button" className="btn press" onClick={sceneZip}>シーン用の画像（ZIP）</button>
       </div>
+      <p className="sc-note">シーン用の画像は、挿入した画像を章の順番の名前（01_2-1_…）でまとめます。ココフォリアのシーンを作るときに、順番どおり背景や前景へ入れられます。ルビは「｜漢字《かな》」、傍点は「《《文字》》」で書くと、pixiv用・Markdown・印刷ではそれぞれの形に直ります。</p>
       <pre className="sc-pre">{text}</pre>
     </section>
   );

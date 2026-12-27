@@ -2,6 +2,13 @@
 import { PHASES, chapterNo, chapterLabel } from "./model";
 
 const lines = (s) => String(s || "").replace(/\r/g, "").trim();
+// 記法の変換：text はそのまま、pixiv は [[rb:親字 > るび]]、md と印刷は HTML の ruby と傍点
+const RUBY = /[｜|]([^｜|《》\n]+?)《([^《》\n]+?)》/g, BOUTEN = /《《([^《》\n]+?)》》/g;
+export function deco(t, mode) {
+  if (mode === "pixiv") return t.replace(BOUTEN, "$1").replace(RUBY, "[[rb:$1 > $2]]");
+  if (mode === "md") return t.replace(BOUTEN, '<em class="bouten">$1</em>').replace(RUBY, "<ruby>$1<rt>$2</rt></ruby>");
+  return t;
+}
 const has = (s) => !!lines(s);
 
 // 界異は【強度】【穢装】、人間（呪詛犯罪者など）は【体力】【霊力】【装甲】
@@ -48,8 +55,28 @@ function blockText(s, b, md) {
     case "trigger": return `※${lines(b.when) || "（条件）"}\n${body}`;
     case "goal": return `${lab("作戦目標")}${body}`;
     case "image": return `［画像${has(b.text) ? `：${body}` : ""}］`;
+    case "doc": return `${lab(`資料${has(b.title) ? `：${lines(b.title)}` : ""}`)}\n${body}`;
+    case "ending": return `${lab(`エンディング${has(b.title) ? `：${lines(b.title)}` : ""}`)}${has(b.cond) ? `（${lines(b.cond)}）` : ""}\n${body}`;
+    case "timeline": return [lab("時系列"), ...(b.rows || []).filter((r) => has(r.when) || has(r.what)).map((r) => `${lines(r.when)}　${lines(r.what)}`)].join("\n");
+    case "table": {
+      const rows = [b.cols || [], ...(b.rows || [])];
+      if (md) return [has(b.text) ? `**${body}**` : "", `| ${(b.cols || []).map((c) => lines(c) || " ").join(" | ")} |`, `| ${(b.cols || []).map(() => "---").join(" | ")} |`, ...(b.rows || []).map((r) => `| ${(b.cols || []).map((_, i) => lines(r[i]).replace(/\n/g, " ") || " ").join(" | ")} |`)].filter(Boolean).join("\n");
+      return [lab(`表${has(b.text) ? `：${body}` : ""}`), ...rows.map((r) => (b.cols || []).map((_, i) => lines(r[i]).replace(/\n/g, " ")).join("｜"))].join("\n");
+    }
     case "branch": return [lab("分岐"), ...(b.opts || []).map((o) => { const to = s.chapters.find((c) => c.id === o.to); return `・${lines(o.label) || "（条件）"} → ${to ? chapterLabel(s, to) : "（行き先未設定）"}`; })].join("\n");
     default: return body;
+  }
+}
+
+export function isBlank(b, imgs) {
+  switch (b.t) {
+    case "branch": return !(b.opts || []).some((x) => has(x.label) || x.to);
+    case "check": return !has(b.text) && !has(b.fail);
+    case "image": return imgs ? !imgs[b.id] : !b.src;
+    case "table": return !(b.rows || []).some((r) => r.some(has)) && !has(b.text);
+    case "timeline": return !(b.rows || []).some((r) => has(r.when) || has(r.what));
+    case "doc": case "ending": return !has(b.text) && !has(b.title);
+    default: return !has(b.text);
   }
 }
 
@@ -77,8 +104,7 @@ export function scenarioText(s, mode = "text") {
     for (const c of s.chapters.filter((x) => x.phase === p.key)) {
       push(h(3, `${chapterNo(s, c)}${c.title ? `　${c.title}` : ""}`));
       for (const b of c.blocks) {
-        const blank = b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : b.t === "image" ? !b.src : !has(b.text);
-        if (!blank) push(blockText(s, b, md), "");
+        if (!isBlank(b)) push(blockText(s, b, md), "");
       }
     }
   };
@@ -103,7 +129,7 @@ export function scenarioText(s, mode = "text") {
     if (has(r.text)) push("", lines(r.text));
     push("");
   }
-  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  return deco(out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n", mode);
 }
 
 const safe = (s) => String(s || "シナリオ").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 40) || "シナリオ";
@@ -123,10 +149,10 @@ export function scenarioJson(s, images = {}) {
 
 // 印刷・PDF用の頁（新しいタブで開いて印刷する）。本文の組み方はテキストの書き出しと同じ
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const para = (t) => esc(lines(t)).replace(/\n/g, "<br>");
+const para = (t) => esc(lines(t)).replace(BOUTEN, '<em class="bt">$1</em>').replace(RUBY, "<ruby>$1<rt>$2</rt></ruby>").replace(/\n/g, "<br>");
 export function scenarioHtml(s, imgs = {}) {
   const m = s.meta, o = [];
-  const empty = (b) => (b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : b.t === "image" ? !imgs[b.id] : !has(b.text));
+  const empty = (b) => isBlank(b, imgs);
   const blk = (b) => {
     if (empty(b)) return "";
     const tag = (n, cls) => `<p class="lb ${cls || ""}">${n}</p>`;
@@ -141,6 +167,10 @@ export function scenarioHtml(s, imgs = {}) {
       case "trigger": return `<div class="b trig">${tag(`※${esc(lines(b.when))}`)}<p>${para(b.text)}</p></div>`;
       case "goal": return `<div class="b goal"><p><b>【作戦目標】</b>${esc(lines(b.text))}</p></div>`;
       case "image": return `<figure class="b img"><img src="${esc(imgs[b.id])}" alt="${esc(lines(b.text))}">${has(b.text) ? `<figcaption>${esc(lines(b.text))}</figcaption>` : ""}</figure>`;
+      case "doc": return `<div class="b doc">${has(b.title) ? `<p class="dt">${esc(lines(b.title))}</p>` : ""}<p>${para(b.text)}</p></div>`;
+      case "ending": return `<div class="b end">${tag(`エンディング${has(b.title) ? `：${esc(lines(b.title))}` : ""}${has(b.cond) ? `（${esc(lines(b.cond))}）` : ""}`)}<p>${para(b.text)}</p></div>`;
+      case "timeline": return `<div class="b">${tag("時系列")}<table class="tl">${(b.rows || []).filter((r) => has(r.when) || has(r.what)).map((r) => `<tr><th>${esc(lines(r.when))}</th><td>${para(r.what)}</td></tr>`).join("")}</table></div>`;
+      case "table": return `<div class="b">${has(b.text) ? tag(esc(lines(b.text))) : ""}<table class="tk"><tr>${(b.cols || []).map((c) => `<th>${esc(lines(c))}</th>`).join("")}</tr>${(b.rows || []).map((r) => `<tr>${(b.cols || []).map((_, i) => `<td>${para(r[i])}</td>`).join("")}</tr>`).join("")}</table></div>`;
       case "branch": return `<div class="b br">${tag("分岐")}<ul>${(b.opts || []).map((x) => { const to = s.chapters.find((c) => c.id === x.to); return `<li>${esc(lines(x.label))} → ${esc(to ? chapterLabel(s, to) : "（未設定）")}</li>`; }).join("")}</ul></div>`;
       default: return "";
     }
@@ -183,8 +213,31 @@ table{border-collapse:collapse;width:100%;margin:0 0 4mm;font-size:10pt}th,td{bo
 .goal{border:1.5px solid #16181d;padding:2mm 3mm}.note{color:#3c3f48}
 .en{border:1px solid #b6bac4;padding:3mm 4mm;margin:0 0 4mm;break-inside:avoid}.en h3{border:0;margin:0 0 1mm}.st{font-family:"Share Tech Mono",monospace}
 .ch{break-inside:auto}
+em.bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled sesame}
+rt{font-size:.5em}
+.doc{border:1px solid #b6bac4;padding:4mm 5mm;font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;box-shadow:2px 2px 0 #d9dbe1}.doc .dt{font-weight:800;font-size:11.5pt;border-bottom:1px solid #b6bac4;padding-bottom:1mm;margin-bottom:2mm}
+.end{border-top:2px solid #16181d;border-bottom:2px solid #16181d;padding:2mm 0}
+.tl th{width:28mm;background:#f3f4f6}
 .thumb{margin:0 0 6mm;text-align:center}.thumb img{max-width:100%;max-height:110mm}
 .img{margin:2mm 0 4mm;text-align:center}.img img{max-width:100%;max-height:200mm;border:1px solid #d9dbe1}.img figcaption{font-size:9pt;color:#5c6070;margin-top:1mm}
 @media screen{body{padding:16mm}}
 </style></head><body>${o.join("\n")}</body></html>`;
+}
+
+// シーン用の画像：章の順番の名前を付けて、ZIPにまとめる（ココフォリアなどで1枚ずつ背景・前景に使う）
+export async function sceneImagesZip(s, imgs) {
+  const { zipSync } = await import("fflate");
+  const files = {}, list = [];
+  const safe = (t) => String(t || "").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40);
+  const put = (n, label, url) => {
+    const m = String(url).match(/^data:image\/(png|jpeg|webp|gif);base64,(.*)$/);
+    if (!m) return;
+    const name = `${String(n).padStart(2, "0")}_${safe(label) || "画像"}.${m[1] === "jpeg" ? "jpg" : m[1]}`;
+    files[name] = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    list.push(name);
+  };
+  let n = 0;
+  if (imgs.__thumb) put(n, "サムネイル", imgs.__thumb);
+  for (const p of PHASES) for (const c of s.chapters.filter((x) => x.phase === p.key)) for (const b of c.blocks) if (b.t === "image" && imgs[b.id]) put(++n, `${chapterNo(s, c)}_${b.text || c.title}`, imgs[b.id]);
+  return list.length ? { blob: new Blob([zipSync(files, { level: 0 })], { type: "application/zip" }), count: list.length } : null;
 }
