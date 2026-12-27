@@ -7,7 +7,7 @@ import V2Loading from "@/components/V2Loading";
 import { useSession } from "@/lib/session";
 import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize, enemyFromSheet } from "@/lib/scenario/model";
 import { listScenarios, getScenario, putScenario, deleteScenario, deleteImage, listSnapshots, putSnapshot, deleteSnapshot, deleteSnapshotsOf } from "@/lib/scenario/store";
-import { wrapField, PHRASES, makeRe, findAll, replaceAll, parseText, readImportFile } from "@/lib/scenario/textops";
+import { wrapField, PHRASES, makeRe, findAll, replaceAll } from "@/lib/scenario/textops";
 import { saveImageFile, useImageUrl, collectImages, restoreImages } from "@/lib/scenario/images";
 import { listMaps } from "@/lib/map/store";
 import useSheets from "@/components/useSheets";
@@ -47,17 +47,6 @@ function List() {
     try { const s = normalize(await restoreImages(JSON.parse(await f.text()))); if (!s) throw new Error(); await putScenario(s); toast.success("シナリオを読み込みました"); nav(`/scenario?id=${s.id}`); }
     catch { toast.error("シナリオファイルとして読めませんでした"); }
   };
-  const txtRef = useRef(null);
-  const importText = async (e) => {
-    const f = e.target.files?.[0]; e.target.value = "";
-    if (!f) return;
-    try {
-      const s = parseText(await readImportFile(f), f.name.replace(/\.(txt|md|docx)$/i, ""));
-      await putScenario(s);
-      toast.success(`${s.chapters.length}章に分けて取り込みました。見出しや台詞の分かれ方を確かめてください`);
-      nav(`/scenario?id=${s.id}`);
-    } catch { toast.error("このファイルは読み込めませんでした"); }
-  };
   const dup = async (s) => { await putScenario({ ...structuredClone(s), id: newId(), title: `${s.title} のコピー`, created: Date.now() }); load(); };
   const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); await deleteSnapshotsOf(s.id).catch(() => {});
     const imgIds = (x) => [x.thumb?.img, ...(x.chapters || []).flatMap((c) => (c.blocks || []).map((b) => (b.t === "image" ? b.img : "")))].filter(Boolean);
@@ -74,11 +63,8 @@ function List() {
       <div className="sc-acts">
         <button type="button" className="btn fill press" onClick={create}>新しいシナリオを書く</button>
         <button type="button" className="btn press" onClick={() => fileRef.current?.click()}>シナリオファイルを読み込む</button>
-        <button type="button" className="btn press" onClick={() => txtRef.current?.click()}>テキスト・Wordから取り込む</button>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
-        <input ref={txtRef} type="file" accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={importText} />
       </div>
-      <p className="sc-note">取り込みは、見出し（■◆◇・#・「2-1」・Wordの見出しスタイル）で章に分け、【描写】【解説】などの目印と「」の台詞をブロックにします。</p>
       {!items ? <V2Loading msg="シナリオを探しています" steps={["保管庫を開く"]} />
         : !items.length ? <p className="sc-empty">この端末に保存されたシナリオはまだありません。</p>
           : <ul className="sc-cards">{items.map((s) => (
