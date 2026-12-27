@@ -198,6 +198,9 @@ export default function V2Edit() {
                 <EditScenarios items={d.played_scenarios || []} selfId={d.id || id} onChange={(v) => set("played_scenarios", v)} />
               </>
             )}
+            <h3 className="bar">GROWTH<span>成長の履歴</span></h3>
+            <VisRow d={d} set={set} sec="history" label="成長の履歴" />
+            <p className="nok">保存するたびに、能力値・特技・祓魔術などの変わったところが自動で残ります。シートの画面で、メモ・日付の直し・削除と「この保存の前に戻す」ができます。</p>
             <h3 className="bar">OVERVIEW<span>背景</span></h3>
             <EditBackground sections={secs} onChange={touch(setSecs)} />
             <h3 className="bar">TAGS<span>タグ</span></h3>

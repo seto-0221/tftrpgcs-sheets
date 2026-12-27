@@ -13,6 +13,7 @@ const PROTO_WARN = { key: "warn", label: "注意" };
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 import Linkify from "@/components/Linkify";
+import SheetHistory from "@/components/SheetHistory";
 import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
 
 // 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
@@ -187,6 +188,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
           </ul>
         </>
       )}
+      {r.id && <SheetHistory t={t} r={r} isOwner={isOwner} />}
       {bgs.length > 0 && <h3 className="bar">OVERVIEW<span>背景</span></h3>}
       {bgs.map((s, i) => (see(bgLv(s)) ? <p key={i} className="txt"><Linkify>{s.content}</Linkify><VisMark level={bgLv(s)} /></p>
         // 見られない欄が続くときは、同じ箱を重ねずに1つにまとめる
