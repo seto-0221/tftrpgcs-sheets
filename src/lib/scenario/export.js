@@ -4,18 +4,24 @@ import { PHASES, chapterNo, chapterLabel } from "./model";
 const lines = (s) => String(s || "").replace(/\r/g, "").trim();
 const has = (s) => !!lines(s);
 
+// 界異は【強度】【穢装】、人間（呪詛犯罪者など）は【体力】【霊力】【装甲】
+export function statLines(e) {
+  const ev = `【回避種別】${e.evade || "なし"}${e.evade === "あり" && Number(e.evadeDice) ? `（回避ダイス${e.evadeDice}）` : ""}`;
+  return e.form === "人間"
+    ? [`【体】${e.body}　【霊】${e.spirit}　【巧】${e.dex}　【術】${e.magic ?? 0}`, `【体力】${e.hp ?? 0}　【霊力】${e.sp ?? 0}　【装甲】${e.armor ?? 0}　【機動力】${e.mob}`, ev]
+    : [`【体】${e.body}　【霊】${e.spirit}　【巧】${e.dex}`, `【強度】${e.fort}　【穢装】${e.def}　【機動力】${e.mob}`, ev];
+}
+
 function enemyText(e, md) {
   const b = (s) => (md ? `**${s}**` : s);
   const out = [];
   out.push(`${md ? "### " : "◎"}${e.name || "（名称未設定）"}${e.ruby ? `（${e.ruby}）` : ""}${e.grade ? `　${e.grade}` : ""}`);
-  out.push(`【体】${e.body}　【霊】${e.spirit}　【巧】${e.dex}`);
-  out.push(`【強度】${e.fort}　【穢装】${e.def}　【機動力】${e.mob}`);
-  out.push(`【回避種別】${e.evade || "なし"}`);
+  for (const l of statLines(e)) out.push(l);
   const abil = (title, xs) => {
     const ys = xs.filter((a) => has(a.name) || has(a.text));
     if (!ys.length) return;
     out.push("", b(`・${title}`));
-    for (const a of ys) out.push(has(a.name) ? `【${lines(a.name)}】：${lines(a.text)}` : lines(a.text));
+    for (const a of ys) out.push(has(a.name) ? `【${lines(a.name)}】${has(a.text) ? `：${lines(a.text)}` : ""}` : lines(a.text));
   };
   abil("攻撃能力", e.attacks || []);
   abil("特殊能力", e.specials || []);
@@ -41,6 +47,7 @@ function blockText(s, b, md) {
     case "info": return `${lab("情報")}${has(b.cond) ? `（${lines(b.cond)}）` : ""}\n${body}`;
     case "trigger": return `※${lines(b.when) || "（条件）"}\n${body}`;
     case "goal": return `${lab("作戦目標")}${body}`;
+    case "image": return `［画像${has(b.text) ? `：${body}` : ""}］`;
     case "branch": return [lab("分岐"), ...(b.opts || []).map((o) => { const to = s.chapters.find((c) => c.id === o.to); return `・${lines(o.label) || "（条件）"} → ${to ? chapterLabel(s, to) : "（行き先未設定）"}`; })].join("\n");
     default: return body;
   }
@@ -70,7 +77,7 @@ export function scenarioText(s, mode = "text") {
     for (const c of s.chapters.filter((x) => x.phase === p.key)) {
       push(h(3, `${chapterNo(s, c)}${c.title ? `　${c.title}` : ""}`));
       for (const b of c.blocks) {
-        const blank = b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : !has(b.text);
+        const blank = b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : b.t === "image" ? !b.src : !has(b.text);
         if (!blank) push(blockText(s, b, md), "");
       }
     }
@@ -108,17 +115,18 @@ export function download(text, name, type = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 export const fileName = (s, ext) => `${safe(s.title)}.${ext}`;
-export function scenarioJson(s) {
+// images：画像ブロックのid → data URL（別の端末でも画像ごと開けるように）
+export function scenarioJson(s, images = {}) {
   const { id, created, updated, ...rest } = s;
-  return JSON.stringify({ format: "tfcs-scenario", version: 1, ...rest });
+  return JSON.stringify({ format: "tfcs-scenario", version: 1, ...rest, images });
 }
 
 // 印刷・PDF用の頁（新しいタブで開いて印刷する）。本文の組み方はテキストの書き出しと同じ
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const para = (t) => esc(lines(t)).replace(/\n/g, "<br>");
-export function scenarioHtml(s) {
+export function scenarioHtml(s, imgs = {}) {
   const m = s.meta, o = [];
-  const empty = (b) => (b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : !has(b.text));
+  const empty = (b) => (b.t === "branch" ? !(b.opts || []).some((x) => has(x.label) || x.to) : b.t === "check" ? !has(b.text) && !has(b.fail) : b.t === "image" ? !imgs[b.id] : !has(b.text));
   const blk = (b) => {
     if (empty(b)) return "";
     const tag = (n, cls) => `<p class="lb ${cls || ""}">${n}</p>`;
@@ -132,6 +140,7 @@ export function scenarioHtml(s) {
       case "info": return `<div class="b info">${tag(`情報${has(b.cond) ? `（${esc(lines(b.cond))}）` : ""}`)}<p>${para(b.text)}</p></div>`;
       case "trigger": return `<div class="b trig">${tag(`※${esc(lines(b.when))}`)}<p>${para(b.text)}</p></div>`;
       case "goal": return `<div class="b goal"><p><b>【作戦目標】</b>${esc(lines(b.text))}</p></div>`;
+      case "image": return `<figure class="b img"><img src="${esc(imgs[b.id])}" alt="${esc(lines(b.text))}">${has(b.text) ? `<figcaption>${esc(lines(b.text))}</figcaption>` : ""}</figure>`;
       case "branch": return `<div class="b br">${tag("分岐")}<ul>${(b.opts || []).map((x) => { const to = s.chapters.find((c) => c.id === x.to); return `<li>${esc(lines(x.label))} → ${esc(to ? chapterLabel(s, to) : "（未設定）")}</li>`; }).join("")}</ul></div>`;
       default: return "";
     }
@@ -144,7 +153,7 @@ export function scenarioHtml(s) {
   const npcs = s.npcs.filter((n) => has(n.name));
   if (npcs.length) o.push(`<h2>登場人物</h2><ul>${npcs.map((n) => `<li><b>${esc(n.name)}</b>${n.ruby ? `（${esc(n.ruby)}）` : ""}${has(n.role) ? `：${esc(n.role)}` : ""}</li>`).join("")}</ul>`);
   const ens = s.enemies.filter((e) => has(e.name));
-  if (ens.length) o.push(`<h2>エネミーデータ</h2>${ens.map((e) => `<div class="en"><h3>${esc(e.name)}${e.ruby ? `<small>（${esc(e.ruby)}）</small>` : ""}${e.grade ? `<span>${esc(e.grade)}</span>` : ""}</h3><p class="st">【体】${e.body}　【霊】${e.spirit}　【巧】${e.dex}<br>【強度】${e.fort}　【穢装】${e.def}　【機動力】${e.mob}<br>【回避種別】${esc(e.evade)}</p>${[["攻撃能力", e.attacks], ["特殊能力", e.specials]].map(([n, xs]) => { const ys = (xs || []).filter((a) => has(a.name) || has(a.text)); return ys.length ? `<p class="lb">${n}</p>${ys.map((a) => `<p>${has(a.name) ? `【${esc(lines(a.name))}】：` : ""}${para(a.text)}</p>`).join("")}` : ""; }).join("")}${has(e.note) ? `<p class="lb">解説</p><p>${para(e.note)}</p>` : ""}${has(e.behavior) ? `<p class="lb">エネミーの動き方</p><p>${para(e.behavior)}</p>` : ""}</div>`).join("")}`);
+  if (ens.length) o.push(`<h2>エネミーデータ</h2>${ens.map((e) => `<div class="en"><h3>${esc(e.name)}${e.ruby ? `<small>（${esc(e.ruby)}）</small>` : ""}${e.grade ? `<span>${esc(e.grade)}</span>` : ""}</h3><p class="st">${statLines(e).map(esc).join("<br>")}</p>${[["攻撃能力", e.attacks], ["特殊能力", e.specials]].map(([n, xs]) => { const ys = (xs || []).filter((a) => has(a.name) || has(a.text)); return ys.length ? `<p class="lb">${n}</p>${ys.map((a) => `<p>${has(a.name) ? `【${esc(lines(a.name))}】${has(a.text) ? "：" : ""}` : ""}${para(a.text)}</p>`).join("")}` : ""; }).join("")}${has(e.note) ? `<p class="lb">解説</p><p>${para(e.note)}</p>` : ""}${has(e.behavior) ? `<p class="lb">エネミーの動き方</p><p>${para(e.behavior)}</p>` : ""}</div>`).join("")}`);
   const phase = (p) => {
     o.push(`<h2 class="ph">${p.no}. ${p.n}</h2>`);
     for (const c of s.chapters.filter((x) => x.phase === p.key)) o.push(`<section class="ch"><h3>${esc(chapterNo(s, c))}　${esc(c.title)}</h3>${c.blocks.map(blk).join("")}</section>`);
@@ -173,6 +182,7 @@ table{border-collapse:collapse;width:100%;margin:0 0 4mm;font-size:10pt}th,td{bo
 .goal{border:1.5px solid #16181d;padding:2mm 3mm}.note{color:#3c3f48}
 .en{border:1px solid #b6bac4;padding:3mm 4mm;margin:0 0 4mm;break-inside:avoid}.en h3{border:0;margin:0 0 1mm}.st{font-family:"Share Tech Mono",monospace}
 .ch{break-inside:auto}
+.img{margin:2mm 0 4mm;text-align:center}.img img{max-width:100%;max-height:200mm;border:1px solid #d9dbe1}.img figcaption{font-size:9pt;color:#5c6070;margin-top:1mm}
 @media screen{body{padding:16mm}}
 </style></head><body>${o.join("\n")}</body></html>`;
 }

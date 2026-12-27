@@ -20,6 +20,7 @@ export const BLOCKS = {
   trigger: { n: "イベント", hint: "起きること", key: "7" },
   goal: { n: "作戦目標", hint: "例：ボスの撃破、30ターン以内の脱出", key: "8" },
   branch: { n: "分岐", hint: "", key: "9" },
+  image: { n: "画像", hint: "キャプション（例：2-6 修練の間のマップ）", key: "" },
   memo: { n: "GMメモ", hint: "GMだけが知っておくこと", key: "0" },
 };
 
@@ -33,10 +34,13 @@ export function newBlock(t, extra = {}) {
   if (t === "info") b.cond = "";
   if (t === "trigger") b.when = "";
   if (t === "branch") b.opts = [{ id: uid(), label: "", to: "" }];
+  // 画像：src = file（この端末に保存した画像）/ map（作戦図）/ url（シートの立ち絵など）
+  if (t === "image") Object.assign(b, { src: "", img: "", map: "", floor: "", url: "" });
   return { ...b, ...extra };
 }
 export const newChapter = (phase, title = "") => ({ id: uid(), phase, title, blocks: [newBlock("note")] });
-export const newEnemy = () => ({ id: uid(), name: "", ruby: "", grade: "", body: 1, spirit: 1, dex: 1, fort: 1, def: 0, mob: 3, evade: "なし", attacks: [{ id: uid(), name: "", text: "" }], specials: [], note: "", behavior: "" });
+// form：界異（【強度】【穢装】）か人間（【体力】【霊力】【装甲】、呪詛犯罪者など）
+export const newEnemy = () => ({ id: uid(), form: "界異", name: "", ruby: "", grade: "", body: 1, spirit: 1, dex: 1, magic: 0, fort: 1, def: 0, hp: 1, sp: 1, armor: 0, mob: 3, evade: "なし", evadeDice: 0, attacks: [{ id: uid(), name: "", text: "" }], specials: [], note: "", behavior: "", from: "" });
 export const newNpc = () => ({ id: uid(), name: "", ruby: "", role: "" });
 export const newTask = () => ({ id: uid(), name: "", diff: "NORMAL", need: 3, pre: "", reward: "" });
 
@@ -74,15 +78,16 @@ export function normalize(raw) {
     trailer: str(raw.trailer), regulation: str(raw.regulation), background: str(raw.background),
     npcs: (raw.npcs || []).slice(0, 200).map((n) => ({ ...newNpc(), id: str(n.id, 40) || uid(), name: str(n.name, 60), ruby: str(n.ruby, 60), role: str(n.role, 200) })),
     enemies: (raw.enemies || []).slice(0, 200).map((e) => ({
-      ...newEnemy(), ...Object.fromEntries(["name", "ruby", "grade", "note", "behavior", "evade"].map((k) => [k, str(e[k], k === "note" || k === "behavior" ? 4000 : 80)])),
+      ...newEnemy(), ...Object.fromEntries(["name", "ruby", "grade", "note", "behavior", "evade", "from"].map((k) => [k, str(e[k], k === "note" || k === "behavior" ? 4000 : 80)])),
+      form: e.form === "人間" ? "人間" : "界異",
       id: str(e.id, 40) || uid(),
-      ...Object.fromEntries(["body", "spirit", "dex", "fort", "def", "mob"].map((k) => [k, Number(e[k]) || 0])),
+      ...Object.fromEntries(["body", "spirit", "dex", "magic", "fort", "def", "hp", "sp", "armor", "mob", "evadeDice"].map((k) => [k, Number(e[k]) || 0])),
       attacks: (e.attacks || []).slice(0, 30).map((a) => ({ id: uid(), name: str(a.name, 80), text: str(a.text, 2000) })),
       specials: (e.specials || []).slice(0, 30).map((a) => ({ id: uid(), name: str(a.name, 80), text: str(a.text, 2000) })),
     })),
     chapters: raw.chapters.slice(0, 400).filter((c) => PHASES.some((p) => p.key === c.phase)).map((c) => ({
       id: str(c.id, 40) || uid(), phase: c.phase, title: str(c.title, 80),
-      blocks: (c.blocks || []).slice(0, 500).filter((b) => okT(b.t)).map((b) => ({ ...newBlock(b.t), ...Object.fromEntries(Object.entries(b).filter(([k]) => ["text", "speaker", "stat", "diff", "fail", "cond", "when"].includes(k)).map(([k, v]) => [k, str(v)])), id: uid(), ...(b.t === "branch" ? { opts: (b.opts || []).slice(0, 20).map((o) => ({ id: uid(), label: str(o.label, 200), to: str(o.to, 40) })) } : {}) })),
+      blocks: (c.blocks || []).slice(0, 500).filter((b) => okT(b.t)).map((b) => ({ ...newBlock(b.t), ...Object.fromEntries(Object.entries(b).filter(([k]) => ["text", "speaker", "stat", "diff", "fail", "cond", "when", "src", "img", "url", "map", "floor"].includes(k)).map(([k, v]) => [k, str(v)])), id: uid(), ...(b.t === "branch" ? { opts: (b.opts || []).slice(0, 20).map((o) => ({ id: uid(), label: str(o.label, 200), to: str(o.to, 40) })) } : {}) })),
     })),
     planning: { limit: Number(raw.planning?.limit) || 3, tasks: (raw.planning?.tasks || []).slice(0, 60).map((t) => ({ ...newTask(), id: str(t.id, 40) || uid(), name: str(t.name, 80), diff: DIFFS.includes(t.diff) ? t.diff : "NORMAL", need: Number(t.need) || 1, pre: str(t.pre, 40), reward: str(t.reward, 2000) })) },
     rewards: {
@@ -90,5 +95,30 @@ export function normalize(raw) {
       grades: (raw.rewards?.grades || []).slice(0, 10).map((g) => ({ id: uid(), grade: str(g.grade, 10), cond: str(g.cond, 400), text: str(g.text, 2000) })),
       leisure: str(raw.rewards?.leisure, 20), text: str(raw.rewards?.text, 4000),
     },
+  };
+}
+
+// ── 人物照会DBのシートからエネミーを作る（見られる部分だけにした view を渡す） ──
+const num = (v) => Number(v) || 0;
+const abil = (xs) => (xs || []).filter((a) => (a?.name || a?.description)).map((a) => ({ id: uid(), name: String(a.name || "").replace(/^[〖【]|[〗】]$/g, ""), text: String(a.description || "") }));
+export function enemyFromSheet(t, v, secondary) {
+  const e = newEnemy();
+  const bg = (v.background_sections || []).map((x) => x?.content).filter(Boolean).join("\n\n") || v.background || "";
+  if (t === "kaii") {
+    return {
+      ...e, form: "界異", name: v.name || "", ruby: v.name_furigana || "", grade: v.rank || "",
+      body: num(v.body) + num(v.body_modifier), spirit: num(v.spirit) + num(v.spirit_modifier), dex: num(v.dexterity) + num(v.dexterity_modifier),
+      fort: num(v.fortitude), def: num(v.defilement), mob: num(v.mobility), evade: v.evasion_type === "あり" ? "あり" : "なし", evadeDice: num(v.evasion_dice),
+      attacks: abil(v.attack_abilities), specials: abil(v.special_abilities), note: String(bg).slice(0, 4000), from: v.id,
+    };
+  }
+  const s = secondary || {};
+  const cls = [v.classification === "その他" ? v.classification_custom : v.classification, v.affiliation === "その他" ? v.affiliation_custom : v.affiliation].filter(Boolean).join("・");
+  return {
+    ...e, form: "人間", name: v.name || "", ruby: v.name_furigana || "", grade: cls,
+    body: num(v.body) + num(v.body_modifier), spirit: num(v.spirit) + num(v.spirit_modifier), dex: num(v.dexterity) + num(v.dexterity_modifier), magic: num(v.magic) + num(v.magic_modifier),
+    hp: num(s.hp), sp: num(s.spiritual_power), armor: num(s.armor), mob: num(s.mobility), evade: num(s.evasion_dice) > 0 ? "あり" : "なし", evadeDice: num(s.evasion_dice),
+    attacks: abil(v.offensive_implements), specials: [...abil(v.exorcism), ...abil(v.secret_techniques), ...abil(v.skills)],
+    note: String(bg).slice(0, 4000), from: v.id,
   };
 }

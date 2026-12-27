@@ -5,8 +5,13 @@ import "@/components/scenario/scenario.css";
 import V2Frame from "@/components/V2Frame";
 import V2Loading from "@/components/V2Loading";
 import { useSession } from "@/lib/session";
-import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize } from "@/lib/scenario/model";
-import { listScenarios, getScenario, putScenario, deleteScenario } from "@/lib/scenario/store";
+import { PHASES, BLOCKS, DIFFS, STATS, newScenario, newChapter, newBlock, newEnemy, newNpc, newTask, newId, chapterNo, chapterLabel, normalize, enemyFromSheet } from "@/lib/scenario/model";
+import { listScenarios, getScenario, putScenario, deleteScenario, deleteImage } from "@/lib/scenario/store";
+import { saveImageFile, useImageUrl, collectImages, restoreImages } from "@/lib/scenario/images";
+import { listMaps } from "@/lib/map/store";
+import useSheets from "@/components/useSheets";
+import { imgsOf, thumbOfSafe } from "@/lib/scenario/sheetpick";
+import { humanSecondary } from "@/lib/koma";
 import { scenarioText, scenarioHtml, scenarioJson, download, fileName } from "@/lib/scenario/export";
 
 // 試験中のため、作者（Seto）のアカウントでだけ開ける。メニューにも出さない
@@ -37,11 +42,11 @@ function List() {
   const importFile = async (e) => {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
-    try { const s = normalize(JSON.parse(await f.text())); if (!s) throw new Error(); await putScenario(s); toast.success("シナリオを読み込みました"); nav(`/scenario?id=${s.id}`); }
+    try { const s = normalize(await restoreImages(JSON.parse(await f.text()))); if (!s) throw new Error(); await putScenario(s); toast.success("シナリオを読み込みました"); nav(`/scenario?id=${s.id}`); }
     catch { toast.error("シナリオファイルとして読めませんでした"); }
   };
   const dup = async (s) => { await putScenario({ ...structuredClone(s), id: newId(), title: `${s.title} のコピー`, created: Date.now() }); load(); };
-  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); load(); };
+  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); for (const c of s.chapters || []) for (const b of c.blocks || []) if (b.t === "image" && b.img) deleteImage(b.img).catch(() => {}); load(); };
   return (
     <div className="wrap sc-list">
       <p className="sc-kick">試験運用中　作者のみ</p>
@@ -69,6 +74,115 @@ function Area({ value, onChange, placeholder, rows = 2, onKeyDown, autoFocus, cl
   useLayoutEffect(() => { const el = r.current; if (!el) return; el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; }, [value]);
   return <textarea ref={r} className={`sc-ta ${className}`} rows={rows} value={value || ""} placeholder={placeholder} autoFocus={autoFocus} onKeyDown={onKeyDown} onChange={(e) => onChange(e.target.value)} />;
 }
+// 小さなダイアログ（Escか外側を押すと閉じる）
+function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const k = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="sc-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sc-mbox">
+        <div className="sc-mhead"><h2>{title}</h2><button type="button" onClick={onClose} aria-label="閉じる">閉じる</button></div>
+        <div className="sc-mbody">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// 人物照会DBのシートを選ぶ。mode=enemy は界異・人物を、mode=image は立ち絵を選ぶ
+function SheetPicker({ mode, onPick, onClose }) {
+  const { data } = useSheets();
+  const [tab, setTab] = useState(mode === "enemy" ? "kaii" : "all");
+  const [q, setQ] = useState("");
+  const items = useMemo(() => {
+    if (!data) return [];
+    return data.items
+      .filter((x) => (tab === "all" ? true : tab === "kaii" ? x.t === "kaii" : x.t === "human"))
+      .map((x) => ({ ...x, v: x.view || x.r, mine: data.isOwner(x.r) }))
+      .filter((x) => !q.trim() || `${x.v.name}${x.v.name_furigana || ""}${(x.v.tags || []).join("")}`.includes(q.trim()))
+      .filter((x) => mode !== "image" || imgsOf(x.v).length)
+      .sort((a, b) => Number(b.mine) - Number(a.mine));
+  }, [data, tab, q, mode]);
+  return (
+    <Modal title={mode === "enemy" ? "シートからエネミーを追加" : "シートの立ち絵を選ぶ"} onClose={onClose}>
+      <div className="sc-pickhead">
+        <div className="sc-seg">{(mode === "enemy" ? [["kaii", "界異"], ["human", "人物（呪詛犯罪者など）"]] : [["all", "すべて"], ["human", "人物"], ["kaii", "界異"]]).map(([k, n]) => <button key={k} type="button" className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・タグで絞り込む" aria-label="絞り込み" />
+      </div>
+      {!data ? <V2Loading msg="シートを照会しています" /> : !items.length ? <p className="sc-note">該当するシートがありません。</p> : (
+        <ul className="sc-plist">
+          {items.slice(0, 200).map((x) => (
+            <li key={x.key}>
+              {mode === "enemy" ? (
+                <button type="button" className="sc-prow" onClick={() => onPick(x)}>
+                  <span className="sc-pth">{imgsOf(x.v)[0] ? <img src={thumbOfSafe(imgsOf(x.v)[0])} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}</span>
+                  <span className="sc-pnm"><b>{x.v.name}</b><small>{x.t === "kaii" ? `界異${x.v.rank ? `・${x.v.rank}` : ""}` : [x.v.classification, x.v.affiliation].filter(Boolean).join("・")}{x.mine ? "　自分のシート" : ""}</small></span>
+                  <span className="sc-pgo">追加</span>
+                </button>
+              ) : (
+                <div className="sc-pimgs">
+                  <p><b>{x.v.name}</b>{x.mine && <small>自分のシート</small>}</p>
+                  <div>{imgsOf(x.v).map((u, i) => <button key={u} type="button" onClick={() => onPick({ url: u, name: x.v.name })} aria-label={`${x.v.name}の${i + 1}枚目を選ぶ`}><img src={thumbOfSafe(u)} alt="" loading="lazy" referrerPolicy="no-referrer" /></button>)}</div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="sc-note">見られる範囲のデータだけを取り込みます（他の人のシートの鍵付き・非公開の項目は入りません）。取り込んだあとは自由に書き換えられ、元のシートには影響しません。</p>
+    </Modal>
+  );
+}
+
+// 作戦図（この端末に保存したもの）から階を選ぶ
+function MapPicker({ onPick, onClose }) {
+  const [maps, setMaps] = useState(null);
+  useEffect(() => { listMaps().then(setMaps, () => setMaps([])); }, []);
+  return (
+    <Modal title="作戦図から選ぶ" onClose={onClose}>
+      {!maps ? <V2Loading msg="作戦図を探しています" /> : !maps.length ? <p className="sc-note">この端末に作戦図がありません。<Link to="/map">作戦図</Link>で作ってから選んでください。</p> : (
+        <ul className="sc-plist">
+          {maps.map((m) => (
+            <li key={m.id} className="sc-pmap">
+              <p><b>{m.name}</b><small className="num">{m.w}×{m.h}マス</small></p>
+              <div>{m.floors.map((f) => <button key={f.id} type="button" className="btn press" onClick={() => onPick({ map: m.id, floor: f.id, name: `${m.name} ${f.name}` })}>{f.name}</button>)}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="sc-note">作戦図を直すと、シナリオの画像も最新の形になります（この端末の中だけ。書き出すときはその時点の絵が入ります）。</p>
+    </Modal>
+  );
+}
+
+// 画像ブロック
+function ImageBlock({ b, set }) {
+  const url = useImageUrl(b);
+  const [pick, setPick] = useState(null);
+  const fileRef = useRef(null);
+  const onFile = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    try { const old = b.src === "file" ? b.img : ""; const img = await saveImageFile(f); set({ src: "file", img, map: "", floor: "", url: "" }); if (old) deleteImage(old).catch(() => {}); }
+    catch { toast.error("画像を読み込めませんでした"); }
+  };
+  return (
+    <div className="sc-img">
+      {url ? <figure><img src={url} alt={b.text || "挿入した画像"} referrerPolicy="no-referrer" /></figure> : <div className="sc-imgnone">画像が選ばれていません</div>}
+      <div className="sc-imgacts">
+        <button type="button" className="btn press" onClick={() => fileRef.current?.click()}>ファイルから</button>
+        <button type="button" className="btn press" onClick={() => setPick("map")}>作戦図から</button>
+        <button type="button" className="btn press" onClick={() => setPick("sheet")}>シートの立ち絵から</button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+      </div>
+      {pick === "map" && <MapPicker onClose={() => setPick(null)} onPick={(x) => { set({ src: "map", map: x.map, floor: x.floor, img: "", url: "", text: b.text || x.name }); setPick(null); }} />}
+      {pick === "sheet" && <SheetPicker mode="image" onClose={() => setPick(null)} onPick={(x) => { set({ src: "url", url: x.url, img: "", map: "", floor: "", text: b.text || x.name }); setPick(null); }} />}
+    </div>
+  );
+}
+
 const Field = ({ label, children, wide }) => <label className={`sc-f${wide ? " wide" : ""}`}><span>{label}</span>{children}</label>;
 
 function Editor({ id }) {
@@ -203,6 +317,12 @@ function NpcView({ s, up }) {
 }
 
 function EnemyView({ s, up }) {
+  const [picking, setPicking] = useState(false);
+  const addFrom = (x) => {
+    const e = enemyFromSheet(x.t, x.v, x.t === "human" ? humanSecondary(x.v) : null);
+    up((y) => ({ ...y, enemies: [...y.enemies, e] }));
+    toast.success(`「${e.name}」を追加しました`);
+  };
   const setE = (i, patch) => up((x) => ({ ...x, enemies: x.enemies.map((e, j) => (j === i ? { ...e, ...patch } : e)) }));
   const num = (i, k) => (e) => setE(i, { [k]: Math.max(0, Math.min(999, Number(e.target.value) || 0)) });
   const abilList = (i, k, label) => {
@@ -237,12 +357,17 @@ function EnemyView({ s, up }) {
             <Mini onUp={i > 0 ? () => up((x) => ({ ...x, enemies: move(x.enemies, i, -1) })) : null} onDown={i < s.enemies.length - 1 ? () => up((x) => ({ ...x, enemies: move(x.enemies, i, 1) })) : null} onDup={() => up((x) => ({ ...x, enemies: [...x.enemies.slice(0, i + 1), { ...structuredClone(e), id: newId(), name: `${e.name} 2` }, ...x.enemies.slice(i + 1)] }))} onDel={() => removeWithUndo(up, e.name || "エネミー", (x) => ({ ...x, enemies: x.enemies.filter((y) => y.id !== e.id) }))} />
           </header>
           <datalist id="sc-grades">{["一号級", "二号級", "三号級", "四号級", "五号級", "呪詛犯罪者", "ボス", "中ボス"].map((g) => <option key={g} value={g} />)}</datalist>
+          <div className="sc-seg" role="group" aria-label="データの形">{["界異", "人間"].map((f) => <button key={f} type="button" className={(e.form || "界異") === f ? "on" : ""} aria-pressed={(e.form || "界異") === f} onClick={() => setE(i, { form: f })}>{f === "界異" ? "界異（強度・穢装）" : "人間（体力・霊力・装甲）"}</button>)}</div>
           <div className="sc-stats">
-            {[["体", "body"], ["霊", "spirit"], ["巧", "dex"], ["強度", "fort"], ["穢装", "def"], ["機動力", "mob"]].map(([n, k]) => (
-              <label key={k}><span>{n}</span><input type="number" inputMode="numeric" min="0" max="999" value={e[k]} onChange={num(i, k)} /></label>
+            {((e.form || "界異") === "人間"
+              ? [["体", "body"], ["霊", "spirit"], ["巧", "dex"], ["術", "magic"], ["体力", "hp"], ["霊力", "sp"], ["装甲", "armor"], ["機動力", "mob"]]
+              : [["体", "body"], ["霊", "spirit"], ["巧", "dex"], ["強度", "fort"], ["穢装", "def"], ["機動力", "mob"]]).map(([n, k]) => (
+              <label key={k}><span>{n}</span><input type="number" inputMode="numeric" min="0" max="999" value={e[k] ?? 0} onChange={num(i, k)} /></label>
             ))}
             <label><span>回避種別</span><select value={e.evade} onChange={(ev) => setE(i, { evade: ev.target.value })}><option>なし</option><option>あり</option></select></label>
+            {e.evade === "あり" && <label><span>回避ダイス</span><input type="number" inputMode="numeric" min="0" max="99" value={e.evadeDice ?? 0} onChange={num(i, "evadeDice")} /></label>}
           </div>
+          {e.from && <p className="sc-note">人物照会DBのシートから取り込みました。<Link to={`/s/${e.from}/`} target="_blank" rel="noopener">元のシートを開く</Link></p>}
           {abilList(i, "attacks", "攻撃能力")}
           {abilList(i, "specials", "特殊能力")}
           <div className="sc-grid2">
@@ -251,7 +376,11 @@ function EnemyView({ s, up }) {
           </div>
         </article>
       ))}
-      <button type="button" className="btn press sc-addbtn" onClick={() => up((x) => ({ ...x, enemies: [...x.enemies, newEnemy()] }))}>＋ エネミーを足す</button>
+      <div className="sc-acts">
+        <button type="button" className="btn press sc-addbtn" onClick={() => up((x) => ({ ...x, enemies: [...x.enemies, newEnemy()] }))}>＋ エネミーを足す</button>
+        <button type="button" className="btn press sc-addbtn" onClick={() => setPicking(true)}>シートから追加</button>
+      </div>
+      {picking && <SheetPicker mode="enemy" onClose={() => setPicking(false)} onPick={addFrom} />}
     </section>
   );
 }
@@ -387,7 +516,12 @@ function ChapterView({ s, ch, up, setView, focusId, setFocusId }) {
             <Mini onUp={i > 0 ? () => setBlocks((bs) => move(bs, i, -1)) : null} onDown={i < ch.blocks.length - 1 ? () => setBlocks((bs) => move(bs, i, 1)) : null}
               onDel={() => removeWithUndo(up, BLOCKS[b.t].n, (x) => ({ ...x, chapters: x.chapters.map((c) => (c.id === ch.id ? { ...c, blocks: c.blocks.filter((y) => y.id !== b.id) } : c)) }))} />
           </div>
-          {b.t === "branch" ? (
+          {b.t === "image" ? (
+            <>
+              <ImageBlock b={b} set={(patch) => setB(i, patch)} />
+              <input value={b.text} maxLength={200} placeholder={BLOCKS.image.hint} aria-label="キャプション" onChange={(e) => setB(i, { text: e.target.value })} />
+            </>
+          ) : b.t === "branch" ? (
             <div className="sc-br">
               {(b.opts || []).map((o, j) => (
                 <div key={o.id} className="sc-bro">
@@ -423,23 +557,26 @@ function ExportView({ s }) {
   const [mode, setMode] = useState("text");
   const text = useMemo(() => scenarioText(s, mode), [s, mode]);
   const copy = async () => { try { await navigator.clipboard.writeText(text); toast.success("コピーしました"); } catch { toast.error("コピーできませんでした"); } };
-  const print = () => {
-    const w = window.open("", "_blank");
+  const print = async () => {
+    const w = window.open("", "_blank"); // ポップアップ扱いにならないよう、押した直後に開く
     if (!w) return toast.error("新しいタブを開けませんでした。ポップアップを許可してください");
-    w.document.open(); w.document.write(scenarioHtml(s)); w.document.close();
-    setTimeout(() => w.print(), 600);
+    w.document.write("<p style='font-family:sans-serif'>画像を準備しています…</p>");
+    const imgs = await collectImages(s);
+    w.document.open(); w.document.write(scenarioHtml(s, imgs)); w.document.close();
+    setTimeout(() => w.print(), 900);
   };
+  const saveFile = async () => download(scenarioJson(s, await collectImages(s)), fileName(s, "tfscenario.json"), "application/json");
   const modes = { text: ["テキスト", "txt"], md: ["Markdown", "md"], pixiv: ["pixiv用", "txt"] };
   return (
     <section className="sc-sec">
       <h2>書き出す</h2>
       <div className="sc-seg">{Object.entries(modes).map(([k, [n]]) => <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => setMode(k)}>{n}</button>)}</div>
-      <p className="sc-note">{mode === "text" ? "見出しを■◆◇で付けた汎用のテキスト。TALTOの本文などに。" : mode === "md" ? "Markdownの見出し付き。対応しているエディタやGitHubに。" : "pixivの [chapter:] で目次ができ、フェイズごとに [newpage] で改ページします。"}</p>
+      <p className="sc-note">{mode === "text" ? "見出しを■◆◇で付けた汎用のテキスト。TALTOの本文などに。画像は［画像：キャプション］の目印になります。" : mode === "md" ? "Markdownの見出し付き。対応しているエディタやGitHubに。" : "pixivの [chapter:] で目次ができ、フェイズごとに [newpage] で改ページします。"}</p>
       <div className="sc-acts">
         <button type="button" className="btn fill press" onClick={copy}>全文をコピー</button>
         <button type="button" className="btn press" onClick={() => download(text, fileName(s, modes[mode][1]))}>ファイルで保存</button>
         <button type="button" className="btn press" onClick={print}>印刷・PDF</button>
-        <button type="button" className="btn press" onClick={() => download(scenarioJson(s), fileName(s, "tfscenario.json"), "application/json")}>シナリオファイル（続きを書く用）</button>
+        <button type="button" className="btn press" onClick={saveFile}>シナリオファイル（画像も入ります）</button>
       </div>
       <pre className="sc-pre">{text}</pre>
     </section>
