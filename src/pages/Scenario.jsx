@@ -15,6 +15,7 @@ import { imgsOf, thumbOfSafe } from "@/lib/scenario/sheetpick";
 import { humanSecondary } from "@/lib/koma";
 import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fileName } from "@/lib/scenario/export";
 import { FlowView, PlotView } from "@/components/scenario/Diagrams";
+import PlayView from "@/components/scenario/Play";
 
 // 試験中のため、作者（Seto）のアカウントでだけ開ける。メニューにも出さない
 const OWNER = "d382925f-2ab3-453e-a95e-5265972ff0ee";
@@ -347,6 +348,7 @@ function Editor({ id }) {
   const [focusId, setFocusId] = useState(null);
   const ref = useRef(null);
   const [modal, setModal] = useState(null); // find / history
+  const [play, setPlay] = useState(false); // 進行モード
   const field = useRef(null); // 最後に触った入力欄（記法ボタンの入れ先）
   useEffect(() => { getScenario(id).then((x) => { if (!x) return setMissing(true); ref.current = x; setS(x); putSnapshot(x, "開いたとき", true).catch(() => {}); }, () => setMissing(true)); }, [id]);
   useEffect(() => {
@@ -390,19 +392,23 @@ function Editor({ id }) {
   ]), ["export", "書き出す"]];
 
   return (
-    <div className="sc-ed">
+    <div className={`sc-ed${play ? " sc-playing" : ""}`}>
       <div className="sc-top wrap">
         <Link to="/scenario">← 一覧</Link>
         <input className="sc-title" value={s.title} maxLength={80} aria-label="シナリオ名" onChange={(e) => up((x) => ({ ...x, title: e.target.value }))} />
+        <div className="sc-mode" role="group" aria-label="画面の切り替え">
+          <button type="button" aria-pressed={!play} className={play ? "" : "on"} onClick={() => setPlay(false)}>書く</button>
+          <button type="button" aria-pressed={play} className={play ? "on" : ""} onClick={() => setPlay(true)}>進行</button>
+        </div>
         <span className={`sc-saved${saved ? "" : " ing"}`} role="status"><i aria-hidden="true" />{saved ? "保存済み" : "保存中"}</span>
       </div>
-      <Toolbar field={field} onFind={() => setModal("find")} onHistory={() => setModal("history")} />
+      {!play && <Toolbar field={field} onFind={() => setModal("find")} onHistory={() => setModal("history")} />}
       {modal === "find" && <FindModal s={s} up={up} setView={setView} onClose={() => setModal(null)} />}
       {modal === "history" && <HistoryModal s={s} up={up} onClose={() => setModal(null)} />}
       <div className="sc-body wrap">
         <aside className="sc-side">{outline}</aside>
         <select className="sc-jump" value={view} onChange={(e) => setView(e.target.value)} aria-label="開く場所">{allViews.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
-        <main className="sc-main" onFocus={(e) => { const t = e.target; if (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (!t.type || t.type === "text" || t.type === "search"))) field.current = t; }}>
+        {play ? <main className="sc-main"><PlayView s={s} view={view} setView={setView} /></main> : <main className="sc-main" onFocus={(e) => { const t = e.target; if (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (!t.type || t.type === "text" || t.type === "search"))) field.current = t; }}>
           {view === "meta" && <MetaView s={s} setMeta={setMeta} up={up} />}
           {view === "background" && <section className="sc-sec"><h2>シナリオ背景<small>GM向け：事件の真相、裏で起きていること</small></h2><Area rows={10} value={s.background} onChange={(v) => up((x) => ({ ...x, background: v }))} placeholder="PLには明かさない、事件の経緯や真相" /></section>}
           {view === "npcs" && <NpcView s={s} up={up} />}
@@ -413,7 +419,7 @@ function Editor({ id }) {
           {view === "flow" && <FlowView s={s} setView={setView} />}
           {view === "plot" && <PlotView s={s} up={up} Area={Area} Mini={Mini} />}
           {ch && <ChapterView key={ch.id} s={s} ch={ch} up={up} setView={setView} focusId={focusId} setFocusId={setFocusId} />}
-        </main>
+        </main>}
       </div>
     </div>
   );
@@ -645,9 +651,15 @@ function ChapterView({ s, ch, up, setView, focusId, setFocusId }) {
   // Ctrl+Enter：同じ種類のブロックを下に足す
   const keys = (b) => (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); insert(b.id, b.t === "line" ? "line" : b.t === "desc" ? "desc" : b.t); } };
   const npcs = s.npcs.filter((n) => n.name);
+  // よく使うものを前に、残りは「その他」の中に
+  const MAIN = ["desc", "line", "proc", "note", "check"];
   const picker = (after) => (
     <div className="sc-pick" role="group" aria-label="ブロックを足す">
-      {Object.entries(BLOCKS).map(([k, v]) => <button key={k} type="button" className={`sc-bt-${k}`} onClick={() => insert(after, k)}>{v.n}</button>)}
+      {MAIN.map((k) => <button key={k} type="button" className="main" onClick={() => insert(after, k)}>{BLOCKS[k].n}</button>)}
+      <details className="sc-more">
+        <summary>その他</summary>
+        <div>{Object.entries(BLOCKS).filter(([k]) => !MAIN.includes(k)).map(([k, v]) => <button key={k} type="button" onClick={(e) => { e.currentTarget.closest("details").open = false; insert(after, k); }}>{v.n}</button>)}</div>
+      </details>
     </div>
   );
   return (

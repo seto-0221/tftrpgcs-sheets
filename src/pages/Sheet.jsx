@@ -50,6 +50,13 @@ export default function V2Sheet() {
     loadNote(t, r.id).then((n) => setSecs(mergeSections(r, n)));
   }, [isOwner, r, t]);
   const blocked = r && !r.is_public && !isOwner;
+  // タブの名前をキャラ名に（非公開で見られないときは出さない）
+  useEffect(() => {
+    if (!r?.name || blocked) return;
+    const prev = document.title;
+    document.title = `${r.name}｜人物照会DB`;
+    return () => { document.title = prev; };
+  }, [r?.name, blocked]);
   const l = r ? ledgerOf(t, r) : "exorcist";
   // 台帳と同じ数え方（非公開も含めた登録数・古いものから 001）
   const list = data ? inLedger(ledgerRows(data), l) : [];

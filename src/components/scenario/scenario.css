@@ -206,7 +206,6 @@ em.sc-bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:fil
 .sc-end{display:grid;gap:6px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:8px 0}
 .sc-endh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px}
 @media(max-width:600px){.sc-endh{grid-template-columns:minmax(0,1fr)}}
-.sc-pick .sc-bt-table,.sc-pick .sc-bt-timeline,.sc-pick .sc-bt-doc,.sc-pick .sc-bt-ending{border-style:dashed}
 
 /* 分岐図 */
 .sc-flow{overflow-x:auto;padding-bottom:6px}
@@ -240,3 +239,141 @@ em.sc-bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:fil
 .sc-relc svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto;font-family:var(--jp)}
 .sc-rell{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;fill:#16181d}
 @media(max-width:700px){.sc-tool{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sc-tool::-webkit-scrollbar{display:none}.sc-toolg{flex-wrap:nowrap}.sc-tool button,.sc-ed .sc-tool select{white-space:nowrap;flex:none}}
+
+/* ── 見た目の整理（2026-12-27） ── */
+.sc-top{grid-template-columns:auto minmax(0,1fr) auto 7.5em}
+@media(max-width:700px){.sc-top{grid-template-columns:minmax(0,1fr) 7.5em}.sc-top>a,.sc-ed .sc-top .sc-title{grid-column:1/-1}}
+.sc-mode{display:inline-flex;border:1px solid var(--ink)}
+.sc-mode button{min-height:40px;min-width:4.2em;padding:0 12px;border:0;background:#fff;font:700 14px/1 var(--jp);color:var(--ink);cursor:pointer;transition:background-color .12s,color .12s}
+.sc-mode button+button{border-left:1px solid var(--ink)}
+.sc-mode button.on{background:var(--ink);color:#fff}
+.sc-mode button:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.sc-playing .sc-nav .sc-add,.sc-playing .sc-nav .sc-ex{display:none}
+
+/* ブロック：種類は見出しの文字と本文の組み方で見分ける。枠は控えめに */
+.sc-blk{gap:4px;padding:8px 0 0 14px}
+.sc-btype{border:0!important;background:none!important;padding:0 18px 0 0!important;min-height:30px!important;font-size:12px!important;letter-spacing:.06em;color:var(--sub)!important;cursor:pointer}
+.sc-btype:hover,.sc-btype:focus-visible{color:var(--ink)!important}
+.sc-blk>.sc-bh>.sc-mini{opacity:0;transition:opacity .12s}
+.sc-blk:hover>.sc-bh>.sc-mini,.sc-blk:focus-within>.sc-bh>.sc-mini{opacity:1}
+@media(hover:none){.sc-blk>.sc-bh>.sc-mini{opacity:1}}
+.sc-blk .sc-ta{border-color:transparent;background:#fff;transition:border-color .12s}
+.sc-blk .sc-ta:hover{border-color:var(--line)}
+.sc-blk .sc-ta:focus{border-color:var(--ink);outline:0}
+.sc-blk .sc-ta::placeholder{color:#a3a8b3}
+/* 描写：PLに読み上げる文。明朝で大きく */
+.sc-b-desc{border-left-color:var(--ink)}
+.sc-b-desc .sc-btype{color:var(--ink)!important;font-weight:800!important}
+.sc-b-desc .sc-ta{background:#fff;font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;line-height:1.9}
+/* 台詞：話者を見出しにして、本文は字下げ */
+.sc-b-line{border-left-color:#5c6070}
+.sc-b-line .sc-who select,.sc-b-line .sc-who input{border-color:transparent!important;font-weight:700!important;font-size:15px!important;padding-left:2px!important}
+.sc-b-line .sc-who select:hover,.sc-b-line .sc-who input:hover{border-color:var(--line)!important}
+.sc-b-line>.sc-ta{margin-left:1em;width:calc(100% - 1em)}
+/* 処理・判定・情報・イベント：GMの手順。小さめで地を灰色に */
+.sc-b-proc .sc-ta,.sc-b-check .sc-ta,.sc-b-info .sc-ta,.sc-b-trigger .sc-ta{background:#f6f7f9;font-size:15px}
+/* 解説：章の概要。灰色の文字 */
+.sc-b-note .sc-ta{color:#4a4e59;font-size:15px}
+/* GMメモ：自分だけのメモ。付箋の淡い色で、印刷物の本文と取り違えないように */
+.sc-b-memo{border-left:3px dashed #d9b44a}
+.sc-b-memo .sc-ta{background:#fffbea;border-style:dashed;font-size:14px}
+.sc-b-memo .sc-btype{color:#8a6a10!important}
+.sc-fail{border-style:dashed!important}
+
+/* 足すボタン：押せる範囲を広げる */
+.sc-ins{min-height:36px}
+.sc-plus{width:44px;height:32px;opacity:.35}
+.sc-pick{align-items:flex-start}
+.sc-pick button.main{min-height:40px;padding:0 14px;font-size:14px}
+.sc-more{position:relative}
+.sc-more summary{list-style:none;display:flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;user-select:none}
+.sc-more summary::-webkit-details-marker{display:none}
+.sc-more summary::after{content:"";width:6px;height:6px;margin-left:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.sc-more[open] summary{color:var(--ink);border-color:var(--ink)}
+.sc-more[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.sc-more>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.sc-more>div button{border-color:var(--line);font-weight:500}
+.sc-more>div button:hover{border-color:var(--ink)}
+.sc-tail .sc-more>div{position:static}
+
+/* 表の × は、触っている行だけ */
+.sc-tbl td:last-child .sc-x,.sc-tbl th .sc-x{opacity:0;transition:opacity .12s}
+.sc-tbl tr:hover .sc-x,.sc-tbl tr:focus-within .sc-x,.sc-tbl th:hover .sc-x,.sc-tbl th:focus-within .sc-x,.sc-x:focus-visible{opacity:1}
+@media(hover:none){.sc-tbl tr:not(:focus-within) .sc-x{opacity:.35}}
+
+/* 進行モード */
+.pl{display:grid;gap:14px;max-width:46em}
+.pl-ph{margin:0;font-size:12px;font-weight:700;color:var(--sub)}
+.pl-h{margin:0 0 4px;font-size:26px;line-height:1.35;display:flex;gap:12px;align-items:baseline;text-wrap:balance}
+.pl-h .num{font-size:16px;color:var(--sub)}
+.pl-s{margin:14px 0 0;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.pl p{margin:0}
+.pl-desc{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-size:19px;line-height:2;padding:4px 0 4px 16px;border-left:3px solid var(--ink)}
+.pl-line{padding-left:16px;border-left:3px solid #5c6070;font-size:17px;line-height:1.85}
+.pl-line b{display:block;font-size:13px;color:var(--sub)}
+.pl-gm{display:grid;gap:2px;font-size:14px;line-height:1.75;color:#3c3f48;background:#f6f7f9;padding:8px 12px}
+.pl-gm>span,.pl-br>span,.pl-goal>span{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--sub)}
+.pl-note{background:none;padding:0 0 0 16px;border-left:3px solid var(--line)}
+.pl-memo{background:#fffbea;border-left:3px dashed #d9b44a}
+.pl-goal{display:grid;gap:2px;border:2px solid var(--ink);padding:10px 14px;font-size:17px;font-weight:800}
+.pl-trig{border-left:3px solid #9aa0ab;padding-left:13px;font-size:15px;line-height:1.75}
+.pl-trig>p:first-child{font-weight:700}
+.pl-chk{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.pl-chkh{display:flex;gap:10px;align-items:baseline}
+.pl-chkh b{font-size:16px}
+.pl-chkh .num{font-size:13px;letter-spacing:.06em}
+.pl-chkr{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:6px}
+.pl-rv{border:1px solid var(--line)}
+.pl-rv>button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 14px;border:0;background:#fff;font:700 15px/1.3 var(--jp);color:var(--ink);cursor:pointer;text-align:left;transition:background-color .12s}
+.pl-rv>button:hover{background:#f6f7f9}
+.pl-rv>button:active{transform:scale(.99)}
+.pl-rv>button span{flex:none;font-size:12px;font-weight:500;color:var(--sub)}
+.pl-rv.ok>button{border-left:4px solid #2f7d4f}
+.pl-rv.ng>button{border-left:4px solid var(--shu)}
+.pl-rv.open{border-color:var(--ink)}
+.pl-rvb{padding:4px 14px 14px;font-size:15px;line-height:1.85;display:grid;gap:6px}
+.pl-docb{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-size:16px}
+.pl-br{display:grid;gap:6px}
+.pl-br button{display:grid;gap:2px;text-align:left;min-height:52px;padding:8px 14px;border:1px solid var(--ink);background:#fff;cursor:pointer;transition:background-color .12s,color .12s}
+.pl-br button:hover:not(:disabled){background:var(--ink);color:#fff}
+.pl-br button:hover:not(:disabled) small{color:#c9ccd4}
+.pl-br button:disabled{border-color:var(--line);color:var(--sub);cursor:default}
+.pl-br b{font-size:15px}.pl-br small{font-size:12px;color:var(--sub)}
+.pl-img{margin:0}.pl-img img{display:block;max-width:100%;height:auto;outline:1px solid rgba(0,0,0,.1);outline-offset:-1px}
+.pl-img figcaption{font-size:12px;color:var(--sub);margin-top:4px}
+.pl-end{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:10px 0;display:grid;gap:8px}
+.pl-end>p{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.pl-end small{font-size:13px;color:var(--sub)}
+.pl-end .pl-desc{border-left:0;padding-left:0}
+.pl-tl{margin:0;display:grid}
+.pl-tl>div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pl-tl dt{font-weight:700}.pl-tl dd{margin:0}
+.pl-tbl{display:grid;gap:4px;overflow-x:auto}
+.pl-tbl>p{font-weight:700;font-size:14px}
+.pl-tbl table{border-collapse:collapse;width:100%;font-size:15px}
+.pl-tbl th,.pl-tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.pl-tbl th{background:#f3f4f6;font-size:13px}
+.pl-tbl td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-npcs{list-style:none;margin:0;padding:0;display:grid}
+.pl-npcs li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pl-npcs small{font-size:12px;color:var(--sub)}.pl-npcs span{flex-basis:100%;font-size:14px;color:#3c3f48}
+.pl-st{display:grid;font-size:14px;margin-bottom:4px!important}
+.pl-ab{font-size:14px}
+.pl-gmtext{font-size:15px;line-height:1.85}
+.pl-hint{font-size:13px;color:var(--sub)}
+.pl-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.pl-nav button{display:grid;gap:2px;text-align:left;min-height:56px;padding:8px 14px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.pl-nav button:hover{border-color:var(--ink)}
+.pl-nav button.next{text-align:right;border-color:var(--ink);grid-column:2}
+.pl-nav small{font-size:11px;font-weight:500;color:var(--sub)}
+em.bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled sesame}
+/* 上に貼り付くもの：サイトの帯(56px) → 補助バー(53px) → 章の見出し の順に重ねる */
+.sc-tool{top:56px}
+.sc-chead{top:109px}
+@media(min-width:1000px){.sc-side{top:121px;max-height:calc(100vh - 136px)}.sc-playing .sc-side{top:72px;max-height:calc(100vh - 88px)}}
+.sc-jump{top:109px}
+.sc-playing .sc-jump{top:60px}
+.sc-mode{justify-self:start}
+@media(max-width:700px){.sc-toolg{flex:none}.sc-ed .sc-tool select{min-width:7em}}
+.sc-more summary{width:max-content}
+.sc-tool{z-index:15}

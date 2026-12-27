@@ -149,7 +149,7 @@ export function scenarioJson(s, images = {}) {
 
 // 印刷・PDF用の頁（新しいタブで開いて印刷する）。本文の組み方はテキストの書き出しと同じ
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const para = (t) => esc(lines(t)).replace(BOUTEN, '<em class="bt">$1</em>').replace(RUBY, "<ruby>$1<rt>$2</rt></ruby>").replace(/\n/g, "<br>");
+export const para = (t) => esc(lines(t)).replace(BOUTEN, '<em class="bt">$1</em>').replace(RUBY, "<ruby>$1<rt>$2</rt></ruby>").replace(/\n/g, "<br>");
 export function scenarioHtml(s, imgs = {}) {
   const m = s.meta, o = [];
   const empty = (b) => isBlank(b, imgs);
