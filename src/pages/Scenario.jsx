@@ -46,7 +46,10 @@ function List() {
     catch { toast.error("シナリオファイルとして読めませんでした"); }
   };
   const dup = async (s) => { await putScenario({ ...structuredClone(s), id: newId(), title: `${s.title} のコピー`, created: Date.now() }); load(); };
-  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); for (const c of s.chapters || []) for (const b of c.blocks || []) if (b.t === "image" && b.img) deleteImage(b.img).catch(() => {}); load(); };
+  const del = async (s) => { if (!window.confirm(`「${s.title}」を削除しますか？ この端末から消え、元に戻せません。`)) return; await deleteScenario(s.id); const imgIds = (x) => [x.thumb?.img, ...(x.chapters || []).flatMap((c) => (c.blocks || []).map((b) => (b.t === "image" ? b.img : "")))].filter(Boolean);
+    const used = new Set((await listScenarios()).flatMap(imgIds));
+    for (const i of imgIds(s)) if (!used.has(i)) deleteImage(i).catch(() => {});
+    load(); };
   return (
     <div className="wrap sc-list">
       <p className="sc-kick">試験運用中　作者のみ</p>
@@ -61,11 +64,16 @@ function List() {
         : !items.length ? <p className="sc-empty">この端末に保存されたシナリオはまだありません。</p>
           : <ul className="sc-cards">{items.map((s) => (
             <li key={s.id}>
-              <Link to={`/scenario?id=${s.id}`} className="sc-card"><b>{s.title}</b><span>{s.meta?.pcs}　{s.meta?.diff}　{s.chapters?.length || 0}章</span><small className="num">更新 {fmt(s.updated)}</small></Link>
+              <Link to={`/scenario?id=${s.id}`} className="sc-card">{s.thumb?.src && <CardThumb t={s.thumb} />}<b>{s.title}</b><span>{s.meta?.pcs}　{s.meta?.diff}　{s.chapters?.length || 0}章</span><small className="num">更新 {fmt(s.updated)}</small></Link>
               <div className="sc-cardacts"><button type="button" onClick={() => dup(s)}>複製</button><button type="button" onClick={() => del(s)}>削除</button></div>
             </li>))}</ul>}
     </div>
   );
+}
+
+function CardThumb({ t }) {
+  const url = useImageUrl(t);
+  return <span className="sc-cth">{url && <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>;
 }
 
 // 入力欄：文字数に合わせて高さが伸びる
@@ -165,7 +173,7 @@ function ImageBlock({ b, set }) {
   const onFile = async (e) => {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
-    try { const old = b.src === "file" ? b.img : ""; const img = await saveImageFile(f); set({ src: "file", img, map: "", floor: "", url: "" }); if (old) deleteImage(old).catch(() => {}); }
+    try { const img = await saveImageFile(f); set({ src: "file", img, map: "", floor: "", url: "" }); }
     catch { toast.error("画像を読み込めませんでした"); }
   };
   return (
@@ -262,6 +270,9 @@ function MetaView({ s, setMeta, up }) {
   return (
     <section className="sc-sec">
       <h2>概要・レギュレーション</h2>
+      <h3>サムネイル<small className="sc-h3s">一覧や印刷の表紙に入ります。横長（16:9くらい）がおすすめ</small></h3>
+      <ImageBlock b={s.thumb || {}} set={(patch) => up((x) => ({ ...x, thumb: { ...(x.thumb || {}), ...patch } }))} />
+      {s.thumb?.src && <button type="button" className="sc-link" onClick={() => up((x) => ({ ...x, thumb: { src: "", img: "", url: "", map: "", floor: "" } }))}>サムネイルを外す</button>}
       <div className="sc-grid">
         <Field label="PC数"><input value={m.pcs} maxLength={40} onChange={(e) => setMeta("pcs", e.target.value)} placeholder="例：4人" /></Field>
         <Field label="作成方式"><input value={m.build} maxLength={80} list="sc-builds" onChange={(e) => setMeta("build", e.target.value)} /></Field>

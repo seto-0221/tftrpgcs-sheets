@@ -146,6 +146,7 @@ export function scenarioHtml(s, imgs = {}) {
     }
   };
   o.push(`<h1>${esc(s.title)}</h1>`);
+  if (imgs.__thumb) o.push(`<figure class="thumb"><img src="${esc(imgs.__thumb)}" alt=""></figure>`);
   o.push(`<table class="meta"><tr><th>PC</th><td>${esc(m.pcs)}</td><th>作成</th><td>${esc(m.build)}</td></tr><tr><th>難易度</th><td>${esc(m.diff)}</td><th>キャラロスト</th><td>${esc(m.lost)}</td></tr><tr><th>陣営</th><td>${esc(m.side)}</td><th>予定時間</th><td>${esc(m.time || "─")}</td></tr>${m.spotPlanning ? `<tr><th>スポットルール</th><td colspan="3">プランニングフェイズ（EX-14）</td></tr>` : ""}</table>`);
   if (has(s.trailer)) o.push(`<h2>あらすじ</h2><p>${para(s.trailer)}</p>`);
   if (has(s.regulation)) o.push(`<h2>0. レギュレーション</h2><p>${para(s.regulation)}</p>`);
@@ -182,6 +183,7 @@ table{border-collapse:collapse;width:100%;margin:0 0 4mm;font-size:10pt}th,td{bo
 .goal{border:1.5px solid #16181d;padding:2mm 3mm}.note{color:#3c3f48}
 .en{border:1px solid #b6bac4;padding:3mm 4mm;margin:0 0 4mm;break-inside:avoid}.en h3{border:0;margin:0 0 1mm}.st{font-family:"Share Tech Mono",monospace}
 .ch{break-inside:auto}
+.thumb{margin:0 0 6mm;text-align:center}.thumb img{max-width:100%;max-height:110mm}
 .img{margin:2mm 0 4mm;text-align:center}.img img{max-width:100%;max-height:200mm;border:1px solid #d9dbe1}.img figcaption{font-size:9pt;color:#5c6070;margin-top:1mm}
 @media screen{body{padding:16mm}}
 </style></head><body>${o.join("\n")}</body></html>`;

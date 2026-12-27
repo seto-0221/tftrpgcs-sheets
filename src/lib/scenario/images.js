@@ -66,12 +66,18 @@ export function useImageUrl(b) {
 // シナリオ中の画像をまとめて data URL に（印刷・ファイル書き出し用）
 export async function collectImages(s) {
   const out = {};
+  if (s.thumb?.src) { try { const u = await imageDataOf(s.thumb); if (u) out.__thumb = u; } catch { /* 飛ばす */ } }
   for (const c of s.chapters) for (const b of c.blocks) if (b.t === "image") { try { const u = await imageDataOf(b); if (u) out[b.id] = u; } catch { /* 読めない画像は飛ばす */ } }
   return out;
 }
 // 読み込んだファイルに入っていた画像を、この端末に保存して差し替える
 export async function restoreImages(raw) {
   const imgs = raw?.images || {};
+  if (raw?.thumb) {
+    const u = imgs.__thumb;
+    if (typeof u === "string" && u.startsWith("data:image/")) { try { raw.thumb = { src: "file", img: await putImage(await dataUrlToBlob(u)), url: "", map: "", floor: "" }; } catch { raw.thumb = {}; } }
+    else if (raw.thumb.src !== "url") raw.thumb = {};
+  }
   for (const c of raw?.chapters || []) for (const b of c.blocks || []) {
     if (b.t !== "image") continue;
     const u = imgs[b.id];

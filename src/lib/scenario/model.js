@@ -49,6 +49,7 @@ export function newScenario(title = "無題のシナリオ") {
     id: uid(), title, created: Date.now(), updated: Date.now(),
     meta: { pcs: "4人", build: "スクラッチビルド（初期作成）", diff: "NORMAL", lost: "あり", side: "祓魔師", time: "", spotPlanning: false },
     trailer: "", regulation: "", background: "",
+    thumb: { src: "", img: "", url: "", map: "", floor: "" }, // サムネイル（画像ブロックと同じ持ち方）
     npcs: [], enemies: [],
     chapters: [newChapter("briefing", "ブリーフィング"), newChapter("mission", ""), newChapter("assess", "ミッション報酬")],
     planning: { limit: 3, tasks: [] },
@@ -76,6 +77,7 @@ export function normalize(raw) {
     title: str(raw.title, 80) || "読み込んだシナリオ",
     meta: { ...base.meta, ...Object.fromEntries(Object.entries(raw.meta || {}).map(([k, v]) => [k, k === "spotPlanning" ? !!v : str(v, 200)])) },
     trailer: str(raw.trailer), regulation: str(raw.regulation), background: str(raw.background),
+    thumb: { ...base.thumb, ...Object.fromEntries(["src", "img", "url", "map", "floor"].map((k) => [k, str(raw.thumb?.[k], 600)])) },
     npcs: (raw.npcs || []).slice(0, 200).map((n) => ({ ...newNpc(), id: str(n.id, 40) || uid(), name: str(n.name, 60), ruby: str(n.ruby, 60), role: str(n.role, 200) })),
     enemies: (raw.enemies || []).slice(0, 200).map((e) => ({
       ...newEnemy(), ...Object.fromEntries(["name", "ruby", "grade", "note", "behavior", "evade", "from"].map((k) => [k, str(e[k], k === "note" || k === "behavior" ? 4000 : 80)])),
