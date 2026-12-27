@@ -31,15 +31,45 @@ async function decode(file) {
   }
 }
 
-function draw(src, box) {
+// 透明背景の画像は、まわりの透明な余白を詰める（絵のまわりに少しだけ余白を残す）。
+// 縦横比は変えない。不透明な画像や、余白がほとんど無い画像はそのまま
+const PAD = 0.04;
+export function trimBox(src) {
   const sw = src.width, sh = src.height;
-  const k = Math.min(1, box.w / sw, box.h / sh);
+  const k = Math.min(1, 600 / Math.max(sw, sh)); // 調べるのは縮小版で十分
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
   const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(sw * k));
-  c.height = Math.max(1, Math.round(sh * k));
+  c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(src, 0, 0, w, h);
+  let a;
+  try { a = g.getImageData(0, 0, w, h).data; } catch { return null; }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, clear = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = a[(y * w + x) * 4 + 3];
+      if (v > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } else clear++;
+    }
+  }
+  if (x1 < 0 || clear < w * h * 0.02) return null; // 全部透明、または透明な部分がほぼ無い
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * PAD);
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const box = { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
+  box.w = Math.min(box.w, sw - box.x); box.h = Math.min(box.h, sh - box.y);
+  if (box.w * box.h > sw * sh * 0.97) return null; // 詰めてもほとんど変わらない
+  return box;
+}
+
+function draw(src, box, crop) {
+  const r = crop || { x: 0, y: 0, w: src.width, h: src.height };
+  const k = Math.min(1, box.w / r.w, box.h / r.h); // 同じ倍率で縦横を縮めるので、比率は変わらない
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(r.w * k));
+  c.height = Math.max(1, Math.round(r.h * k));
   const g = c.getContext("2d");
   g.imageSmoothingQuality = "high";
-  g.drawImage(src, 0, 0, c.width, c.height);
+  g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -69,8 +99,9 @@ async function encode(c, target) {
 // 1枚を本体と一覧用の2枚に縮める
 export async function shrink(file) {
   const src = await decode(file);
-  const main = await encode(draw(src, MAIN), MAIN.target);
-  const thumb = await encode(draw(src, THUMB), THUMB.target);
+  const crop = trimBox(src);
+  const main = await encode(draw(src, MAIN, crop), MAIN.target);
+  const thumb = await encode(draw(src, THUMB, crop), THUMB.target);
   src.close?.();
   return { main, thumb };
 }

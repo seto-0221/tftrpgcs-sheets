@@ -7,7 +7,7 @@ export default function V2Loading({ msg = "記録を照会しています", page
   const [q] = useState(() => Math.floor(Math.random() * 0xffff).toString(16).toUpperCase().padStart(4, "0"));
   const body = (
     <div className="ldw" role="status" aria-live="polite" aria-label={msg}>
-      <div className="ld">
+      <div className="ldbox">
         <div className="ldm" aria-hidden="true">
           <svg viewBox="0 0 100 100" className="ring"><circle cx="50" cy="50" r="46" className="r1" /><circle cx="50" cy="50" r="46" className="r2" /></svg>
           <img src={`${import.meta.env.BASE_URL}emblem.svg`} alt="" />
