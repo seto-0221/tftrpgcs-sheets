@@ -1,0 +1,75 @@
+/* 作戦図の画面。クラス名は mp- で始める（他の部品とぶつからないように） */
+.mp-list{padding:28px 16px 80px}
+.mp-kick{margin:0 0 6px;font:500 12px/1 var(--mono);letter-spacing:.14em;color:var(--sub)}
+.mp-list h1{margin:0 0 10px;font-size:28px}
+.mp-lead{margin:0 0 18px;max-width:62ch;font-size:14px;line-height:1.8;color:var(--sub);text-wrap:pretty}
+.mp-acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.mp-empty{color:var(--sub);font-size:14px;border:1px dashed var(--line);padding:24px;text-align:center}
+.mp-cards{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.mp-cards li{border:1px solid var(--rule);display:flex;flex-direction:column}
+.mp-card{display:grid;gap:6px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.mp-card b{font-size:17px}
+.mp-card span{font-size:13px;color:var(--sub)}
+.mp-card small{font-size:12px;color:var(--sub)}
+.mp-card:hover b{text-decoration:underline;text-underline-offset:3px}
+.mp-cardacts{display:flex;border-top:1px solid var(--rule)}
+.mp-cardacts button{flex:1;min-height:44px;border:0;background:#fff;font-size:13px;cursor:pointer}
+.mp-cardacts button+button{border-left:1px solid var(--rule)}
+
+.mp-ed{padding:14px 0 60px}
+.mp-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.mp-top a{font-size:14px;color:var(--sub);text-decoration:none}
+.mp-name{flex:1;min-width:200px;min-height:44px;border:0;border-bottom:2px solid var(--ink);font:800 22px/1 var(--jp);padding:4px 2px;background:none;color:var(--ink)}
+.mp-name:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.mp-saved{font:500 12px/1 var(--mono);color:var(--sub)}
+.mp-saved.ing{color:var(--shu)}
+
+.mp-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.mp-body{grid-template-columns:84px minmax(0,1fr) 300px;align-items:start}}
+.mp-tools{display:flex;gap:6px;overflow-x:auto;position:sticky;top:56px;z-index:4;background:#fff;padding:6px 0;border-bottom:1px solid var(--rule)}
+@media(min-width:1100px){.mp-tools{flex-direction:column;overflow:visible;border:0;padding:0;top:72px}}
+.mp-tool{position:relative;flex:none;display:grid;justify-items:center;gap:4px;min-width:64px;min-height:60px;padding:8px 6px;border:1px solid var(--rule);background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;transition:background 120ms,color 120ms,border-color 120ms}
+.mp-tool:hover{border-color:var(--ink)}
+.mp-tool.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mp-tool:active{transform:scale(.96)}
+.mp-tool:disabled{opacity:.35;cursor:default;transform:none}
+.mp-tool:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.mp-tool kbd{position:absolute;right:4px;top:3px;font:400 10px/1 var(--mono);color:var(--sub)}
+.mp-tool.on kbd{color:#a3a7b3}
+.mp-sep{flex:none;width:1px;background:var(--rule);margin:0 4px}
+@media(min-width:1100px){.mp-sep{width:auto;height:1px;margin:4px 0}}
+
+.mp-stage{min-width:0}
+.mp-floors{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border-bottom:2px solid var(--ink)}
+.mp-floors>button{min-height:40px;padding:0 16px;border:1px solid var(--rule);border-bottom:0;background:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-right:-1px}
+.mp-floors>button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mp-floors .mp-addf{font-weight:500;color:var(--sub);border-style:dashed}
+.mp-zoom{margin-left:auto;display:flex}
+.mp-zoom button{min-width:44px;min-height:40px;border:1px solid var(--rule);border-bottom:0;background:#fff;font-size:14px;cursor:pointer;margin-left:-1px}
+.mp-scroll{overflow:auto;max-height:min(72vh,820px);background:#eef0f3;padding:12px;border:1px solid var(--rule);border-top:0;overscroll-behavior:contain}
+.mp-cv{display:block;margin:0 auto;box-shadow:0 1px 0 rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.08);touch-action:none;cursor:crosshair}
+.mp-cv.mp-c-pan{cursor:grab;touch-action:none}
+.mp-cv.mp-c-erase{cursor:cell}
+.mp-hint{margin:8px 0 0;font-size:13px;color:var(--sub);min-height:20px}
+
+.mp-side{display:grid;gap:12px;align-content:start}
+.mp-side section{border:1px solid var(--rule);padding:12px 14px 14px;display:grid;gap:10px}
+.mp-side h2{margin:0;font-size:14px;display:flex;justify-content:space-between;align-items:baseline}
+.mp-side h2 .num{font-size:13px;color:var(--shu)}
+.mp-note{margin:0;font-size:12px;line-height:1.7;color:var(--sub)}
+.mp-f{display:grid;gap:4px;font-size:12px;color:var(--sub);font-weight:700}
+.mp-f input{min-height:42px;border:1px solid var(--line);padding:0 10px;font-size:16px;color:var(--ink);border-radius:0;font-family:var(--jp);width:100%}
+.mp-size{display:flex;align-items:flex-end;gap:8px}
+.mp-size .mp-f{width:84px}
+.mp-size span{padding-bottom:12px}
+.mp-unit{font-size:13px;color:var(--sub)}
+.mp-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px;min-height:44px}
+.mp-row select{min-height:40px;border:1px solid var(--line);background:#fff;padding:0 8px;font-size:14px;border-radius:0;grid-column:2/4}
+.mp-row input[type=range]{width:100%;accent-color:#141519}
+.mp-row output{font-size:12px;color:var(--sub);min-width:40px;text-align:right}
+.mp-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ink)}
+.mp-seg button{min-height:44px;border:0;background:#fff;font-size:13px;padding:4px 6px;cursor:pointer;line-height:1.35}
+.mp-seg button+button{border-left:1px solid var(--ink)}
+.mp-seg button.on{background:var(--ink);color:#fff}
+.mp-wide{width:100%;min-height:48px;font-size:14px}
+.mp-link{justify-self:start;border:0;background:none;padding:6px 0;font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px}
