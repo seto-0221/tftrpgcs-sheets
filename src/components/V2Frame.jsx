@@ -21,6 +21,7 @@ export default function V2Frame({ user, active, children }) {
             <Link to="/ledger?l=exorcist" className={active === "ledger" ? "on" : ""}>照会</Link>
             <Link to="/missions" className={active === "missions" ? "on" : ""}>任務</Link>
             <Link to="/map" className={active === "map" ? "on" : ""}>作戦図</Link>
+            <Link to="/scenario" className={active === "scenario" ? "on" : ""}>作戦立案</Link>
             {user
               ? <><Link to="/me" className={active === "me" ? "on" : ""}>マイページ</Link><button type="button" onClick={logout} className="opt">ログアウト</button></>
               : <Link to={`/login?next=${encodeURIComponent(next)}`} className={active === "login" ? "on" : ""}>ログイン</Link>}

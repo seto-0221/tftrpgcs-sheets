@@ -17,18 +17,14 @@ import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fil
 import { FlowView, PlotView } from "@/components/scenario/Diagrams";
 import PlayView from "@/components/scenario/Play";
 
-// 試験中のため、作者（Seto）のアカウントでだけ開ける。メニューにも出さない
-const OWNER = "d382925f-2ab3-453e-a95e-5265972ff0ee";
 
 export default function ScenarioPage() {
   const [sp] = useSearchParams();
   const id = sp.get("id");
   const { ready, user } = useSession();
   return (
-    <V2Frame user={user}>
-      {!ready ? <V2Loading msg="照会しています" />
-        : user?.id !== OWNER ? <div className="wrap sc-list"><h1>ページが見つかりません</h1><Link className="btn press" to="/">ホームへ</Link></div>
-          : id ? <Editor id={id} /> : <List />}
+    <V2Frame user={user} active="scenario">
+      {!ready ? <V2Loading msg="照会しています" /> : id ? <Editor id={id} /> : <List />}
     </V2Frame>
   );
 }
@@ -58,9 +54,9 @@ function List() {
     load(); };
   return (
     <div className="wrap sc-list">
-      <p className="sc-kick">試験運用中　作者のみ</p>
-      <h1>シナリオを書く</h1>
-      <p className="sc-lead">タクティカル祓魔師TRPGのシナリオを、公式の作法（ブリーフィング→ミッション→査定、描写・解説・処理・台詞）で書けます。書いたものはこの端末のブラウザにだけ保存されます。</p>
+      <h1>作戦立案</h1>
+      <p className="sc-lead">タクティカル祓魔師TRPGのシナリオを、公式の作法（ブリーフィング→ミッション→査定、描写・解説・処理・台詞）で書けます。セッション中は「進行」に切り替えて読みながら回せて、テキスト・pixiv・印刷にも書き出せます。</p>
+      <p className="sc-note sc-local">書いたシナリオは、この端末のブラウザにだけ保存されます（サーバーには送られず、ログインも要りません）。別の端末で続きを書くときや控えを取るときは、「書き出す」の「シナリオファイル」で保存してください。ブラウザのデータを消すと、シナリオも消えます。</p>
       <div className="sc-acts">
         <button type="button" className="btn fill press" onClick={create}>新しいシナリオを書く</button>
         <button type="button" className="btn press" onClick={() => fileRef.current?.click()}>シナリオファイルを読み込む</button>
