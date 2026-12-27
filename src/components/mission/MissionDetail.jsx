@@ -5,6 +5,7 @@ import Linkify from "@/components/Linkify";
 import MissionStamp from "@/components/mission/Stamp";
 import { getMission, membersOf, applicationsOf, apply, decide, withdraw, setMissionStatus, deleteMission, STATUS, APP_STATUS } from "@/lib/missions";
 import { invalidateSheets } from "@/lib/sheets";
+import { removeImages } from "@/lib/images";
 import V2Loading from "@/components/V2Loading";
 
 const date = (s) => (s ? s.replaceAll("-", ".") : "");
@@ -47,6 +48,7 @@ export default function MissionDetail({ id, data }) {
           <span className="kick">任務依頼票</span>
           <MissionStamp s={m.status} />
         </header>
+        {m.image_url && <figure className="msdimg"><img src={m.image_url} alt={`${m.title}の画像`} referrerPolicy="no-referrer" /></figure>}
         <h1>{m.title}</h1>
         <dl className="msdl">
           <dt>依頼者（GM）</dt><dd>{m.gm_name}</dd>
@@ -149,7 +151,7 @@ function GmBox({ m, apps, busy, act, nav }) {
       <div className="msfb">
         <Link className="btn press" to={`/missions?edit=${m.id}`}>依頼票を直す</Link>
         {!del ? <button type="button" className="btn press" onClick={() => setDel(true)}>削除</button>
-          : <button type="button" className="btn danger fill press" disabled={busy} onClick={() => act(async () => { await deleteMission(m.id); nav("/missions"); }, "任務を削除しました")}>本当に削除する</button>}
+          : <button type="button" className="btn danger fill press" disabled={busy} onClick={() => act(async () => { await deleteMission(m.id); if (m.image_url) removeImages([m.image_url]); nav("/missions"); }, "任務を削除しました")}>本当に削除する</button>}
       </div>
       {del && <p className="nok">削除しても、参加者の任務歴に入った記録は残ります（同行者もそのまま）。</p>}
     </section>

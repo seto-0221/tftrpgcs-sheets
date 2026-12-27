@@ -58,7 +58,8 @@ function MissionList({ user, ready }) {
       <ul className="msnl">
         {rows.map((m) => (
           <li key={m.id}>
-            <Link to={`/missions?id=${m.id}`} className={`msc press ${m.status}`}>
+            <Link to={`/missions?id=${m.id}`} className={`msc press ${m.status}${m.image_url ? " hasimg" : ""}`}>
+              {m.image_url && <span className="msimg"><img src={m.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" /></span>}
               <div className="msch">
                 <span className="num">任務依頼票 No.{pad(no.get(m.id))}</span>
                 <MissionStamp s={m.status} />

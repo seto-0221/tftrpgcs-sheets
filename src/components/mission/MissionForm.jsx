@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getMission, createMission, updateMission } from "@/lib/missions";
+import { uploadImage, removeImages } from "@/lib/images";
 import V2Loading from "@/components/V2Loading";
 
 const GM_KEY = "tfcs-gm-name";
 const blank = () => {
   let gm = "";
   try { gm = localStorage.getItem(GM_KEY) || ""; } catch { /* 使えない環境 */ }
-  return { title: "", gm_name: gm, scenario_name: "", summary: "", schedule: "", session_date: "", slots: "", conditions: "", contact_url: "", reward_budget: "", reward_leisure: "", status: "open" };
+  return { title: "", gm_name: gm, scenario_name: "", summary: "", schedule: "", session_date: "", slots: "", conditions: "", contact_url: "", reward_budget: "", reward_leisure: "", status: "open", image_url: "" };
 };
 const intOk = (v, lo, hi) => v === "" || v === null || (Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi);
 
@@ -18,11 +19,15 @@ export default function MissionForm({ id, user, ready }) {
   const [m, setM] = useState(id ? null : blank());
   const [busy, setBusy] = useState(false);
   const [deny, setDeny] = useState(false);
+  const [upl, setUpl] = useState(false);
+  const [orig, setOrig] = useState(""); // 保存済みの画像（差し替えたら、保存のあとに古い方を消す）
+  const fresh = useRef([]);            // この画面で上げた画像（保存せずに閉じたら残るが、本人の置き場の中だけ）
   useEffect(() => {
     if (!id || !ready) return;
     getMission(id).then((x) => {
       if (!x || x.gm_id !== user?.id) return setDeny(true);
       setM(Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v ?? ""])));
+      setOrig(x.image_url || "");
     }, () => setDeny(true));
   }, [id, ready, user]);
   if (ready && !user) {
@@ -34,6 +39,17 @@ export default function MissionForm({ id, user, ready }) {
   if (deny) return <div className="wrap msn"><h1>任務依頼票</h1><p className="lead">この任務は編集できません。</p><Link className="btn press" to="/missions">任務依頼票へ</Link></div>;
   if (!m) return <V2Loading msg="任務依頼票を呼び出しています" steps={["任務台帳に接続", "依頼票を照合", "起票権限を確認"]} />;
   const set = (k) => (e) => setM((p) => ({ ...p, [k]: e.target.value }));
+  const pick = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) return toast.error("画像ファイルを選んでください");
+    setUpl(true);
+    try {
+      const url = await uploadImage(f, user.id);
+      fresh.current.push(url);
+      setM((p) => ({ ...p, image_url: url }));
+    } catch { toast.error("画像を上げられませんでした"); } finally { setUpl(false); }
+  };
   const problems = [
     !m.title.trim() && "依頼名を入れてください",
     !m.gm_name.trim() && "依頼者（GM）の名前を入れてください",
@@ -47,8 +63,9 @@ export default function MissionForm({ id, user, ready }) {
     setBusy(true);
     try {
       try { localStorage.setItem(GM_KEY, m.gm_name.trim()); } catch { /* 使えない環境 */ }
-      if (id) { await updateMission(id, m); toast.success("任務を更新しました"); nav(`/missions?id=${id}`); }
-      else { const nid = await createMission(m); toast.success("任務を起票しました"); nav(`/missions?id=${nid}`); }
+      const tidy = () => removeImages([orig, ...fresh.current].filter((u) => u && u !== m.image_url)); // 使わなくなった画像を片付ける
+      if (id) { await updateMission(id, m); tidy(); toast.success("任務を更新しました"); nav(`/missions?id=${id}`); }
+      else { const nid = await createMission(m); tidy(); toast.success("任務を起票しました"); nav(`/missions?id=${nid}`); }
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
@@ -69,13 +86,18 @@ export default function MissionForm({ id, user, ready }) {
             <label>余暇<input type="text" inputMode="numeric" value={m.reward_leisure} onChange={set("reward_leisure")} /></label>
           </div>
         </div>
+        <div className="fl wide"><span>画像（トレーラーなど・任意）</span>
+          {m.image_url
+            ? <figure className="msfimg"><img src={m.image_url} alt="選んだ画像" /><div><label className="btn press">差し替える<input type="file" accept="image/*" hidden onChange={pick} disabled={upl} /></label><button type="button" className="btn press" onClick={() => setM((p) => ({ ...p, image_url: "" }))}>外す</button></div></figure>
+            : <label className="msfadd press">{upl ? "画像を上げています…" : "画像を選ぶ"}<small>横長（16:9くらい）がおすすめ。一覧では横長に切り抜いて表示します</small><input type="file" accept="image/*" hidden onChange={pick} disabled={upl} /></label>}
+        </div>
         <label className="fl wide">参加条件<textarea rows={3} maxLength={1000} value={m.conditions} onChange={set("conditions")} placeholder="例：新規作成のPC、成長3回まで" /></label>
         <label className="fl wide">依頼内容<textarea rows={8} maxLength={4000} value={m.summary} onChange={set("summary")} placeholder="導入、トレーラー、注意事項など" /></label>
         <label className="fl wide">連絡先（URL）<input type="url" maxLength={300} value={m.contact_url} onChange={set("contact_url")} placeholder="例：https://x.com/あなたのID や Discordの招待リンク" />
           <small className="nok">サイト内でのやり取りはできないので、日程などの連絡はここで行います。</small></label>
       </div>
       <div className="msfb">
-        <Link className="btn press" to={id ? `/missions?id=${id}` : "/missions"}>やめる</Link>
+        <Link className="btn press" to={id ? `/missions?id=${id}` : "/missions"} onClick={() => removeImages(fresh.current)}>やめる</Link>
         <button type="button" className="btn fill press" onClick={save} disabled={busy}>{busy ? "保存中…" : id ? "保存する" : "起票する"}</button>
       </div>
     </div>

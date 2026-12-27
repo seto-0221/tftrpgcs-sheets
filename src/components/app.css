@@ -904,3 +904,17 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 @keyframes ldScan{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 @media(max-width:420px){.v2 .ldbox{grid-template-columns:minmax(0,1fr);justify-items:start;gap:16px}.v2 .ldm{width:72px;height:72px}.v2 .ldm img{width:38px}}
 @media(prefers-reduced-motion:reduce){.v2 .ldw,.v2 .ldlog li{animation:none;opacity:1;transform:none}.v2 .ldm .ring,.v2 .ldbar i,.v2 .ldlog li::after{animation:none}.v2 .ldbar i{width:60%}}
+
+/* 任務依頼票の画像 */
+.v2 .msc.hasimg{padding-top:0}
+.v2 .msimg{display:block;margin:0 -18px 2px;aspect-ratio:16/9;overflow:hidden;background:var(--tint);border-bottom:1px solid var(--line)}
+.v2 .msimg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.v2 .msc.done .msimg img,.v2 .msc.cancelled .msimg img{filter:grayscale(1);opacity:.7}
+.v2 .msdimg{margin:0 0 18px;background:#0f1013;display:grid;place-items:center;border:1px solid var(--line)}
+.v2 .msdimg img{display:block;max-width:100%;max-height:min(70vh,560px);width:auto;height:auto}
+.v2 .msfimg{margin:4px 0 0;display:grid;gap:10px}
+.v2 .msfimg img{display:block;max-width:100%;max-height:320px;width:auto;height:auto;border:1px solid var(--line)}
+.v2 .msfimg div{display:flex;gap:8px}
+.v2 .msfimg .btn{min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
+.v2 .msfadd{display:grid;place-items:center;align-content:center;gap:6px;min-height:120px;border:1px dashed var(--line);font-size:15px;font-weight:700;cursor:pointer;text-align:center;padding:12px;margin-top:4px}
+.v2 .msfadd small{font-size:12px;font-weight:400;color:var(--sub)}

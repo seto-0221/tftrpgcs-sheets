@@ -8,7 +8,7 @@ export const STATUS = {
   cancelled: { n: "中止", d: "任務は中止されました" },
 };
 export const APP_STATUS = { pending: "返事待ち", approved: "承認", rejected: "不承認", withdrawn: "取り下げ" };
-export const MISSION_FIELDS = ["title", "gm_name", "scenario_name", "summary", "schedule", "session_date", "slots", "conditions", "contact_url", "reward_budget", "reward_leisure", "status"];
+export const MISSION_FIELDS = ["title", "gm_name", "scenario_name", "summary", "schedule", "session_date", "slots", "conditions", "contact_url", "reward_budget", "reward_leisure", "status", "image_url"];
 
 const err = (e) => {
   const m = e?.message || "";
