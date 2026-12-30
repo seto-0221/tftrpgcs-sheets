@@ -120,6 +120,11 @@ export function drawBoard(g, map, floor, cell, opt = {}) {
   g.fillStyle = "#fff";
   g.fillRect(0, 0, W, H);
   drawUnder(g, opt.underImg, floor.under, W, H);
+  // 塗り（下敷きの上、マス目の下）
+  const pa = Number(map.paintAlpha) || 1;
+  g.globalAlpha = pa;
+  for (const [k, c] of Object.entries(floor.paint || {})) { const [x, y] = parseKey(k); g.fillStyle = c; g.fillRect(x * cell, y * cell, cell, cell); }
+  g.globalAlpha = 1;
   if (opt.grid !== false) {
     g.lineWidth = 1;
     for (let i = 0; i <= map.w; i++) { g.strokeStyle = i % 5 === 0 ? GRID5 : GRID; g.beginPath(); g.moveTo(i * cell + 0.5, 0); g.lineTo(i * cell + 0.5, H); g.stroke(); }

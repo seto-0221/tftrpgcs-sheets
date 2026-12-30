@@ -5,7 +5,7 @@ import "@/components/map/map.css";
 import V2Frame from "@/components/V2Frame";
 import V2Loading from "@/components/V2Loading";
 import { useSession } from "@/lib/session";
-import { TOOLS, LIMIT, DIRS, DIR_NAME, CELL_PX, newMap, newFloor, resize, key, normalize, colName, doorAxis, normRect, inRect, takeRect, clearRect, putClip } from "@/lib/map/model";
+import { TOOLS, LIMIT, DIRS, DIR_NAME, CELL_PX, newMap, newFloor, resize, key, normalize, colName, doorAxis, normRect, inRect, takeRect, clearRect, putClip, PALETTE, isHex, alphaOf } from "@/lib/map/model";
 import { drawBoard, drawSelection, cellAt } from "@/lib/map/render";
 import { listMaps, getMap, putMap, deleteMap } from "@/lib/map/store";
 import { exportBoardPng, exportFramePng, exportRoomZip, exportMapJson, readUnderlay } from "@/lib/map/export";
@@ -78,6 +78,17 @@ function Editor({ id }) {
   const [tool, setToolState] = useState("select");
   const [cell, setCell] = useState(36);
   const [sel, setSel] = useState(null);   // 扉・階段・文字の道具で押したマス
+  // 塗りの色。最後に使った色と、最近使った色（6つ）はこのブラウザに残す
+  const [color, setColorRaw] = useState(() => { try { const c = localStorage.getItem("tfcs.map.color"); return isHex(c) ? c : PALETTE[0][0]; } catch { return PALETTE[0][0]; } });
+  const [recent, setRecent] = useState(() => { try { return (JSON.parse(localStorage.getItem("tfcs.map.recent") || "[]") || []).filter(isHex).slice(0, 6); } catch { return []; } });
+  const [hex, setHex] = useState(color);
+  const setColor = (c) => {
+    if (!isHex(c)) return;
+    c = c.toLowerCase();
+    setColorRaw(c); setHex(c);
+    try { localStorage.setItem("tfcs.map.color", c); } catch { /* 保存できなくても続ける */ }
+  };
+  const remember = (c) => setRecent((r) => { const n = [c, ...r.filter((x) => x !== c)].slice(0, 6); try { localStorage.setItem("tfcs.map.recent", JSON.stringify(n)); } catch { /* 同上 */ } return n; });
   const [area, setArea] = useState(null); // 選択の道具で選んだ範囲 { x, y, w, h }
   const [flo, setFlo] = useState(null);   // 持ち上げて動かしている中身 { clip, x, y }
   const [hover, setHover] = useState(null);
@@ -254,8 +265,11 @@ function Editor({ id }) {
     const k = key(p.x, p.y), cells = { ...f.cells };
     let labels = f.labels;
     if (mode === "wall") cells[k] = { t: "wall" };
-    if (mode === "erase") { delete cells[k]; labels = labels.filter((l) => !(l.x === p.x && l.y === p.y)); }
-    return { ...f, cells, labels };
+    const paintL = { ...(f.paint || {}) };
+    if (mode === "erase") { delete cells[k]; delete paintL[k]; labels = labels.filter((l) => !(l.x === p.x && l.y === p.y)); }
+    if (mode === "color") paintL[k] = color;
+    if (mode === "uncolor") delete paintL[k];
+    return { ...f, cells, labels, paint: paintL };
   }, false);
 
   const onDown = (e) => {
@@ -279,8 +293,11 @@ function Editor({ id }) {
     const p = pos(e);
     if (!p) return;
     const k = key(p.x, p.y), c = floor.cells[k];
-    if (tool === "wall" || tool === "erase") {
-      const mode = tool === "erase" || e.button === 2 ? "erase" : "wall";
+    // スポイト：塗りの道具で Alt（Option）を押しながらマスを押すと、その色を拾う
+    if (tool === "paint" && e.altKey) { const c0 = floor.paint?.[k]; if (c0) { setColor(c0); toast(`${c0} を拾いました`); } return; }
+    if (tool === "wall" || tool === "erase" || tool === "paint") {
+      const mode = tool === "paint" ? (e.button === 2 ? "uncolor" : "color") : tool === "erase" || e.button === 2 ? "erase" : "wall";
+      if (mode === "color") remember(color);
       apply(mapRef.current, true); // 押した時点を履歴に
       drag.current = { mode, last: k };
       paint(p, mode);
@@ -383,10 +400,28 @@ function Editor({ id }) {
           <div className="mp-scroll" ref={scroller}>
             <canvas ref={cv} className={`mp-cv mp-c-${tool}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => setHover(null)} onContextMenu={(e) => e.preventDefault()} />
           </div>
-          <div className="mp-hint"><p>{TOOLS[tool].d}{tool === "wall" && "。パソコンでは右クリックでなぞると消せます"}</p><span className="num">{hover ? `${colName(hover.x)}${hover.y + 1}` : ""}</span></div>
+          <div className="mp-hint"><p>{TOOLS[tool].d}{tool === "wall" && "。パソコンでは右クリックでなぞると消せます"}{tool === "paint" && "。右クリックでなぞると色を消し、Alt（Option）を押しながら押すとその色を拾います"}</p><span className="num">{hover ? `${colName(hover.x)}${hover.y + 1}` : ""}</span></div>
         </div>
 
         <aside className="mp-side">
+          {tool === "paint" && <section className="mp-paint">
+            <h2>塗りの色<span className="mp-cur" style={{ background: color }} aria-hidden="true" /><span className="num">{color}</span></h2>
+            <div className="mp-pal" role="group" aria-label="色を選ぶ">
+              {PALETTE.map(([c, n]) => <button key={c} type="button" className={color === c ? "on" : ""} aria-pressed={color === c} title={`${n}　${c}`} aria-label={n} style={{ background: c }} onClick={() => setColor(c)} />)}
+            </div>
+            {recent.filter((c) => !PALETTE.some(([p]) => p === c)).length > 0 && <>
+              <p className="mp-note">最近使った色</p>
+              <div className="mp-pal" role="group" aria-label="最近使った色">{recent.filter((c) => !PALETTE.some(([p]) => p === c)).map((c) => <button key={c} type="button" className={color === c ? "on" : ""} aria-pressed={color === c} title={c} aria-label={c} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
+            </>}
+            <div className="mp-hex">
+              <input type="color" value={color} aria-label="色を選ぶ" onChange={(e) => setColor(e.target.value)} />
+              <label className="mp-f">カラーコード<input className="num" value={hex} maxLength={7} spellCheck={false} placeholder="#e9483b" onChange={(e) => { let v = e.target.value.trim(); if (v && !v.startsWith("#")) v = `#${v}`; setHex(v); if (/^#[0-9a-f]{3}$/i.test(v)) v = `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`; if (isHex(v)) setColor(v); }} /></label>
+            </div>
+            {hex && !isHex(hex) && !/^#[0-9a-f]{3}$/i.test(hex) && <p className="mp-warn">#と6桁（例：#4a90d9）か3桁（#49d）で入れてください</p>}
+            <label className="mp-f">濃さ<span className="mp-range"><input type="range" min="0.15" max="1" step="0.05" value={alphaOf(map.paintAlpha)} onChange={(e) => apply({ ...mapRef.current, paintAlpha: alphaOf(e.target.value) }, false)} onPointerDown={() => apply(mapRef.current, true)} /><output className="num">{Math.round(alphaOf(map.paintAlpha) * 100)}%</output></span></label>
+            <p className="mp-note">濃さはこの作戦図の全部の色に効きます。下げると下敷きが透けます。</p>
+            {Object.keys(floor.paint || {}).length > 0 && <button type="button" className="mp-link" onClick={() => window.confirm(`この階層の色（${Object.keys(floor.paint).length}マス）を全部消します。`) && edit((f) => ({ ...f, paint: {} }))}>この階層の色を全部消す</button>}
+          </section>}
           <section>
             <h2>選んだマス{sel && tool !== "select" && <span className="num">{colName(sel.x)}{sel.y + 1}</span>}</h2>
             {(!sel || tool === "select") && <p className="mp-note">扉・階段・文字の道具でマスを押すと、ここで細かく設定できます。</p>}
@@ -456,6 +491,7 @@ function ToolIcon({ k }) {
   if (k === "door") return <svg {...p}><path d="M3 12h3M18 12h3" strokeWidth="4" /><path d="M6 12h12" strokeWidth="3.4" /></svg>;
   if (k === "stairs") return <svg {...p}><path d="M5 3v18M19 3v18M5 4h14M5 8h14M5 12h14M5 16h14M5 20h14" strokeWidth="1.2" /><path d="M12 18V7" strokeWidth="2" /><path d="M8.5 9.5L12 5l3.5 4.5z" fill="currentColor" strokeWidth="1" /></svg>;
   if (k === "label") return <svg {...p}><path d="M5 6h14M12 6v13" strokeWidth="2.4" /></svg>;
+  if (k === "paint") return <svg {...p}><path d="M5 13l7-7 6 6-7 7z" fill="currentColor" fillOpacity=".25" /><path d="M5 13l7-7 6 6-7 7zM9 6l3-3" /><path d="M19 15c1.2 1.8 1.8 2.9 1.8 3.6a1.8 1.8 0 01-3.6 0c0-.7.6-1.8 1.8-3.6z" fill="currentColor" strokeWidth="1" /></svg>;
   if (k === "erase") return <svg {...p}><path d="M4 16l8-8 6 6-5 5H8z" /><path d="M10 19h10" /></svg>;
   if (k === "pan") return <svg {...p}><path d="M12 3v18M3 12h18M12 3l-3 3m3-3l3 3M12 21l-3-3m3 3l3-3M3 12l3-3m-3 3l3 3M21 12l-3-3m3 3l-3 3" /></svg>;
   if (k === "select") return <svg {...p}><rect x="4" y="4" width="16" height="16" strokeDasharray="3 2.4" /><path d="M11 11l7 3.2-3 1-1 3z" fill="currentColor" strokeWidth="1.2" /></svg>;
