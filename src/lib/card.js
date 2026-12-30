@@ -64,7 +64,7 @@ export function qrPath(text) {
 }
 
 // ── カードに載せる内容。見られない部分を取り除いた view から作る（_hid は「照会制限」と出す） ──
-const clean = (s) => String(s ?? "").replace(/[【】]/g, "").trim();
+const clean = (s) => String(s ?? "").replace(/[【】〖〗]/g, "").trim();
 const HIDDEN = "照会制限";
 // full：見られない部分を取り除く前の記録。副能力値はシートと同じく元の記録から計算する（取り除いた後だと、隠した能力値の分がずれる）
 export function cardModel(t, v, full = v) {
