@@ -14,7 +14,6 @@ import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
 import Linkify from "@/components/Linkify";
 import SheetHistory from "@/components/SheetHistory";
-import { siteOf, urlOk } from "@/lib/links";
 import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
 
 // 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
@@ -105,18 +104,6 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
     ? [["号級", r.rank || "未設定", "rank"], ["PL", r.player_name, "player_name"]]
     : [["分類", other(r.classification, r.classification_custom) || "未設定", "classification"], ["所属", other(r.affiliation, r.affiliation_custom), "affiliation"], ["PL", r.player_name, "player_name"], ["年齢", r.age, "age"], ["性別", r.gender, "gender"], ["作成", r.build_method, "build_method"], ...(implanter ? [["異植総数", r._hid?.body || r._hid?.spirit ? String(implantCount(r)) : `${implantCount(r)}／異植の器 ${implantVessel(r)}`, "implant"]] : [])];
   const { data, reload } = useSheets();
-  // 別形態リンク：このサイトのシートなら名前で中へ、ほかのURLならサイト名で外へ
-  const alt = String(r.alternate_form_url || "").trim();
-  // 新しいURL（/s/<id>/）と、旧サイトのURL（/CharacterSheet?id=… /KaiSheet?id=…）の両方を読む
-  const ours = /^\/|^https?:\/\/(www\.)?(env-zingidb\.jp|seto-0221\.github\.io)\//i.test(alt);
-  const altId = ours ? alt.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] : null;
-  const altLegacy = ours && !altId ? alt.match(/[?&]id=([0-9a-f]{24})\b/i)?.[1] : null;
-  const altSheet = altId ? data?.items.find((z) => z.r.id === altId) : altLegacy ? data?.items.find((z) => z.r.legacy_id === altLegacy) : null;
-  const altHere = altId || altSheet?.r.id || null;
-  const altNode = !alt ? "" : altLegacy && !altSheet ? <Link className="ulink" to={alt.replace(/^https?:\/\/[^/]+/i, "")}>別形態のシートを開く</Link> : altHere
-    ? <Link className="ulink" to={sheetPath(altSheet?.t, altHere)}>{altSheet ? `${(altSheet.view || altSheet.r).name || "名前なし"}のシートを開く` : "別形態のシートを開く"}</Link>
-    : urlOk(alt) ? <a className="ulink" href={alt} target="_blank" rel="noopener noreferrer nofollow ugc">{siteOf(alt)}で開く</a> : alt;
-  if (altNode) kv.push(["別形態", altNode, "alternate_form_url"]);
   const F = (sec, k) => fieldLv(r, sec, k);
   const dv = (kai ? KAI_DV : HUMAN_DV).filter(([, k]) => !(kai && k === "evasion_dice" && r.evasion_type !== "あり"));
   const lists = (kai ? KAI_LISTS : HUMAN_LISTS).filter(([, k]) => r[k]?.length);

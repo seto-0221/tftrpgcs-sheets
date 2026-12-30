@@ -13,6 +13,7 @@ import { loadNote, mergeSections } from "@/lib/privateNotes";
 import { LockCtx } from "@/components/Secret";
 import { hashPw, redact } from "@/lib/vis";
 import V2Loading from "@/components/V2Loading";
+import { altTarget } from "@/lib/links";
 
 // 人物照会DB v2 シート（閲覧・共有・コマ出力）
 export default function V2Sheet() {
@@ -45,6 +46,7 @@ export default function V2Sheet() {
     unlock: async (pw) => { if (!r?.lock || !pw) return false; const ok = (await hashPw(r.id, pw)) === r.lock; if (ok) setOpen(true); return ok; },
   };
   const shown = r ? redact(r, lock) : r; // コマ出力・JSON は、見られる部分だけ
+  const alt = altTarget(shown?.alternate_form_url, data?.items); // 別形態（非公開なら出さない）
   useEffect(() => {
     if (!isOwner) return setSecs(null);
     loadNote(t, r.id).then((n) => setSecs(mergeSections(r, n)));
@@ -103,6 +105,9 @@ export default function V2Sheet() {
               <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
               {!isOwner && <button type="button" className="btn press" onClick={json}>JSON</button>}
               {t === "human" && <Link className="btn press" to={`/card?id=${r.id}`}>紹介カード</Link>}
+              {alt && (alt.internal
+                ? <Link className="btn press" to={alt.to}>別形態</Link>
+                : <a className="btn press" href={alt.to} target="_blank" rel="noopener noreferrer nofollow ugc">別形態</a>)}
             </div>
             <LockCtx.Provider value={lock}>
               <V2SheetBody t={t} r={r} isOwner={isOwner} sections={secs} />
