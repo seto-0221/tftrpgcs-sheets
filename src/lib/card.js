@@ -5,7 +5,7 @@ import { sheetUrl, imgsOf } from "./sheets";
 // ── 配置（端末にだけ保存） ──
 export const SIZES = { wide: { w: 1920, h: 1080, n: "横長 16:9" }, tall: { w: 1080, h: 1350, n: "縦長 4:5" } };
 export const LINE_FONTS = { strong: { n: "力強い", f: '"Zen Antique",serif' }, soft: { n: "柔らかい", f: '"Yuji Syuku",serif' } };
-export const STRIPS = { auto: "自動（祓魔術→特技）", exorcism: "祓魔術", skills: "特技", implements: "祭具", none: "出さない" };
+export const STRIPS = { auto: "祓魔術と特技", exorcism: "祓魔術だけ", skills: "特技だけ", implements: "祭具", none: "出さない" };
 export const DEFAULTS = {
   size: "wide", lineFont: "strong", strip: "auto", img: 0,
   show: { line: true, photo: true, supply: true, stamp: true, bigen: true, bgbust: true },
@@ -91,11 +91,15 @@ export function cardModel(t, v) {
     HIDDEN,
   };
 }
-export function stripOf(m, mode) {
-  if (mode === "none") return null;
-  if (mode === "auto") return m.exorcism.length ? { n: "祓魔術", k: "EXORCISM", list: m.exorcism } : m.skills.length ? { n: "特技", k: "SKILL", list: m.skills } : null;
-  const n = { exorcism: ["祓魔術", "EXORCISM"], skills: ["特技", "SKILL"], implements: ["祭具", "IMPLEMENT"] }[mode];
-  return { n: n[0], k: n[1], list: m[mode] || [] };
+// 短冊の欄：「祓魔術と特技」は両方を並べる（片方しかなければその1つ）
+const GROUPS = { exorcism: ["祓魔術", "EXORCISM"], skills: ["特技", "SKILL"], implements: ["祭具", "IMPLEMENT"] };
+export function stripsOf(m, mode) {
+  if (mode === "none") return [];
+  const keys = mode === "auto" ? ["exorcism", "skills"] : GROUPS[mode] ? [mode] : [];
+  const gs = keys.map((k) => ({ n: GROUPS[k][0], k: GROUPS[k][1], list: m[k] || [] })).filter((g) => g.list.length);
+  // 2つ並べるときは、細い札で1段（4枠）ずつ。1つなら3段（9枠）まで。入りきらない分は「ほか n 件」
+  const cap = gs.length > 1 ? 4 : 9;
+  return gs.map((g) => ({ ...g, shown: g.list.length > cap ? [...g.list.slice(0, cap - 1), { more: g.list.length - cap + 1 }] : g.list }));
 }
 
 // ── PNG書き出し ──

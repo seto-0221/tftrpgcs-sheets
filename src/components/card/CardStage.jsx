@@ -1,5 +1,5 @@
-import { forwardRef, useMemo, useState } from "react";
-import { qrPath, stripOf, LINE_FONTS, SIZES } from "@/lib/card";
+import { Fragment, forwardRef, useMemo, useState } from "react";
+import { qrPath, stripsOf, LINE_FONTS, SIZES } from "@/lib/card";
 
 // 紹介カードの1枚。原寸（1920×1080 / 1080×1350）で組み、表示のときだけ縮める
 const Hid = ({ children = "照会制限" }) => <span className="cd-hid">{children}</span>;
@@ -13,7 +13,7 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
   const tall = lay.size === "tall";
   const img = m.imgs[lay.img] || m.imgs[0] || "";
   const qr = useMemo(() => qrPath(m.url), [m.url]);
-  const strip = stripOf(m, lay.strip);
+  const groups = stripsOf(m, lay.strip);
   const date = today();
   const s = lay.show;
   // 名前は文字数に合わせて縮める（縦の長さに収める）
@@ -38,7 +38,6 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
     } catch { /* 読めない画像はそのまま */ }
   };
   const flat = !!opaque[img];
-  const strips = strip ? (strip.list.length > 9 ? [...strip.list.slice(0, 8), { more: strip.list.length - 8 }] : strip.list) : [];
 
   return (
     <div className="cd-vp" style={{ width: size.w * scale, height: size.h * scale }}>
@@ -100,12 +99,12 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
                   ? <div key={i} className="cd-more">ほか {e.more} 件</div>
                   : <div key={i}><span className={e.hidden ? "cd-hidt" : ""}>{e.name}</span><b>{e.qty != null && e.qty !== "" ? String(e.qty).padStart(2, "0") : "─"}</b><em>個</em></div>))}</div>
               </>}
-              {strip && strips.length > 0 && <>
-                <div className="cd-sec">{strip.n}<span>{strip.k}</span></div>
-                <div className="cd-tan">{strips.map((e, i) => (e.more
+              {groups.map((g) => <Fragment key={g.k}>
+                <div className="cd-sec">{g.n}<span>{g.k}</span></div>
+                <div className={`cd-tan${groups.length > 1 ? " cd-tan2" : ""}`}>{g.shown.map((e, i) => (e.more
                   ? <div key={i} className="cd-more">ほか {e.more} 件</div>
                   : <div key={i}><span>{String(i + 1).padStart(2, "0")}</span><b className={e.hidden ? "cd-hidt" : ""}>{e.name}</b></div>))}</div>
-              </>}
+              </Fragment>)}
               <div style={{ flex: 1 }} />
               <div className="cd-foot">
                 <span>本票は環境庁神祇部 人物照会DBの記録の写しです。転記・複製の際は照会コードを併記すること。<br />タクティカル祓魔師TRPG 非公式キャラクターシート　env-zingidb.jp{m.credit && `　立ち絵：${m.credit}`}</span>

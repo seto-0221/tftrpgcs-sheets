@@ -112,7 +112,7 @@
 .cd-tall .cd-name{right:110px}
 .cd-tall .cd-kana{right:76px}
 .cd-tall .cd-cls{right:48px;bottom:76px}
-.cd-tall .cd-doc{left:36px;top:auto;bottom:58px;transform:scale(.58);transform-origin:0 100%}
+.cd-tall .cd-doc{left:36px;top:auto;bottom:74px;transform:scale(.58);transform-origin:0 100%}
 
 /* ── 紹介カードの画面（操作パネル） ── */
 .cdp-msg{padding:48px 16px 80px}.cdp-msg h1{font-size:22px;margin:0 0 16px}
@@ -144,3 +144,8 @@
 .cdp-chk input{width:18px;height:18px;accent-color:#141519}
 .cdp-hint{margin:0;font-size:12px;line-height:1.6;color:var(--sub)}
 .cdp-link{justify-self:start;border:0;background:none;padding:6px 0;font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+/* 祓魔術と特技を並べるときは、細い札を4列で1段ずつ */
+.cd-tan2{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px}
+.cd-tan2 div{height:34px;gap:8px;padding-right:8px}
+.cd-tan2 span{width:34px;font-size:12px}
+.cd-tan2 b{font-size:17px}
