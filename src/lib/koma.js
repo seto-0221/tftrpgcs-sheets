@@ -5,6 +5,7 @@ import { loadCustomCommandUnits } from "@/lib/customCommandUnits";
 import { encodeTfcsMemo } from "@/lib/tfcsData";
 import { sheetUrl, tagNames, keyOf } from "@/lib/sheets";
 import { deriveHuman } from "@/lib/calc";
+import { isSiteSheetUrl } from "./links";
 
 // 人物の副能力値（分類の補正込み＋個別の補正）。シートの表示とコマで同じ値を使う
 export function humanSecondary(r) {
@@ -44,7 +45,7 @@ export function buildPawn(t, r, suffix = "", opt = loadKomaOpt(t, r)) {
   pawn.data.memo = encodeTfcsMemo(opt.memoText || defaultMemo(t, r), {
     type: t === "kaii" ? "KAII" : "HUMAN",
     tags: tagNames(r.tags),
-    link: r.alternate_form_url || "",
+    link: isSiteSheetUrl(r.alternate_form_url) ? r.alternate_form_url.trim() : "",
   });
   if (t === "human") {
     const s = humanSecondary(r);
