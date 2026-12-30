@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, useMemo, useState } from "react";
+import { Fragment, forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { qrPath, stripsOf, LINE_FONTS, SIZES } from "@/lib/card";
 
 // 紹介カードの1枚。原寸（1920×1080 / 1080×1350）で組み、表示のときだけ縮める
@@ -8,7 +8,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(
 const micro = (s) => Array(8).fill(s).join("　──　");
 const cells = (s) => [...(s || "")].length;
 
-const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }, ref) {
+// 照会票の中身が紙に収まるよう、札を細くしていく（0→1→2）。2でも収まらなければ「続紙」に分ける
+// page：1＝表、2＝続紙（祓魔術・特技などの一覧だけ）。split：表から一覧を外して続紙に回すとき
+const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, page = 1, split = false, onSplit }, ref) {
   const size = SIZES[lay.size] || SIZES.wide;
   const tall = lay.size === "tall";
   const img = m.imgs[lay.img] || m.imgs[0] || "";
@@ -24,7 +26,24 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
   const artTf = `translate(${art.x}px, ${art.y}px) scale(${art.scale})${art.flip ? " scaleX(-1)" : ""}`;
   const ph = lay.photo;
   const phBg = img ? { backgroundImage: `url("${img}")`, backgroundSize: `${ph.zoom * 100}% auto`, backgroundPosition: `${ph.x}% ${ph.y}%` } : {};
-  const sup = m.supply.length > 4 ? [...m.supply.slice(0, 3), { more: m.supply.length - 3 }] : m.supply;
+  const sup = m.supply;
+  const lists = page === 2 || !split; // この面に一覧（祓魔術・特技など）を載せるか
+  // 収まり具合を測る
+  const s1 = useRef(null), foot = useRef(null);
+  const sig = JSON.stringify([page, split, lay.size, lay.strip, s.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length]);
+  const [fit, setFit] = useState({ sig, d: 0 });
+  const d = fit.sig === sig ? fit.d : 0;
+  const [, setFontTick] = useState(0);
+  useEffect(() => { document.fonts?.ready.then(() => setFontTick((n) => n + 1)); }, []);
+  useLayoutEffect(() => {
+    const box = s1.current, f = foot.current;
+    if (!box || !f) return;
+    const over = f.offsetTop + f.offsetHeight > box.clientHeight - 12;
+    if (over && d < 2) { setFit({ sig, d: d + 1 }); return; }
+    if (fit.sig !== sig) setFit({ sig, d });
+    if (page === 1 && !split && over && groups.length) onSplit?.(true);
+  });
+
   // 背景のある絵（四隅が不透明）は、影を落とさず乗算で紙に馴染ませる
   const [opaque, setOpaque] = useState({});
   const probe = (e) => {
@@ -68,18 +87,19 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
 
         {/* 照会票（電子照会端末に表示された紙の原本） */}
         <div className="cd-doc">
-          <p className="cd-vw" aria-hidden="true"><i />原本画像を表示中<span>ORIGINAL SCAN 1/1 ── 600DPI ── 100%</span></p>
+          <p className="cd-vw" aria-hidden="true"><i />{page === 2 ? "続紙を表示中" : "原本画像を表示中"}<span>ORIGINAL SCAN {split || page === 2 ? `${page}/2` : "1/1"} ── 600DPI ── 100%</span></p>
           <div className="cd-papers">
             <div className="cd-sheet cd-s3" /><div className="cd-sheet cd-s2" />
-            <div className="cd-sheet cd-s1">
+            <div className={`cd-sheet cd-s1 cd-d${d}${page === 2 ? " cd-p2" : ""}`} ref={s1}>
               <i className="cd-perf" /><i className="cd-hole" style={{ top: 200 }} /><i className="cd-hole" style={{ bottom: 200 }} />
               <div className="cd-hd">
-                <div><h3>人物照会票</h3><p>PERSONNEL INQUIRY RECORD</p></div>
+                <div><h3>{page === 2 ? "人物照会票（続紙）" : "人物照会票"}</h3><p>{page === 2 ? "PERSONNEL INQUIRY RECORD ── CONTINUED" : "PERSONNEL INQUIRY RECORD"}</p></div>
                 <div className="cd-no">
                   <div><small>照会コード</small><b>{m.code}</b><small>QUERY CODE</small></div>
                   <svg className="cd-qr" viewBox={`0 0 ${qr.n} ${qr.n}`} role="img" aria-label="シートのURL"><path fill="#141519" d={qr.d} /></svg>
                 </div>
               </div>
+              {page === 2 ? <dl className="cd-fld"><div className="cd-w cd-nm2"><dt>氏名</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div></dl> : <>
               <dl className="cd-fld">
                 <div className="cd-w cd-nm2"><dt>氏名</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div>
                 <div><dt>分類</dt><dd><Val f={m.cls} /></dd></div>
@@ -93,27 +113,29 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown }
               <div className="cd-cnt">{m.ab.map((a) => <div key={a.n}><p>{a.n}</p>{a.v == null ? <b className="cd-x">─</b> : <b>{a.v}</b>}</div>)}</div>
               <div className="cd-sec">副能力値<span>DERIVED</span></div>
               <div className="cd-dv">{m.dv.map((a) => <div key={a.n}><p>{a.n}{a.v == null ? <Hid>制限</Hid> : <b>{a.v}</b>}</p></div>)}</div>
-              {s.supply && sup.length > 0 && <>
+              </>}
+              {page === 1 && s.supply && sup.length > 0 && <>
                 <div className="cd-sec">支給装備<span>SUPPLY</span></div>
                 <div className="cd-sup">{sup.map((e, i) => (e.more
                   ? <div key={i} className="cd-more">ほか {e.more} 件</div>
                   : <div key={i}><span className={e.hidden ? "cd-hidt" : ""}>{e.name}</span><b>{e.qty != null && e.qty !== "" ? String(e.qty).padStart(2, "0") : "─"}</b><em>個</em></div>))}</div>
               </>}
-              {groups.map((g) => <Fragment key={g.k}>
-                <div className="cd-sec">{g.n}<span>{g.k}</span></div>
-                <div className={`cd-tan${groups.length > 1 ? " cd-tan2" : ""}`}>{g.shown.map((e, i) => (e.more
+              {page === 1 && split && groups.length > 0 && <p className="cd-cont">{groups.map((g) => `${g.n} ${g.list.length}件`).join("・")}は、続紙（2枚目）に載せています。</p>}
+              {lists && groups.map((g) => <Fragment key={g.k}>
+                <div className="cd-sec">{g.n}<span>{g.k}</span><em className="cd-cnt2">{g.list.length}件</em></div>
+                <div className="cd-tan">{g.list.map((e, i) => (e.more
                   ? <div key={i} className="cd-more">ほか {e.more} 件</div>
                   : <div key={i}><span>{String(i + 1).padStart(2, "0")}</span><b className={e.hidden ? "cd-hidt" : ""}>{e.name}</b></div>))}</div>
               </Fragment>)}
               <div style={{ flex: 1 }} />
-              <div className="cd-foot">
+              <div className="cd-foot" ref={foot}>
                 <span>本票は環境庁神祇部 人物照会DBの記録の写しです。転記・複製の際は照会コードを併記すること。<br />タクティカル祓魔師TRPG 非公式キャラクターシート　env-zingidb.jp{m.credit && `　立ち絵：${m.credit}`}</span>
                 <span className="cd-hanko">神祇<br />照会</span>
               </div>
             </div>
-            {s.photo && <div className="cd-photo"><div style={phBg}>{!img && <span>NO PHOTO</span>}</div><p><span>{m.code}</span><span>ID PHOTO</span></p></div>}
-            {s.photo && <><i className="cd-tape" style={{ right: 150, top: 136, transform: "rotate(-32deg)" }} /><i className="cd-tape" style={{ right: 34, top: 146, transform: "rotate(34deg)" }} /></>}
-            {s.stamp && <div className="cd-stamp"><i>人物照会</i><b>照会済</b><span>{date}</span></div>}
+            {page === 1 && s.photo && <div className="cd-photo"><div style={phBg}>{!img && <span>NO PHOTO</span>}</div><p><span>{m.code}</span><span>ID PHOTO</span></p></div>}
+            {page === 1 && s.photo && <><i className="cd-tape" style={{ right: 150, top: 136, transform: "rotate(-32deg)" }} /><i className="cd-tape" style={{ right: 34, top: 146, transform: "rotate(34deg)" }} /></>}
+            {page === 1 && s.stamp && <div className={`cd-stamp cd-st${d}`}><i>人物照会</i><b>照会済</b><span>{date}</span></div>}
           </div>
         </div>
       </div>

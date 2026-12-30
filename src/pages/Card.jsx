@@ -29,7 +29,7 @@ export default function Card() {
   const [lay, setLay] = useState(() => loadLayout(id));
   const [all, setAll] = useState(false); // 持ち主だけ：非公開の項目も入れる
   const [busy, setBusy] = useState(false);
-  const stageRef = useRef(null);
+  const stageRef = useRef(null), stage2Ref = useRef(null);
   const boxRef = useRef(null);
   const [boxW, setBoxW] = useState(0);
 
@@ -53,8 +53,12 @@ export default function Card() {
   const blocked = r && !r.is_public && !isOwner;
   // 既定は「誰でも見られる項目だけ」。鍵付き・非公開は「照会制限」と出す
   const view = useMemo(() => (r ? (isOwner && all ? r : redact(r, { owner: false, open: false })) : null), [r, isOwner, all]);
-  const m = useMemo(() => (view ? cardModel(hit.t, view) : null), [view, hit]);
+  const m = useMemo(() => (view ? cardModel(hit.t, view, r) : null), [view, hit, r]);
   const size = SIZES[lay.size] || SIZES.wide;
+  // 一覧が表に収まらないときは続紙（2枚目）に分ける。中身や大きさが変わったら測り直す
+  const splitKey = m ? JSON.stringify([lay.size, lay.strip, lay.show?.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length, m.name]) : "";
+  const [splitFor, setSplitFor] = useState("");
+  const split = !!lay.twoPages || splitFor === splitKey;
   const scale = boxW ? Math.min(1, boxW / size.w) : 0.3;
 
   const set = (patch) => setLay((p) => ({ ...p, ...patch }));
@@ -75,8 +79,10 @@ export default function Card() {
     if (isOwner && all && !window.confirm("非公開・鍵付きの項目も入った画像になります。共有しても大丈夫か確かめてから使ってください。書き出しますか？")) return;
     setBusy(true);
     try {
-      await exportPng(stageRef.current, size, `紹介カード_${m.name.replace(/[\\/:*?"<>|\s]+/g, "")}_${lay.size === "tall" ? "4x5" : "16x9"}.png`);
-      toast.success("画像を保存しました");
+      const base = `紹介カード_${m.name.replace(/[\\/:*?"<>|\s]+/g, "")}_${lay.size === "tall" ? "4x5" : "16x9"}`;
+      await exportPng(stageRef.current, size, split ? `${base}_1.png` : `${base}.png`);
+      if (split && stage2Ref.current) await exportPng(stage2Ref.current, size, `${base}_2.png`);
+      toast.success(split ? "2枚の画像を保存しました" : "画像を保存しました");
     } catch {
       toast.error("画像を作れませんでした。立ち絵が外部サイトのURLだと書き出せないことがあります");
     } finally { setBusy(false); }
@@ -100,11 +106,15 @@ export default function Card() {
           </div>
           <div className="cdp-body wrap">
             <div className="cdp-prev" ref={boxRef}>
-              <CardStage ref={stageRef} m={m} lay={lay} scale={scale} onArtDown={onArtDown} />
+              <CardStage ref={stageRef} m={m} lay={lay} scale={scale} onArtDown={onArtDown} split={split} onSplit={() => setSplitFor(splitKey)} />
+              {split && <>
+                <p className="cdp-p2">2枚目（続紙）{!lay.twoPages && "：一覧が1枚に収まらないので、分けています"}</p>
+                <CardStage ref={stage2Ref} m={m} lay={lay} scale={scale} onArtDown={onArtDown} page={2} />
+              </>}
               <p className="cdp-note">立ち絵は、押したまま動かすと位置を変えられます。</p>
             </div>
             <div className="cdp-ctl">
-              <button type="button" className="btn fill press cdp-save" onClick={save} disabled={busy}>{busy ? "画像を作っています…" : "画像を保存（PNG）"}</button>
+              <button type="button" className="btn fill press cdp-save" onClick={save} disabled={busy}>{busy ? "画像を作っています…" : split ? "画像を保存（PNG・2枚）" : "画像を保存（PNG）"}</button>
               <p className="cdp-priv">画像はこの端末の中で作られ、サーバーには送られません。配置もこのブラウザにだけ保存されます。</p>
 
               <fieldset><legend>大きさ</legend>
@@ -126,6 +136,7 @@ export default function Card() {
 
               <fieldset><legend>載せる内容</legend>
                 <label className="cdp-row">短冊の欄<select value={lay.strip} onChange={(e) => set({ strip: e.target.value })}>{Object.entries(STRIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <label className="cdp-chk"><input type="checkbox" checked={!!lay.twoPages} onChange={(e) => set({ twoPages: e.target.checked })} />一覧をいつも続紙（2枚目）に分ける</label>
                 {[["line", "決め台詞"], ["photo", "証明写真"], ["supply", "支給装備"], ["stamp", "照会済の印"], ["bigen", "背景の英字名"], ["bgbust", "背景の顔"]].map(([k, n]) => (
                   <label key={k} className="cdp-chk"><input type="checkbox" checked={lay.show[k]} onChange={(e) => setIn("show", { [k]: e.target.checked })} />{n}</label>
                 ))}

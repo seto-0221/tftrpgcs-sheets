@@ -1,6 +1,7 @@
 // 紹介カード（立ち絵ディスプレイ）。画像の生成も配置の保存もブラウザの中だけで行い、サーバーには何も送らない
 import qrcode from "qrcode-generator";
 import { sheetUrl, imgsOf } from "./sheets";
+import { humanSecondary } from "./koma";
 
 // ── 配置（端末にだけ保存） ──
 export const SIZES = { wide: { w: 1920, h: 1080, n: "横長 16:9" }, tall: { w: 1080, h: 1350, n: "縦長 4:5" } };
@@ -62,7 +63,8 @@ export function qrPath(text) {
 // ── カードに載せる内容。見られない部分を取り除いた view から作る（_hid は「照会制限」と出す） ──
 const clean = (s) => String(s ?? "").replace(/[【】]/g, "").trim();
 const HIDDEN = "照会制限";
-export function cardModel(t, v) {
+// full：見られない部分を取り除く前の記録。副能力値はシートと同じく元の記録から計算する（取り除いた後だと、隠した能力値の分がずれる）
+export function cardModel(t, v, full = v) {
   const hid = v._hid || {};
   const prof = (k, val) => (hid[k] ? { hidden: true } : { text: val ?? "" });
   const cls = v.classification === "その他" ? v.classification_custom || "その他" : v.classification || "";
@@ -81,7 +83,8 @@ export function cardModel(t, v) {
     line: hid.catchphrase ? "" : (v.catchphrase || "").trim(),
     credit: (v.art_credit || "").trim(),
     ab: [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]].map(([n, k]) => ({ n, v: num(k) })),
-    dv: [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]].map(([n, k]) => ({ n, v: num(k) })),
+    // 副能力値はシートと同じ計算（能力値から出した値＋補正、装甲は「祭具などによる値」）
+    dv: (() => { const sec = humanSecondary(full); return [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]].map(([n, k]) => ({ n, v: hid[k] ? null : sec[k] })); })(),
     supply: list("supply_equipment"),
     exorcism: list("exorcism"),
     skills: list("skills"),
@@ -97,9 +100,7 @@ export function stripsOf(m, mode) {
   if (mode === "none") return [];
   const keys = mode === "auto" ? ["exorcism", "skills"] : GROUPS[mode] ? [mode] : [];
   const gs = keys.map((k) => ({ n: GROUPS[k][0], k: GROUPS[k][1], list: m[k] || [] })).filter((g) => g.list.length);
-  // 2つ並べるときは、細い札で1段（4枠）ずつ。1つなら3段（9枠）まで。入りきらない分は「ほか n 件」
-  const cap = gs.length > 1 ? 4 : 9;
-  return gs.map((g) => ({ ...g, shown: g.list.length > cap ? [...g.list.slice(0, cap - 1), { more: g.list.length - cap + 1 }] : g.list }));
+  return gs;
 }
 
 // ── PNG書き出し ──

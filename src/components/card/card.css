@@ -144,8 +144,27 @@
 .cdp-chk input{width:18px;height:18px;accent-color:#141519}
 .cdp-hint{margin:0;font-size:12px;line-height:1.6;color:var(--sub)}
 .cdp-link{justify-self:start;border:0;background:none;padding:6px 0;font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
-/* 祓魔術と特技を並べるときは、細い札を4列で1段ずつ */
-.cd-tan2{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px}
-.cd-tan2 div{height:34px;gap:8px;padding-right:8px}
-.cd-tan2 span{width:34px;font-size:12px}
-.cd-tan2 b{font-size:17px}
+/* 照会票の詰め具合：中身が多いと札を細くする（d1 → d2）。それでも入らなければ続紙へ */
+.cd-sec .cd-cnt2{margin-left:4px;font:400 12px/1 var(--mono);font-style:normal;color:var(--sub);letter-spacing:.1em}
+.cd-d1 .cd-sup{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+.cd-d1 .cd-sup div{height:38px;gap:6px}
+.cd-d1 .cd-sup span{font-size:18px}.cd-d1 .cd-sup b{font-size:18px;min-width:40px;padding:2px 4px}
+.cd-d1 .cd-tan{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px}
+.cd-d1 .cd-tan div{height:36px;gap:8px;padding-right:8px}
+.cd-d1 .cd-tan span{width:36px;font-size:12px}.cd-d1 .cd-tan b{font-size:18px}
+.cd-d2{gap:6px!important}
+.cd-d2 .cd-fld>div{padding:5px 0}.cd-d2 .cd-fld dd{font-size:19px}
+.cd-d2 .cd-cnt b{font-size:50px}.cd-d2 .cd-dv b{font-size:34px}
+.cd-d2 .cd-sup{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px}
+.cd-d2 .cd-sup div{height:32px;gap:4px;padding:0 4px 0 8px}
+.cd-d2 .cd-sup span{font-size:15px}.cd-d2 .cd-sup b{font-size:15px;min-width:30px;padding:2px}.cd-d2 .cd-sup em{font-size:11px}
+.cd-d2 .cd-tan{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 8px}
+.cd-d2 .cd-tan div{height:30px;gap:6px;padding-right:6px}
+.cd-d2 .cd-tan span{width:30px;font-size:11px}.cd-d2 .cd-tan b{font-size:15px}
+.cd-d2 .cd-tan div::after{inset:2px}
+.cd-cont{margin:4px 0 0;padding:8px 12px;border:1.5px dashed var(--sumi);font:700 15px/1.4 var(--jp)}
+/* 続紙：一覧だけなので、見出しの下を広く */
+.cd-p2 .cd-fld{margin-right:0}
+.cd-p2 .cd-sec{margin-top:10px}
+.cdp-p2{margin:18px 0 6px;font-size:13px;font-weight:700;color:var(--sub)}
+.cd-stamp.cd-st1{top:360px}.cd-stamp.cd-st2{top:300px}
