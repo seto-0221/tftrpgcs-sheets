@@ -85,3 +85,20 @@
 .mp-wide{width:100%;min-height:48px;font-size:14px}
 .mp-link{justify-self:start;border:0;background:none;padding:6px 0;font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px}
 @media(max-width:700px){.mp-hint p{min-height:3.2em}}
+/* 塗り */
+.mp-cv.mp-c-paint{cursor:crosshair}
+.mp-paint h2{display:flex;align-items:center;gap:8px}
+.mp-paint h2 .num{font-size:12px;font-weight:500;color:var(--sub);margin-left:0}
+.mp-cur{width:18px;height:18px;border:1px solid rgba(0,0,0,.25)}
+.mp-pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.mp-pal button{aspect-ratio:1;min-height:36px;border:1px solid rgba(0,0,0,.2);cursor:pointer;position:relative;transition:transform .12s}
+.mp-pal button:hover{transform:scale(1.06)}
+.mp-pal button:active{transform:scale(.96)}
+.mp-pal button.on{outline:2px solid var(--ink);outline-offset:2px}
+.mp-pal button:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.mp-hex{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:end}
+.mp-hex input[type=color]{width:52px;height:44px;padding:2px;border:1px solid var(--rule);background:#fff;cursor:pointer}
+.mp-warn{margin:0;font-size:12px;font-weight:700;color:var(--shu)}
+.mp-range{display:flex;align-items:center;gap:10px}
+.mp-range input{flex:1;min-width:0}
+.mp-range output{font-size:12px;min-width:3em;text-align:right}
