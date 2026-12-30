@@ -7,6 +7,9 @@ import { humanSecondary } from "./koma";
 export const SIZES = { wide: { w: 1920, h: 1080, n: "横長 16:9" }, tall: { w: 1080, h: 1350, n: "縦長 4:5" } };
 export const LINE_FONTS = { strong: { n: "力強い", f: '"Zen Antique",serif' }, soft: { n: "柔らかい", f: '"Yuji Syuku",serif' } };
 export const STRIPS = { auto: "祓魔術と特技", exorcism: "祓魔術だけ", skills: "特技だけ", implements: "祭具", none: "出さない" };
+// 界異のシートでは、短冊に攻撃能力・特殊能力を載せる（配置の保存は同じ形のまま、選べる中身だけ替える）
+export const KAI_STRIPS = { auto: "攻撃能力と特殊能力", attack: "攻撃能力だけ", special: "特殊能力だけ", none: "出さない" };
+export const stripsFor = (t) => (t === "kaii" ? KAI_STRIPS : STRIPS);
 export const DEFAULTS = {
   size: "wide", lineFont: "strong", strip: "auto", img: 0,
   show: { line: true, photo: true, supply: true, stamp: true, bigen: true, bgbust: true },
@@ -61,10 +64,11 @@ export function qrPath(text) {
 }
 
 // ── カードに載せる内容。見られない部分を取り除いた view から作る（_hid は「照会制限」と出す） ──
-const clean = (s) => String(s ?? "").replace(/[【】]/g, "").trim();
+const clean = (s) => String(s ?? "").replace(/[【】〖〗]/g, "").trim();
 const HIDDEN = "照会制限";
 // full：見られない部分を取り除く前の記録。副能力値はシートと同じく元の記録から計算する（取り除いた後だと、隠した能力値の分がずれる）
 export function cardModel(t, v, full = v) {
+  if (t === "kaii") return kaiModel(v);
   const hid = v._hid || {};
   const prof = (k, val) => (hid[k] ? { hidden: true } : { text: val ?? "" });
   const cls = v.classification === "その他" ? v.classification_custom || "その他" : v.classification || "";
@@ -94,11 +98,46 @@ export function cardModel(t, v, full = v) {
     HIDDEN,
   };
 }
+// 界異：号級を大きく、副能力値は強度・穢装・機動力・回避（回避は「あり」のときだけ値を出す）
+function kaiModel(v) {
+  const hid = v._hid || {};
+  const prof = (k, val) => (hid[k] ? { hidden: true } : { text: val ?? "" });
+  const blank = (x) => x === undefined || x === null || x === "";
+  const num = (k) => (hid[k] || blank(v[k]) ? null : (Number(v[k]) || 0) + (Number(v[`${k}_modifier`]) || 0));
+  const raw = (k) => (hid[k] || blank(v[k]) ? null : Number(v[k]) || 0);
+  const list = (k) => (v[k] || []).map((it) => ({ name: clean(it.name) || HIDDEN, hidden: !clean(it.name), qty: it.quantity }));
+  const noEva = v.evasion_type !== "あり";
+  return {
+    kai: true,
+    id: v.id,
+    code: String(v.id || "").replace(/-/g, "").slice(0, 8).toUpperCase(),
+    name: v.name || "名称未設定",
+    kana: (v.name_furigana || "").trim(),
+    en: englishName(v),
+    cls: { text: "界異" },
+    aff: prof("rank", (v.rank || "").trim()),
+    rank: prof("rank", (v.rank || "").trim()),
+    pl: prof("player_name", v.player_name),
+    line: hid.catchphrase ? "" : (v.catchphrase || "").trim(),
+    credit: (v.art_credit || "").trim(),
+    ab: [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]].map(([n, k]) => ({ n, v: num(k) })),
+    dv: [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]].map(([n, k]) => ({ n, v: k === "evasion_dice" && noEva && !hid[k] ? "なし" : raw(k), hidden: !!hid[k] })),
+    supply: list("supply_equipment"),
+    attack: list("attack_abilities"),
+    special: list("special_abilities"),
+    exorcism: [], skills: [], implements: [],
+    imgs: imgsOf(v),
+    url: sheetUrl("kaii", v.id),
+    HIDDEN,
+  };
+}
 // 短冊の欄：「祓魔術と特技」は両方を並べる（片方しかなければその1つ）
-const GROUPS = { exorcism: ["祓魔術", "EXORCISM"], skills: ["特技", "SKILL"], implements: ["祭具", "IMPLEMENT"] };
+const GROUPS = { exorcism: ["祓魔術", "EXORCISM"], skills: ["特技", "SKILL"], implements: ["祭具", "IMPLEMENT"], attack: ["攻撃能力", "ATTACK"], special: ["特殊能力", "SPECIAL"] };
 export function stripsOf(m, mode) {
   if (mode === "none") return [];
-  const keys = mode === "auto" ? ["exorcism", "skills"] : GROUPS[mode] ? [mode] : [];
+  // 人物用の選択（祓魔術など）のまま界異を開いたときは、「両方」に読み替える
+  const auto = m.kai ? ["attack", "special"] : ["exorcism", "skills"];
+  const keys = mode === "auto" || !(m.kai ? ["attack", "special"] : ["exorcism", "skills", "implements"]).includes(mode) ? auto : [mode];
   const gs = keys.map((k) => ({ n: GROUPS[k][0], k: GROUPS[k][1], list: m[k] || [] })).filter((g) => g.list.length);
   return gs;
 }

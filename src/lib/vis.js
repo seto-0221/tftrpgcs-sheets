@@ -58,7 +58,15 @@ export function redact(r, ctx) {
       return c;
     });
   }
-  if (!see(secLv(r, "log"))) o.played_scenarios = [];
+  if (!see(secLv(r, "log"))) { o.played_scenarios = []; o._hid.log = true; }
+  // 予算・余暇の欄：使用記録と、各項目に書いた予算をまとめて隠す
+  if (!see(secLv(r, "budget"))) {
+    delete o.spent_total;
+    o._hid.budget = true;
+    for (const k of ["supply_equipment", "offensive_implements", "defensive_implements", "skills"]) {
+      if (Array.isArray(o[k])) o[k] = o[k].map((it) => { if (it?.budget === undefined) return it; const c = { ...it }; delete c.budget; return c; });
+    }
+  }
   o.background_sections = (r.background_sections || []).filter((s) => see(bgLv(s)));
   return o;
 }

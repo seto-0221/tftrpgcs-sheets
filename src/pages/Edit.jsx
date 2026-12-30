@@ -21,6 +21,8 @@ import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
 import EditDanger from "@/components/edit/EditDanger";
+import { EditBudget } from "@/components/budget/Budget";
+import { BUDGET_KEYS } from "@/lib/budget";
 import { removeImages } from "@/lib/images";
 import { imgsOf, sheetPath, getSheet, updateSheet } from "@/lib/sheets";
 import { deriveHuman } from "@/lib/calc";
@@ -176,7 +178,7 @@ export default function V2Edit() {
             <EditImages urls={d.avatar_urls} onChange={(v) => set("avatar_urls", v)} onUploaded={(v) => { uploaded.current.push(...v); }} />
             <h3 className="bar">PROFILE<span>基本情報</span></h3>
             <EditProfile t={t} d={d} set={set} />
-            <VisRow d={d} set={set} sec="profile" label="基本情報" fields={t === "kaii" ? [["号級", "rank"], ["プレイヤー名", "player_name"], ["別形態リンク", "alternate_form_url"]] : [["分類", "classification"], ["所属先", "affiliation"], ["プレイヤー名", "player_name"], ["年齢", "age"], ["性別", "gender"], ["ビルド方式", "build_method"], ["決め台詞", "catchphrase"], ["別形態リンク", "alternate_form_url"]]} />
+            <VisRow d={d} set={set} sec="profile" label="基本情報" fields={t === "kaii" ? [["号級", "rank"], ["プレイヤー名", "player_name"], ["決め台詞", "catchphrase"], ["別形態リンク", "alternate_form_url"]] : [["分類", "classification"], ["所属先", "affiliation"], ["プレイヤー名", "player_name"], ["年齢", "age"], ["性別", "gender"], ["ビルド方式", "build_method"], ["決め台詞", "catchphrase"], ["別形態リンク", "alternate_form_url"]]} />
             <h3 className="bar">SPEC<span>能力値</span></h3>
             <EditSpec t={t} d={d} set={set} />
             <VisRow d={d} set={set} sec="spec" label="能力値" fields={[["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"], ...(t === "kaii" ? [["強度", "fortitude"], ["穢装", "defilement"], ["機動力", "mobility"], ["回避", "evasion_dice"]] : [["体力", "hp"], ["霊力", "spiritual_power"], ["機動力", "mobility"], ["装甲", "armor"], ["回避", "evasion_dice"]])]} />
@@ -188,7 +190,7 @@ export default function V2Edit() {
               const imp = t === "human" && IMPLANT_LISTS.includes(k);
               const vis = d.vis || {};
               return (
-                <EditList key={k} label={a} items={d[k] || []} withQty={q} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
+                <EditList key={k} label={a} items={d[k] || []} withQty={q} withBudget={t === "human" && BUDGET_KEYS.includes(k)} can={can} need={need} needText={NEED_TEXT} onChange={(v) => set(k, v)}
                   idOnAdd={k === "exorcism"}
                   secVis={vis[k]} onSecVis={(v) => { const n = { ...vis }; if (!v || v === "public") delete n[k]; else n[k] = v; set("vis", n); }}
                   attach={proto ? PROTO_ATTACH : attach}
@@ -202,6 +204,9 @@ export default function V2Edit() {
                 <h3 className="bar">MISSION<span>任務歴</span></h3>
                 <VisRow d={d} set={set} sec="log" label="任務歴" />
                 <EditScenarios items={d.played_scenarios || []} selfId={d.id || id} onChange={(v) => set("played_scenarios", v)} />
+                <h3 className="bar">BUDGET<span>予算・余暇</span></h3>
+                <VisRow d={d} set={set} sec="budget" label="予算・余暇" />
+                <EditBudget d={d} />
               </>
             )}
             <h3 className="bar">GROWTH<span>成長の履歴</span></h3>

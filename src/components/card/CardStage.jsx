@@ -30,7 +30,12 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
   const lists = page === 2 || !split; // この面に一覧（祓魔術・特技など）を載せるか
   // 収まり具合を測る
   const s1 = useRef(null), foot = useRef(null);
-  const sig = JSON.stringify([page, split, lay.size, lay.strip, s.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length]);
+  const sig = JSON.stringify([page, split, lay.size, lay.strip, s.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length, m.attack?.length, m.special?.length]);
+  // 界異は「界異台帳」の記録票として組む（人物は人物照会票）
+  const kai = !!m.kai;
+  const T = kai
+    ? { org: "ENV-DEPT / JINGI　BOUNDARY ANOMALY RECORD", ja: "環境庁 神祇部 界異台帳", doc: "界異記録票", en: "BOUNDARY ANOMALY RECORD", sub: "BOUNDARY ANOMALY", photo: "SPECIMEN", st: ["境界異常", "記録済"], db: "界異台帳" }
+    : { org: "ENV-DEPT / JINGI　PERSONNEL INQUIRY RECORD", ja: "環境庁 神祇部 人物照会DB", doc: "人物照会票", en: "PERSONNEL INQUIRY RECORD", sub: "ENV-DEPT / JINGI", photo: "ID PHOTO", st: ["人物照会", "照会済"], db: "人物照会DB" };
   const [fit, setFit] = useState({ sig, d: 0 });
   const d = fit.sig === sig ? fit.d : 0;
   const [, setFontTick] = useState(0);
@@ -60,12 +65,12 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
 
   return (
     <div className="cd-vp" style={{ width: size.w * scale, height: size.h * scale }}>
-      <div ref={ref} className={`cd-stage ${tall ? "cd-tall" : "cd-wide"}`} style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
+      <div ref={ref} className={`cd-stage ${tall ? "cd-tall" : "cd-wide"}${kai ? " cd-kai" : ""}`} style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
         {s.bgbust && img && <div className="cd-bgbust" style={{ backgroundImage: `url("${img}")`, backgroundPosition: `${ph.x}% ${ph.y}%` }} />}
         <div className="cd-grid" />
         <img className="cd-wm" src={`${import.meta.env.BASE_URL}emblem.svg`} alt="" />
         {s.bigen && m.en && <p className="cd-bigen" aria-hidden="true">{m.en.split(" ").slice(0, 3).map((w, i) => <span key={i}>{w}</span>)}</p>}
-        <div className="cd-bar cd-t">{micro(`ENV-DEPT / JINGI　PERSONNEL INQUIRY RECORD　QUERY CODE ${m.code}　/　環境庁 神祇部 人物照会DB`)}</div>
+        <div className="cd-bar cd-t">{micro(`${T.org}　QUERY CODE ${m.code}　/　${T.ja}`)}</div>
         <div className="cd-bar cd-b">{micro(`QUERY CODE ${m.code}　PL ${m.pl.hidden ? "照会制限" : m.pl.text || "─"}　${date}　TACTICAL EXORCIST`)}</div>
         <i className="cd-tm cd-a" /><i className="cd-tm cd-b2" /><i className="cd-tm cd-c" /><i className="cd-tm cd-d" />
 
@@ -82,7 +87,7 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
         <div className="cd-cls">
           {m.cls.hidden ? <Hid /> : m.cls.text && <span className="cd-tag">{m.cls.text}</span>}
           {m.aff.hidden ? <Hid /> : m.aff.text && <b>{m.aff.text}</b>}
-          <span>ENV-DEPT / JINGI</span>
+          <span>{T.sub}</span>
         </div>
 
         {/* 照会票（電子照会端末に表示された紙の原本） */}
@@ -93,14 +98,18 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
             <div className={`cd-sheet cd-s1 cd-d${d}${page === 2 ? " cd-p2" : ""}`} ref={s1}>
               <i className="cd-perf" /><i className="cd-hole" style={{ top: 200 }} /><i className="cd-hole" style={{ bottom: 200 }} />
               <div className="cd-hd">
-                <div><h3>{page === 2 ? "人物照会票（続紙）" : "人物照会票"}</h3><p>{page === 2 ? "PERSONNEL INQUIRY RECORD ── CONTINUED" : "PERSONNEL INQUIRY RECORD"}</p></div>
+                <div><h3>{page === 2 ? `${T.doc}（続紙）` : T.doc}</h3><p>{page === 2 ? `${T.en} ── CONTINUED` : T.en}</p></div>
                 <div className="cd-no">
                   <div><small>照会コード</small><b>{m.code}</b><small>QUERY CODE</small></div>
                   <svg className="cd-qr" viewBox={`0 0 ${qr.n} ${qr.n}`} role="img" aria-label="シートのURL"><path fill="#141519" d={qr.d} /></svg>
                 </div>
               </div>
-              {page === 2 ? <dl className="cd-fld"><div className="cd-w cd-nm2"><dt>氏名</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div></dl> : <>
-              <dl className="cd-fld">
+              {page === 2 ? <dl className="cd-fld"><div className="cd-w cd-nm2"><dt>{kai ? "名称" : "氏名"}</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div></dl> : <>
+              {kai ? <dl className="cd-fld">
+                <div className="cd-w cd-nm2"><dt>名称</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div>
+                <div className="cd-w cd-rk"><dt>号級</dt><dd><Val f={m.rank} /></dd></div>
+                <div className="cd-w cd-pl"><dt>PL</dt><dd><Val f={m.pl} /></dd></div>
+              </dl> : <dl className="cd-fld">
                 <div className="cd-w cd-nm2"><dt>氏名</dt><dd>{m.name}{m.kana && <small>{m.kana}</small>}</dd></div>
                 <div><dt>分類</dt><dd><Val f={m.cls} /></dd></div>
                 <div><dt>所属先</dt><dd><Val f={m.aff} /></dd></div>
@@ -108,11 +117,11 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
                 <div><dt>性別</dt><dd><Val f={m.gender} /></dd></div>
                 <div className="cd-w"><dt>作成</dt><dd><Val f={m.build} /></dd></div>
                 <div className="cd-w cd-pl"><dt>PL</dt><dd><Val f={m.pl} /></dd></div>
-              </dl>
+              </dl>}
               <div className="cd-sec">能力値<span>ABILITY</span></div>
               <div className="cd-cnt">{m.ab.map((a) => <div key={a.n}><p>{a.n}</p>{a.v == null ? <b className="cd-x">─</b> : <b>{a.v}</b>}</div>)}</div>
               <div className="cd-sec">副能力値<span>DERIVED</span></div>
-              <div className="cd-dv">{m.dv.map((a) => <div key={a.n}><p>{a.n}{a.v == null ? <Hid>制限</Hid> : <b>{a.v}</b>}</p></div>)}</div>
+              <div className={`cd-dv${kai ? " cd-dv4" : ""}`}>{m.dv.map((a) => <div key={a.n}><p>{a.n}{a.hidden || (!kai && a.v == null) ? <Hid>制限</Hid> : a.v == null ? <b className="cd-x">─</b> : <b className={typeof a.v === "string" ? "cd-tx" : ""}>{a.v}</b>}</p></div>)}</div>
               </>}
               {page === 1 && s.supply && sup.length > 0 && <>
                 <div className="cd-sec">支給装備<span>SUPPLY</span></div>
@@ -129,13 +138,13 @@ const CardStage = forwardRef(function CardStage({ m, lay, scale = 1, onArtDown, 
               </Fragment>)}
               <div style={{ flex: 1 }} />
               <div className="cd-foot" ref={foot}>
-                <span>本票は環境庁神祇部 人物照会DBの記録の写しです。転記・複製の際は照会コードを併記すること。<br />タクティカル祓魔師TRPG 非公式キャラクターシート　env-zingidb.jp{m.credit && `　立ち絵：${m.credit}`}</span>
+                <span>本票は環境庁神祇部 {T.db}の記録の写しです。転記・複製の際は照会コードを併記すること。<br />タクティカル祓魔師TRPG 非公式キャラクターシート　env-zingidb.jp{m.credit && `　立ち絵：${m.credit}`}</span>
                 <span className="cd-hanko">神祇<br />照会</span>
               </div>
             </div>
-            {page === 1 && s.photo && <div className="cd-photo"><div style={phBg}>{!img && <span>NO PHOTO</span>}</div><p><span>{m.code}</span><span>ID PHOTO</span></p></div>}
+            {page === 1 && s.photo && <div className="cd-photo"><div style={phBg}>{!img && <span>NO PHOTO</span>}</div><p><span>{m.code}</span><span>{T.photo}</span></p></div>}
             {page === 1 && s.photo && <><i className="cd-tape" style={{ right: 150, top: 136, transform: "rotate(-32deg)" }} /><i className="cd-tape" style={{ right: 34, top: 146, transform: "rotate(34deg)" }} /></>}
-            {page === 1 && s.stamp && <div className={`cd-stamp cd-st${d}`}><i>人物照会</i><b>照会済</b><span>{date}</span></div>}
+            {page === 1 && s.stamp && <div className={`cd-stamp cd-st${d}`}><i>{T.st[0]}</i><b>{T.st[1]}</b><span>{date}</span></div>}
           </div>
         </div>
       </div>

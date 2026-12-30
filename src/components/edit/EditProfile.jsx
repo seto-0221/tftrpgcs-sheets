@@ -26,7 +26,7 @@ export default function EditProfile({ t, d, set }) {
           {affs.length > 0 && d.affiliation === "その他" && <TextF label="所属先（自由入力）" value={d.affiliation_custom} max={20} onChange={(v) => set("affiliation_custom", v)} />}
         </>
       )}
-      {!kai && <TextF label="決め台詞" value={d.catchphrase || ""} max={40} onChange={(v) => set("catchphrase", v)} placeholder="紹介カードに縦書きで入ります（任意・40字まで）" wide />}
+      <TextF label="決め台詞" value={d.catchphrase || ""} max={40} onChange={(v) => set("catchphrase", v)} placeholder="紹介カードに縦書きで入ります（任意・40字まで）" wide />
       <TextF label="別形態リンク" value={d.alternate_form_url} onChange={(v) => set("alternate_form_url", v)} placeholder="変身後などの、このサイトのシートのURL（https://env-zingidb.jp/s/…）" wide />
       {d.alternate_form_url?.trim() && !isSiteSheetUrl(d.alternate_form_url) && <p className="ferr wide">このサイトのシートのURLだけ入れられます。ほかのサイトのURLは表示されません。</p>}
     </div>

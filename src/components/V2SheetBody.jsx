@@ -15,6 +15,8 @@ import { humanSecondary } from "@/lib/koma";
 import Linkify from "@/components/Linkify";
 import SheetHistory from "@/components/SheetHistory";
 import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
+import { BUDGET_KEYS, hasBudget, budgetOf } from "@/lib/budget";
+import { BudgetPanel } from "@/components/budget/Budget";
 
 // 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
 const ORDER = ["implant", "prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
@@ -35,7 +37,7 @@ const KAI_LISTS = [["支給装備", "supply_equipment", "SUPPLY"], ["攻撃能�
 const EXT = { key: "extension", label: "拡張スキル" };
 const TARGET = { key: "extension", label: "拡張対象" }; // 特技の側：どの祓魔術を拡張するか
 const lv2 = (it) => (it?.vis?.self || it?.vis?.name || it?.vis?.description ? [it.vis.self, it.vis.name, it.vis.description].includes("private") ? "private" : "locked" : "public");
-function ItemSection({ en, ja, items, attach, more, groups, r, sk }) {
+function ItemSection({ en, ja, items, attach, more, groups, r, sk, budget }) {
   const see = useSee();
   const L = (it, part) => itemLv(r, sk, it, part);
   const [open, setOpen] = useState(() => new Set());
@@ -59,7 +61,7 @@ function ItemSection({ en, ja, items, attach, more, groups, r, sk }) {
           // 開いたら、下の枠と同じ内容の札は消す（枠に出ないもの＝試作型・拡張対象だけ残す）
           const chips = bd.filter(([a, , o]) => a.key !== "warn" && !(has[i] && open.has(i) && o !== false));
           if (!see(L(it))) return <li key={i}><div className="ih plain"><Secret level={L(it)} /></div></li>;
-          const name = <span className="ihn">{see(L(it, "name")) ? <b>{it.name || "名称未記入"}</b> : <Secret level={L(it, "name")} />}<VisMark level={lv2(it)} />{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}
+          const name = <span className="ihn">{see(L(it, "name")) ? <b>{it.name || "名称未記入"}</b> : <Secret level={L(it, "name")} />}<VisMark level={lv2(it)} />{it.quantity ? <span className="qty num">×{it.quantity}</span> : null}{budget && hasBudget(it) && <span className="ibud num"><small>予算</small>{it.budget}</span>}
             {see(L(it, "description")) && chips.length > 0 && <span className="atb">{chips.map(([a, v], j) => <em key={j} className={a.key}><span>{a.label}</span>{v.name ? `：${v.name}` : ""}</em>)}</span>}</span>;
           return has[i] ? (
             <li key={i} className={open.has(i) ? "on" : ""}>
@@ -111,6 +113,9 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
     .filter((s) => s.content || bgLv(s) !== "public");
   const tags = tagNames(r.tags);
   const sec = kai ? null : humanSecondary(r); // 分類の補正と個別の補正を含んだ最終値
+  // 予算・余暇：何か書いてあるときだけ出す（獲得・項目の予算・使用記録のどれか）
+  const bud = kai ? null : budgetOf(r);
+  const showBudget = !kai && ((bud.got && (bud.got.budget || bud.got.leisure)) || r.spent_total || secLv(r, "budget") !== "public");
   // 同行者の名前と、このシートを同行者に入れている記録（持ち主が隠したものは、持ち主にだけ薄く出す）
   const nameOf = (aid) => { const y = data?.items.find((z) => z.r.id === aid); return y ? { t: y.t, r: y.view || y.r } : null; };
   const hidden = Array.isArray(r.hidden_allies) ? r.hidden_allies : [];
@@ -138,7 +143,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
         </>
       )}
       {lists.map(([a, k, en, attach]) => (
-        <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach} r={r} sk={k}
+        <ItemSection key={k} en={en} ja={a} items={r[k]} attach={attach} r={r} sk={k} budget={!kai && BUDGET_KEYS.includes(k) && see(secLv(r, "budget"))}
           // 祓魔術には、その祓魔術の拡張スキル（特技の欄で書いたもの）を札と枠で付ける
           more={k === "offensive_implements" || k === "defensive_implements" ? (x) => [...imp(x), ...(x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : [])] : k === "exorcism" ? (ex) => (see(secLv(r, "skills")) ? extensionsOf(r.skills, ex).filter((s) => see(itemLv(r, "skills", s))).map((s) => [EXT, see(itemLv(r, "skills", s, "name")) ? s : { ...s, name: "機密情報" }]) : []) : k === "skills" ? (s) => [...imp(s), ...(isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : [])] : null}
           groups={k === "skills" ? groupSkills : null} />
@@ -167,6 +172,16 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
               </li>
             ))}
           </ul>
+        </>
+      )}
+      {!kai && showBudget && (
+        <>
+          <h3 className="bar">BUDGET<span>予算・余暇</span><VisMark level={secLv(r, "budget")} /></h3>
+          {!see(secLv(r, "budget")) ? <Secret level={secLv(r, "budget")} block /> : (
+            <>
+              <BudgetPanel r={see(secLv(r, "log")) ? r : { ...r, _hid: { ...r._hid, log: true } }} />
+            </>
+          )}
         </>
       )}
       {links.length > 0 && (

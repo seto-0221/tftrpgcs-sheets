@@ -113,7 +113,7 @@ export default function MissionForm({ id, user, ready }) {
         <label className="fl">実施予定<input type="text" maxLength={200} value={m.schedule} onChange={set("schedule")} placeholder="例：1/10（土）21時〜 ボイセ" /></label>
         <label className="fl">実施日（任務歴に入る日付）<input type="date" value={m.session_date || ""} onChange={set("session_date")} /></label>
         <label className="fl">募集人数<input type="text" inputMode="numeric" value={m.slots} onChange={set("slots")} placeholder="例：4（空欄なら制限なし）" /></label>
-        <div className="fl"><span>報酬（任務歴に入ります）</span>
+        <div className="fl"><span>報酬（承認した参加者全員の任務歴に入り、残予算・残余暇に足されます）</span>
           <div className="msrw">
             <label>予算<input type="text" inputMode="numeric" value={m.reward_budget} onChange={set("reward_budget")} /></label>
             <label>余暇<input type="text" inputMode="numeric" value={m.reward_leisure} onChange={set("reward_leisure")} /></label>
