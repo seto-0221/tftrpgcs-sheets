@@ -44,9 +44,15 @@ begin
   update public.sheets set data = data where id = coalesce(new.sheet_id, old.sheet_id);
   return null;
 end $function$;
+-- 新しい記録は消費が空なので数え直さない。消費の入った記録を消したときと、消費を直したときだけ
 drop trigger if exists sheet_history_spent on public.sheet_history;
-create trigger sheet_history_spent after insert or delete or update of spent_budget, spent_leisure on public.sheet_history
-  for each row execute function public.sheet_history_spent_sync();
+drop trigger if exists sheet_history_spent_del on public.sheet_history;
+create trigger sheet_history_spent after update of spent_budget, spent_leisure on public.sheet_history
+  for each row when (old.spent_budget is distinct from new.spent_budget or old.spent_leisure is distinct from new.spent_leisure)
+  execute function public.sheet_history_spent_sync();
+create trigger sheet_history_spent_del after delete on public.sheet_history
+  for each row when (old.spent_budget is not null or old.spent_leisure is not null)
+  execute function public.sheet_history_spent_sync();
 
 -- 成長の履歴の記録づくり：
 --   spent_total は履歴に残さない／消費を書いた記録には、10分以内の保存をまとめない／古い記録を200件で消すときも、消費を書いた記録は残す
