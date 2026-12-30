@@ -1,5 +1,6 @@
 import { TextF, SelectF } from "./Fields";
 import { AFFILIATION_MAP, BUILD_METHODS } from "@/lib/calc";
+import { isSiteSheetUrl } from "@/lib/links";
 
 // 基本情報。分類を変えると所属先の選択肢が切り替わる
 export default function EditProfile({ t, d, set }) {
@@ -26,7 +27,8 @@ export default function EditProfile({ t, d, set }) {
         </>
       )}
       {!kai && <TextF label="決め台詞" value={d.catchphrase || ""} max={40} onChange={(v) => set("catchphrase", v)} placeholder="紹介カードに縦書きで入ります（任意・40字まで）" wide />}
-      <TextF label="別形態リンク" value={d.alternate_form_url} onChange={(v) => set("alternate_form_url", v)} placeholder="変身後などのシートのURL" wide />
+      <TextF label="別形態リンク" value={d.alternate_form_url} onChange={(v) => set("alternate_form_url", v)} placeholder="変身後などの、このサイトのシートのURL（https://env-zingidb.jp/s/…）" wide />
+      {d.alternate_form_url?.trim() && !isSiteSheetUrl(d.alternate_form_url) && <p className="ferr wide">このサイトのシートのURLだけ入れられます。ほかのサイトのURLは表示されません。</p>}
     </div>
   );
 }

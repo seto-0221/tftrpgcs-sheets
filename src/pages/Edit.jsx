@@ -27,6 +27,7 @@ import { deriveHuman } from "@/lib/calc";
 import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateNotes";
 import { mergeTags, normalizeTags, rebuildAutoTags, tagsToStrings } from "@/lib/tagUtils";
 import V2Loading from "@/components/V2Loading";
+import { isSiteSheetUrl } from "@/lib/links";
 
 const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism", false, EXORCISM_ATTACH], ["特技", "skills"], ["奥義", "secret_techniques", false, null, "advanced"], ["式法絶印", "ritual_seal", false, null, "advanced"]];
 const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
@@ -72,6 +73,7 @@ export default function V2Edit() {
       const n = data.isOwner(r) ? await loadNote(t, id) : null;
       const auto = rebuildAutoTags(r, t).map((x) => x.name);
       // 祓魔術には、拡張スキルから指すための id を付けておく
+      altAtLoad.current = r.alternate_form_url || "";
       setD({ ...r, avatar_urls: imgsOf(r), ...(t === "human" ? { exorcism: withIds(r.exorcism), skills: sortSkills(r.skills) } : {}) });
       setSavedImgs(imgsOf(r));
       setNote(n);
@@ -102,11 +104,15 @@ export default function V2Edit() {
     setD((p) => ({ ...p, [k]: v, ...(k === "classification" ? { affiliation: "", affiliation_custom: "", classification_custom: "" } : {}) }));
   };
   const touch = (f) => (v) => { setDirty(true); f(v); };
+  const altAtLoad = useRef(""); // 読み込んだときの別形態リンク
   const [pw, setPw] = useState(""); // 鍵付きのパスワード（入れたときだけ、保存時に置き換える）
 
   const save = async () => {
     if (demo) return toast("見本モードなので保存しません");
     if (!d.name?.trim()) return toast.error("名前を入力してください");
+    // 別形態リンクは、このサイトのシートのURLだけ（前から入っていた値はそのまま保存できる）
+    const alt = (d.alternate_form_url || "").trim();
+    if (alt && !isSiteSheetUrl(alt) && alt !== altAtLoad.current.trim()) return toast.error("別形態リンクには、このサイトのシートのURL（https://env-zingidb.jp/s/…）だけ入れられます");
     // 試作型祭具の改造は、消費スロットが必須
     const noSlot = [...(d.offensive_implements || []), ...(d.defensive_implements || [])].some((x) => x.prototype && (x.mods || []).some((m) => !(Number(m?.slots) > 0)));
     if (noSlot) return toast.error("改造の消費スロットを入力してください");

@@ -942,3 +942,4 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .hsnote{min-height:36px;border:1px solid transparent;border-bottom-color:var(--rule);padding:0 6px;font-size:13px;background:#fff}
 .v2 .hsnote:hover,.v2 .hsnote:focus{border-color:var(--line)}
 .v2 .hsn{margin:0;font-size:13px;color:var(--sub)}
+.v2 .ferr{margin:-4px 0 0;font-size:12px;font-weight:700;color:var(--shu)}

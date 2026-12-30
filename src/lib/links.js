@@ -8,7 +8,9 @@ export function siteOf(u) {
   try { const h = new URL(u).hostname; return SITES.find(([re]) => re.test(h))?.[1] || h.replace(/^www\./, ""); } catch { return ""; }
 }
 
-// 別形態リンク → 行き先。このサイトのシート（新しいURL・旧サイトのURL）は中で移り、ほかのURLは外で開く
+// 別形態リンクに入れられるのは、このサイトのシートのURLだけ（新しい /s/<id>/ と、旧サイトの ?id=…）
+export const isSiteSheetUrl = (u) => /^https?:\/\/(www\.)?(env-zingidb\.jp|seto-0221\.github\.io)\/\S*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[?&]id=[0-9a-f]{24})/i.test(String(u || "").trim());
+// 別形態リンク → 行き先。このサイトのシートだけ（ほかのサイトのURLは出さない）
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 export function altTarget(url, items) {
   const u = String(url || "").trim();
@@ -21,5 +23,5 @@ export function altTarget(url, items) {
     const hit = legacy && items?.find((z) => z.r.legacy_id === legacy);
     return { to: hit ? `/s/${hit.r.id}/` : u.replace(/^https?:\/\/[^/]+/i, ""), internal: true };
   }
-  return urlOk(u) ? { to: u, internal: false } : null;
+  return null;
 }
