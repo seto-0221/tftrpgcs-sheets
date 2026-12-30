@@ -169,3 +169,13 @@
 .cdp-p2{margin:18px 0 6px;font-size:13px;font-weight:700;color:var(--sub)}
 .cd-stamp.cd-st1{top:360px}.cd-stamp.cd-st2{top:300px}
 .cd-d1{gap:6px!important}.cd-d1 .cd-fld>div{padding:7px 0}
+
+/* ── 界異：界異台帳の記録票。号級を大きく、上の帯の頭に警戒の縞を入れる ── */
+.cd-kai .cd-fld .cd-rk dd{font:800 44px/1.05 var(--min);letter-spacing:.08em}
+.cd-kai .cd-fld .cd-rk dd .cd-hid{font-size:14px}
+.cd-dv.cd-dv4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cd-dv b.cd-x{color:var(--sub)}
+.cd-dv b.cd-tx{font:700 22px/1.4 var(--jp);color:var(--sub)}
+.cd-kai .cd-bar.cd-t{padding-left:184px}
+.cd-kai .cd-bar.cd-t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:144px;background:repeating-linear-gradient(-45deg,var(--shu) 0 14px,var(--sumi) 14px 28px)}
+.cd-kai .cd-photo>div{filter:grayscale(.35) contrast(1.05)}

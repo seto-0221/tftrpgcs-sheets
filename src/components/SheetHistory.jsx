@@ -12,9 +12,10 @@ const NUM = { body: "体", spirit: "霊", dexterity: "巧", magic: "術", hp: "�
 const LISTS = { supply_equipment: "支給装備", offensive_implements: "攻性祭具", defensive_implements: "防性祭具", exorcism: "祓魔術", skills: "特技", secret_techniques: "奥義", ritual_seal: "式法絶印", attack_abilities: "攻撃能力", special_abilities: "特殊能力" };
 const TEXT = { name: "名前", name_furigana: "ふりがな", player_name: "PL", catchphrase: "決め台詞", age: "年齢", gender: "性別", build_method: "作成", classification: "分類", classification_custom: "分類", affiliation: "所属", affiliation_custom: "所属", rank: "号級", evasion_type: "回避種別" };
 const EDITED = { background: "背景", background_sections: "背景" };
+const OTHER = { spending: "予算・余暇の使用記録" };
 
 const show = (v) => (v === null || v === undefined || v === "" ? "なし" : String(v));
-const label = (k) => NUM[k] || NUM[k.replace(/_modifier$/, "")] && `${NUM[k.replace(/_modifier$/, "")]}の補正` || LISTS[k] || TEXT[k] || "その他の項目";
+const label = (k) => NUM[k] || NUM[k.replace(/_modifier$/, "")] && `${NUM[k.replace(/_modifier$/, "")]}の補正` || LISTS[k] || TEXT[k] || OTHER[k] || "その他の項目";
 const nameOf = (x) => x?.name || "（名前なし）";
 
 // 1件の記録 → 読める行の配列。b / a は見られる部分だけにした「前」と「後」

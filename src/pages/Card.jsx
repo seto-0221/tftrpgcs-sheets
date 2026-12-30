@@ -17,7 +17,7 @@ import CardStage from "@/components/card/CardStage";
 import useSheets from "@/components/useSheets";
 import { getSheet, sheetPath } from "@/lib/sheets";
 import { redact } from "@/lib/vis";
-import { cardModel, loadLayout, saveLayout, clearLayout, exportPng, SIZES, LINE_FONTS, STRIPS, DEFAULTS } from "@/lib/card";
+import { cardModel, loadLayout, saveLayout, clearLayout, exportPng, SIZES, LINE_FONTS, stripsFor, DEFAULTS } from "@/lib/card";
 
 // 紹介カード：シートから立ち絵ディスプレイ風の1枚を作る。配置はこの端末にだけ保存し、画像もブラウザの中で作る
 export default function Card() {
@@ -56,7 +56,7 @@ export default function Card() {
   const m = useMemo(() => (view ? cardModel(hit.t, view, r) : null), [view, hit, r]);
   const size = SIZES[lay.size] || SIZES.wide;
   // 一覧が表に収まらないときは続紙（2枚目）に分ける。中身や大きさが変わったら測り直す
-  const splitKey = m ? JSON.stringify([lay.size, lay.strip, lay.show?.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length, m.name]) : "";
+  const splitKey = m ? JSON.stringify([lay.size, lay.strip, lay.show?.supply, m.supply.length, m.exorcism.length, m.skills.length, m.implements.length, m.attack?.length, m.special?.length, m.name]) : "";
   const [splitFor, setSplitFor] = useState("");
   const split = !!lay.twoPages || splitFor === splitKey;
   const scale = boxW ? Math.min(1, boxW / size.w) : 0.3;
@@ -92,13 +92,13 @@ export default function Card() {
   return (
     <V2Frame user={data?.user} active="ledger">
       {!r && !missing && <V2Loading msg="紹介カードを組んでいます" />}
-      {(missing || blocked || (r && hit.t !== "human")) && (
+      {(missing || blocked) && (
         <div className="wrap narrow cdp-msg">
-          <h1>{missing ? "シートが見つかりません" : blocked ? "このシートは非公開です" : "界異のシートには、まだ対応していません"}</h1>
+          <h1>{missing ? "シートが見つかりません" : "このシートは非公開です"}</h1>
           <Link className="btn press" to={r ? sheetPath(hit.t, r.id) : "/"}>{r ? "シートへ戻る" : "ホームへ"}</Link>
         </div>
       )}
-      {r && !blocked && hit.t === "human" && m && (
+      {r && !blocked && m && (
         <div className="cdp">
           <div className="cdp-head wrap">
             <Link to={sheetPath(hit.t, r.id)}>← シートへ戻る</Link>
@@ -128,16 +128,16 @@ export default function Card() {
                 <button type="button" className="cdp-link" onClick={() => set({ art: { ...DEFAULTS.art } })}>立ち絵の位置と大きさを戻す</button>
               </fieldset>
 
-              <fieldset><legend>証明写真の切り抜き</legend>
+              <fieldset><legend>{m.kai ? "記録写真" : "証明写真"}の切り抜き</legend>
                 <label className="cdp-row">拡大<input type="range" min="1" max="4" step="0.05" value={lay.photo.zoom} onChange={(e) => setIn("photo", { zoom: Number(e.target.value) })} /><output>{lay.photo.zoom.toFixed(1)}倍</output></label>
                 <label className="cdp-row">左右<input type="range" min="0" max="100" value={lay.photo.x} onChange={(e) => setIn("photo", { x: Number(e.target.value) })} /></label>
                 <label className="cdp-row">上下<input type="range" min="0" max="100" value={lay.photo.y} onChange={(e) => setIn("photo", { y: Number(e.target.value) })} /></label>
               </fieldset>
 
               <fieldset><legend>載せる内容</legend>
-                <label className="cdp-row">短冊の欄<select value={lay.strip} onChange={(e) => set({ strip: e.target.value })}>{Object.entries(STRIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <label className="cdp-row">短冊の欄<select value={lay.strip} onChange={(e) => set({ strip: e.target.value })}>{Object.entries(stripsFor(hit.t)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                 <label className="cdp-chk"><input type="checkbox" checked={!!lay.twoPages} onChange={(e) => set({ twoPages: e.target.checked })} />一覧をいつも続紙（2枚目）に分ける</label>
-                {[["line", "決め台詞"], ["photo", "証明写真"], ["supply", "支給装備"], ["stamp", "照会済の印"], ["bigen", "背景の英字名"], ["bgbust", "背景の顔"]].map(([k, n]) => (
+                {[["line", "決め台詞"], ["photo", m.kai ? "記録写真" : "証明写真"], ["supply", "支給装備"], ["stamp", m.kai ? "記録済の印" : "照会済の印"], ["bigen", "背景の英字名"], ["bgbust", "背景の顔"]].map(([k, n]) => (
                   <label key={k} className="cdp-chk"><input type="checkbox" checked={lay.show[k]} onChange={(e) => setIn("show", { [k]: e.target.checked })} />{n}</label>
                 ))}
                 {!m.line && <p className="cdp-hint">決め台詞は、シートの編集の「基本情報」で入れられます。</p>}

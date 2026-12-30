@@ -104,7 +104,7 @@ export default function V2Sheet() {
               {isOwner && <button type="button" className="btn press" onClick={() => setKomaOpen(true)}>コマ出力</button>}
               <button type="button" className="btn press" onClick={() => (r.is_public ? copyUrl("URLをコピーしました") : setShare(true))}>共有</button>
               {!isOwner && <button type="button" className="btn press" onClick={json}>JSON</button>}
-              {t === "human" && <Link className="btn press" to={`/card?id=${r.id}`}>紹介カード</Link>}
+              <Link className="btn press" to={`/card?id=${r.id}`}>紹介カード</Link>
               {alt && (alt.internal
                 ? <Link className="btn press" to={alt.to}>別形態</Link>
                 : <a className="btn press" href={alt.to} target="_blank" rel="noopener noreferrer nofollow ugc">別形態</a>)}

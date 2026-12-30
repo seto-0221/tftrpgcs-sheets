@@ -1,5 +1,6 @@
 // 台帳の条件検索：能力値の下限と、持っている要素で絞る（人物だけ。界異は条件をかけると外れる）
-// URL：ab=body:5,magic:3 ／ f=kyoku,proto
+// URL：ab=body:5,magic:3 ／ f=kyoku,proto ／ bd=bg:20-80,ll:1-（予算・余暇の範囲。片側だけでもよい）
+import { budgetOf } from "./budget";
 export const AB_KEYS = [["体", "body"], ["霊", "spirit"], ["巧", "dexterity"], ["術", "magic"]];
 export const FLAGS = [
   ["exo", "祓魔術あり", (r) => (r.exorcism || []).some((x) => x?.name)],
@@ -13,8 +14,16 @@ export const parseAb = (s) => Object.fromEntries((s || "").split(",").map((p) =>
 export const writeAb = (o) => Object.entries(o).filter(([, v]) => v > 0).map(([k, v]) => `${k}:${v}`).join(",");
 export const parseFlags = (s) => (s || "").split(",").filter((k) => FLAGS.some(([x]) => x === k));
 const total = (r, k) => (r[k] === undefined || r[k] === null || r[k] === "" ? NaN : Number(r[k]) + (Number(r[`${k}_modifier`]) || 0));
-export function specMatch(x, ab, flags) {
-  if (!Object.keys(ab).length && !flags.length) return true;
+// 予算・余暇の範囲。見られない（任務歴や予算・余暇の欄が非公開・鍵付き）シートは、範囲を指定すると外れる
+export const BUDGET_KEYS = [["bg", "獲得予算", (b) => b.budget.got], ["bl", "残り予算", (b) => b.budget.left], ["lg", "獲得余暇", (b) => b.leisure.got], ["ll", "残り余暇", (b) => b.leisure.left]];
+const int = (v) => (v === "" || v === undefined || !/^-?\d{1,5}$/.test(v) ? null : Number(v));
+export const parseBd = (s) => Object.fromEntries((s || "").split(",").map((p) => p.split(":")).filter(([k]) => BUDGET_KEYS.some(([x]) => x === k))
+  .map(([k, v = ""]) => { const [lo, hi] = v.split("~"); return [k, { lo: int(lo), hi: int(hi) }]; }).filter(([, r]) => r.lo != null || r.hi != null));
+export const writeBd = (o) => Object.entries(o).filter(([, r]) => r && (r.lo != null || r.hi != null)).map(([k, r]) => `${k}:${r.lo ?? ""}~${r.hi ?? ""}`).join(",");
+export function specMatch(x, ab, flags, bd = {}) {
+  if (!Object.keys(ab).length && !flags.length && !Object.keys(bd).length) return true;
   if (x.t !== "human") return false;
-  return Object.entries(ab).every(([k, v]) => total(x.r, k) >= v) && flags.every((f) => FLAGS.find(([k]) => k === f)[2](x.r));
+  const b = Object.keys(bd).length ? budgetOf(x.r) : null;
+  return Object.entries(ab).every(([k, v]) => total(x.r, k) >= v) && flags.every((f) => FLAGS.find(([k]) => k === f)[2](x.r))
+    && Object.entries(bd).every(([k, { lo, hi }]) => { const v = BUDGET_KEYS.find(([y]) => y === k)[2](b); return v != null && (lo == null || v >= lo) && (hi == null || v <= hi); });
 }

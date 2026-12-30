@@ -942,3 +942,46 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .hsnote{min-height:36px;border:1px solid transparent;border-bottom-color:var(--rule);padding:0 6px;font-size:13px;background:#fff}
 .v2 .hsnote:hover,.v2 .hsnote:focus{border-color:var(--line)}
 .v2 .hsn{margin:0;font-size:13px;color:var(--sub)}
+
+/* ── 予算・余暇 ── */
+/* 編集：項目の行に置く予算の欄（頭に小さく「予算」） */
+.v2 .elr .bud{position:relative;flex:none;width:76px;display:block}
+.v2 .elr .bud span{position:absolute;left:7px;top:5px;font:700 10px/1 var(--jp);color:var(--sub);pointer-events:none;letter-spacing:.06em}
+.v2 .elr .bud input{width:100%;height:100%;padding:12px 6px 0 8px;text-align:right;font-family:var(--mono)}
+/* シート：項目名の後ろの予算 */
+.v2 .items .ih .ibud{flex:none;display:inline-flex;align-items:baseline;gap:3px;padding:2px 6px;border:1px solid var(--line);font-size:13px;line-height:1.2;color:var(--ink)}
+.v2 .items .ih .ibud small{font:700 10px/1 var(--jp);color:var(--sub);letter-spacing:.04em}
+/* 収支の表：獲得・使用・残り。残りを一番強く */
+.v2 .bdg{margin:0 0 10px}
+.v2 .bdt{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid var(--sumi)}
+.v2 .bdt th,.v2 .bdt td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right}
+.v2 .bdt thead th{font:500 11px/1 var(--jp);color:var(--sub);padding:8px 6px 6px}
+.v2 .bdt thead th:first-child,.v2 .bdt tbody th{width:4.5em;text-align:left}
+.v2 .bdt tbody th{font:700 14px/1 var(--jp)}
+.v2 .bdt td{font:400 22px/1 var(--mono);color:var(--sub)}
+.v2 .bdt td.left{color:var(--ink);font-size:28px;background:var(--tint);box-shadow:inset 3px 0 0 var(--sumi)}
+.v2 .bdt td.left.over{color:var(--shu);box-shadow:inset 3px 0 0 var(--shu)}
+.v2 .bdt td.left small{display:block;margin-top:4px;font:700 11px/1 var(--jp);letter-spacing:.1em}
+.v2 .bdb{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 0 0;font-size:12px;color:var(--sub)}
+.v2 .bdb span{white-space:nowrap}.v2 .bdb b{font:400 14px/1 var(--mono);color:var(--ink);margin-left:4px}
+/* 使用記録（シート） */
+.v2 .spl{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.v2 .spl li{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.v2 .spl .dt{font-size:13px;color:var(--sub)}
+.v2 .spl .mm{overflow-wrap:anywhere}
+.v2 .spl .v{display:flex;gap:10px;font-size:12px;color:var(--sub);white-space:nowrap}
+.v2 .spl .v b{font:400 16px/1 var(--mono);color:var(--ink);margin-left:3px}
+/* 使用記録（編集）：日付・内容・予算・余暇を1行に、狭い画面では2行に */
+.v2 .spe .nok{margin:8px 0 0}
+.v2 .spr{grid-template-columns:150px minmax(0,1fr) 72px 72px;align-items:end;gap:8px}
+.v2 .spr .n input{text-align:right;font-family:var(--mono);padding:0 8px}
+.v2 .spr .elb{grid-column:1/-1}
+@media(max-width:600px){.v2 .spr{grid-template-columns:repeat(2,minmax(0,1fr))}.v2 .spr .mm{grid-column:1/-1;order:-1}}
+/* 台帳：予算・余暇の範囲 */
+.v2 .bdf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 18px;margin:10px 0 6px}
+.v2 .bdr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;font-size:13px}
+.v2 .bdr span{color:var(--sub)}
+.v2 .bdr i{font-style:normal;color:var(--sub)}
+.v2 .bdr input{min-width:0;width:100%;min-height:40px;border:1px solid var(--line);border-radius:0;background:#fff;padding:0 8px;font:400 16px/1 var(--mono);text-align:right;color:var(--ink)}
+.v2 .bdr input::placeholder{font:400 12px/1 var(--jp);color:#9a9ea8}
+.v2 .bdr input:focus{outline:2px solid var(--sumi);outline-offset:-1px}

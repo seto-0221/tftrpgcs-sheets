@@ -2,6 +2,7 @@ import { useState } from "react";
 import { valuesOf, badgesOf } from "@/lib/exorcism";
 import { newId } from "@/lib/skills";
 import { VisSel, ItemVis, ItemVisMark } from "./Vis";
+import { numIn } from "@/lib/budget";
 
 const toNum = (v) => Number(String(v).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))) || 0;
 const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s.split("\n").length - 1));
@@ -14,7 +15,8 @@ const rowsOf = (s = "") => Math.min(10, Math.max(3, Math.ceil(s.length / 22) + s
 // nameAside(it, put)：名前の横に置く小さな欄（異植のチェックなど）
 // badges(it)：閉じているときに出す札。idOnAdd：追加した項目に id を付ける（祓魔術）
 // secVis / onSecVis：この欄全体の公開範囲
-export default function EditList({ label, items, onChange, withQty, attach, can, need, needText, extra, badges, badgeFirst, nameAside, idOnAdd, secVis, onSecVis }) {
+// withBudget：項目ごとに「予算」（この項目に使った予算。空欄＝記録しない）を書ける
+export default function EditList({ label, items, onChange, withQty, withBudget, attach, can, need, needText, extra, badges, badgeFirst, nameAside, idOnAdd, secVis, onSecVis }) {
   const [open, setOpen] = useState(() => new Set());
   const set = (i, k, v) => onChange(items.map((it, n) => (n === i ? { ...it, [k]: v } : it)));
   const unset = (i, k) => onChange(items.map((it, n) => { if (n !== i) return it; const c = { ...it }; delete c[k]; return c; }));
@@ -49,6 +51,8 @@ export default function EditList({ label, items, onChange, withQty, attach, can,
               {nameAside && nameAside(it, (patch) => onChange(items.map((x, n) => (n === i ? { ...x, ...patch } : x))))}
               {withQty && <input type="text" inputMode="numeric" className="qty" value={it.quantity ?? ""} placeholder="個数" aria-label="個数"
                 onChange={(e) => set(i, "quantity", e.target.value === "" ? undefined : toNum(e.target.value))} />}
+              {withBudget && <label className="bud"><span aria-hidden="true">予算</span><input type="text" inputMode="numeric" value={it.budget ?? ""} placeholder="─" aria-label={`${label} ${i + 1} に使った予算`}
+                onChange={(e) => { const v = numIn(e.target.value); v === "" ? unset(i, "budget") : set(i, "budget", v); }} /></label>}
               <button type="button" className="tg2 press" aria-expanded={on} aria-label={on ? "説明を閉じる" : "説明を開く"} onClick={() => flip(i)}><i aria-hidden="true" /></button>
             </div>
             {on ? (
