@@ -132,7 +132,7 @@ export default function V2Ledger() {
                   <label key={k}><input type="checkbox" checked={flags.includes(k)} onChange={() => setParam("f", (flags.includes(k) ? flags.filter((x) => x !== k) : [...flags, k]).join(","))} />{n}</label>
                 ))}
               </div>
-              <p className="qhelp">能力値は補正込みの値です。獲得は任務歴の合計、残りは獲得から使用（装備・特技の予算と使用記録）を引いた値です。任務歴や予算・余暇を公開していないシートは、範囲を指定すると外れます。条件をかけると人物だけに絞ります。</p>
+              <p className="qhelp">能力値は補正込みの値です。獲得は任務歴の合計、残りは獲得から成長の履歴に書いた消費を引いた値です。任務歴や予算・余暇を公開していないシートは、範囲を指定すると外れます。条件をかけると人物だけに絞ります。</p>
             </details>
           )}
           {l === "exorcist" && (

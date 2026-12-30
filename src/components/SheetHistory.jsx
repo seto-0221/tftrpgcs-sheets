@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
-import { updateSheet } from "@/lib/sheets";
+import { updateSheet, invalidateSheets } from "@/lib/sheets";
+import { addedBudget, numIn } from "@/lib/budget";
 import useSheets from "@/components/useSheets";
 import { Secret, VisMark, useSee, useLock } from "@/components/Secret";
 import { secLv, redact } from "@/lib/vis";
@@ -12,10 +13,9 @@ const NUM = { body: "体", spirit: "霊", dexterity: "巧", magic: "術", hp: "�
 const LISTS = { supply_equipment: "支給装備", offensive_implements: "攻性祭具", defensive_implements: "防性祭具", exorcism: "祓魔術", skills: "特技", secret_techniques: "奥義", ritual_seal: "式法絶印", attack_abilities: "攻撃能力", special_abilities: "特殊能力" };
 const TEXT = { name: "名前", name_furigana: "ふりがな", player_name: "PL", catchphrase: "決め台詞", age: "年齢", gender: "性別", build_method: "作成", classification: "分類", classification_custom: "分類", affiliation: "所属", affiliation_custom: "所属", rank: "号級", evasion_type: "回避種別" };
 const EDITED = { background: "背景", background_sections: "背景" };
-const OTHER = { spending: "予算・余暇の使用記録" };
 
 const show = (v) => (v === null || v === undefined || v === "" ? "なし" : String(v));
-const label = (k) => NUM[k] || NUM[k.replace(/_modifier$/, "")] && `${NUM[k.replace(/_modifier$/, "")]}の補正` || LISTS[k] || TEXT[k] || OTHER[k] || "その他の項目";
+const label = (k) => NUM[k] || NUM[k.replace(/_modifier$/, "")] && `${NUM[k.replace(/_modifier$/, "")]}の補正` || LISTS[k] || TEXT[k] || "その他の項目";
 const nameOf = (x) => x?.name || "（名前なし）";
 
 // 1件の記録 → 読める行の配列。b / a は見られる部分だけにした「前」と「後」
@@ -52,9 +52,11 @@ export default function SheetHistory({ t, r, isOwner }) {
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState(false);
   const level = secLv(r, "history");
+  // 消費した予算・余暇（人物だけ）。予算・余暇の欄が見られる人にだけ出す
+  const budgetOn = t === "human" && see(secLv(r, "budget"));
   const load = async () => {
     setBusy(true);
-    const { data: rows, error } = await supabase.from("sheet_history").select("id,at,before,after,edited,note").eq("sheet_id", r.id).order("at", { ascending: false }).limit(200);
+    const { data: rows, error } = await supabase.from("sheet_history").select("id,at,before,after,edited,note,spent_budget,spent_leisure").eq("sheet_id", r.id).order("at", { ascending: false }).limit(200);
     setBusy(false);
     if (error) return toast.error("成長の履歴を読めませんでした");
     setList(rows || []);
@@ -73,20 +75,25 @@ export default function SheetHistory({ t, r, isOwner }) {
   const rows = list.map((h) => {
     const keys = [...new Set([...Object.keys(h.before || {}), ...Object.keys(h.after || {})])];
     const b = redact({ ...r, ...h.before, vis: r.vis }, ctx), a = redact({ ...r, ...h.after, vis: r.vis }, ctx);
-    return { ...h, ls: lines(keys, b, a, h.edited) };
-  }).filter((h) => h.ls.length);
+    return { ...h, ls: lines(keys, b, a, h.edited), hint: budgetOn ? addedBudget(b, a) : null };
+  }).filter((h) => h.ls.length || h.spent_budget != null || h.spent_leisure != null);
 
   const own = () => data?.items.find((z) => z.r.id === r.id)?.r;
   const patch = async (h, v) => {
     const { error } = await supabase.from("sheet_history").update(v).eq("id", h.id);
     if (error) return toast.error("直せませんでした");
     setList((xs) => xs.map((x) => (x.id === h.id ? { ...x, ...v } : x)).sort((p, q) => new Date(q.at) - new Date(p.at)));
+    if ("spent_budget" in v || "spent_leisure" in v) invalidateSheets(); // 残予算・残余暇を数え直したシートを読み直す
   };
+  // 消費の欄：空欄は「書かない」。離れたときに保存する
+  const spent = (h, k, raw) => { const v = numIn(raw, true); const nv = v === "" || v === "-" ? null : Math.max(-9999, Math.min(9999, v)); if (nv !== (h[k] ?? null)) patch(h, { [k]: nv }); };
   const del = async (h) => {
-    if (!window.confirm(`${fmt(h.at)} の記録を消します。シートの中身は変わりません。`)) return;
+    const has = h.spent_budget != null || h.spent_leisure != null;
+    if (!window.confirm(`${fmt(h.at)} の記録を消します。シートの中身は変わりません。${has ? "\nこの記録に書いた消費（予算・余暇）も、合計から外れます。" : ""}`)) return;
     const { error } = await supabase.from("sheet_history").delete().eq("id", h.id);
     if (error) return toast.error("消せませんでした");
     setList((xs) => xs.filter((x) => x.id !== h.id));
+    if (h.spent_budget != null || h.spent_leisure != null) invalidateSheets();
   };
   const restore = async (h) => {
     const cur = own();
@@ -119,6 +126,16 @@ export default function SheetHistory({ t, r, isOwner }) {
               {isOwner
                 ? <input className="hsnote" defaultValue={h.note || ""} maxLength={200} placeholder="メモ（例：〇〇の任務のあとで成長）" aria-label="記録のメモ" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== (h.note || null)) patch(h, { note: v }); }} />
                 : h.note && <p className="hsn">{h.note}</p>}
+              {budgetOn && (isOwner ? (
+                <div className="hssp">
+                  <span>消費</span>
+                  <label>予算<input type="text" inputMode="numeric" className="num" defaultValue={h.spent_budget ?? ""} key={`b${h.spent_budget}`} placeholder="─" aria-label="この記録で消費した予算" onBlur={(e) => spent(h, "spent_budget", e.target.value)} /></label>
+                  <label>余暇<input type="text" inputMode="numeric" className="num" defaultValue={h.spent_leisure ?? ""} key={`l${h.spent_leisure}`} placeholder="─" aria-label="この記録で消費した余暇" onBlur={(e) => spent(h, "spent_leisure", e.target.value)} /></label>
+                  {h.hint?.sum > 0 && <p className="hshint">目安：{h.hint.names.join("、")}{h.spent_budget == null && <button type="button" onClick={() => patch(h, { spent_budget: h.hint.sum })}>予算に{h.hint.sum}を入れる</button>}</p>}
+                </div>
+              ) : (h.spent_budget != null || h.spent_leisure != null) && (
+                <p className="hssp ro"><span>消費</span>{h.spent_budget != null && <>予算<b className="num">{h.spent_budget}</b></>}{h.spent_leisure != null && <>余暇<b className="num">{h.spent_leisure}</b></>}</p>
+              ))}
             </li>
           ))}
         </ol>

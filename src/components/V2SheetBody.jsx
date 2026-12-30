@@ -16,7 +16,7 @@ import Linkify from "@/components/Linkify";
 import SheetHistory from "@/components/SheetHistory";
 import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
 import { BUDGET_KEYS, hasBudget, budgetOf } from "@/lib/budget";
-import { BudgetPanel, SpendList } from "@/components/budget/Budget";
+import { BudgetPanel } from "@/components/budget/Budget";
 
 // 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
 const ORDER = ["implant", "prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
@@ -115,7 +115,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
   const sec = kai ? null : humanSecondary(r); // 分類の補正と個別の補正を含んだ最終値
   // 予算・余暇：何か書いてあるときだけ出す（獲得・項目の予算・使用記録のどれか）
   const bud = kai ? null : budgetOf(r);
-  const showBudget = !kai && ((bud.got && (bud.got.budget || bud.got.leisure)) || bud.items?.by.some((p) => p.n) || r.spending?.length > 0 || secLv(r, "budget") !== "public");
+  const showBudget = !kai && ((bud.got && (bud.got.budget || bud.got.leisure)) || r.spent_total || secLv(r, "budget") !== "public");
   // 同行者の名前と、このシートを同行者に入れている記録（持ち主が隠したものは、持ち主にだけ薄く出す）
   const nameOf = (aid) => { const y = data?.items.find((z) => z.r.id === aid); return y ? { t: y.t, r: y.view || y.r } : null; };
   const hidden = Array.isArray(r.hidden_allies) ? r.hidden_allies : [];
@@ -180,7 +180,6 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
           {!see(secLv(r, "budget")) ? <Secret level={secLv(r, "budget")} block /> : (
             <>
               <BudgetPanel r={see(secLv(r, "log")) ? r : { ...r, _hid: { ...r._hid, log: true } }} />
-              <SpendList items={r.spending} />
             </>
           )}
         </>

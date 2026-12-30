@@ -21,7 +21,7 @@ import EditScenarios from "@/components/edit/EditScenarios";
 import EditBackground from "@/components/edit/EditBackground";
 import EditTags from "@/components/edit/EditTags";
 import EditDanger from "@/components/edit/EditDanger";
-import { EditSpending } from "@/components/budget/Budget";
+import { EditBudget } from "@/components/budget/Budget";
 import { BUDGET_KEYS } from "@/lib/budget";
 import { removeImages } from "@/lib/images";
 import { imgsOf, sheetPath, getSheet, updateSheet } from "@/lib/sheets";
@@ -206,7 +206,7 @@ export default function V2Edit() {
                 <EditScenarios items={d.played_scenarios || []} selfId={d.id || id} onChange={(v) => set("played_scenarios", v)} />
                 <h3 className="bar">BUDGET<span>予算・余暇</span></h3>
                 <VisRow d={d} set={set} sec="budget" label="予算・余暇" />
-                <EditSpending d={d} set={set} />
+                <EditBudget d={d} />
               </>
             )}
             <h3 className="bar">GROWTH<span>成長の履歴</span></h3>

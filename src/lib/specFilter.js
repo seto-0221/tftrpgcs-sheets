@@ -14,7 +14,7 @@ export const parseAb = (s) => Object.fromEntries((s || "").split(",").map((p) =>
 export const writeAb = (o) => Object.entries(o).filter(([, v]) => v > 0).map(([k, v]) => `${k}:${v}`).join(",");
 export const parseFlags = (s) => (s || "").split(",").filter((k) => FLAGS.some(([x]) => x === k));
 const total = (r, k) => (r[k] === undefined || r[k] === null || r[k] === "" ? NaN : Number(r[k]) + (Number(r[`${k}_modifier`]) || 0));
-// 予算・余暇の範囲。見られない（任務歴や予算・余暇の欄が非公開・鍵付き）シートは、範囲を指定すると外れる
+// 予算・余暇の範囲（残り＝任務歴の獲得 − 成長の履歴の消費）。見られない（任務歴や予算・余暇の欄が非公開・鍵付き）シートは、範囲を指定すると外れる
 export const BUDGET_KEYS = [["bg", "獲得予算", (b) => b.budget.got], ["bl", "残り予算", (b) => b.budget.left], ["lg", "獲得余暇", (b) => b.leisure.got], ["ll", "残り余暇", (b) => b.leisure.left]];
 const int = (v) => (v === "" || v === undefined || !/^-?\d{1,5}$/.test(v) ? null : Number(v));
 export const parseBd = (s) => Object.fromEntries((s || "").split(",").map((p) => p.split(":")).filter(([k]) => BUDGET_KEYS.some(([x]) => x === k))

@@ -111,7 +111,7 @@ function ApplyBox({ m, data, mineApps, busy, act, full }) {
             <label className="fl">GMへのひとこと（任意）<textarea rows={3} maxLength={500} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="GMにだけ見えます" /></label>
             {full && <p className="nok">定員に達しています。申請はできますが、承認されるとは限りません。</p>}
             <button type="button" className="btn fill press" disabled={busy || !sheet} onClick={() => act(async () => { await apply(m.id, sheet, msg); setSheet(""); setMsg(""); }, "申請しました。GMの返事を待ってください")}>申請する</button>
-            <p className="nok">名前は参加者として公開されます。承認されると、このシートの任務歴に記録が入ります。</p>
+            <p className="nok">名前は参加者として公開されます。承認されると、このシートの任務歴に記録と報酬の予算・余暇が入ります。</p>
           </div>
         )}
     </section>

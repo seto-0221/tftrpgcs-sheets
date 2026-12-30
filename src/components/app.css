@@ -965,19 +965,16 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .bdt td.left small{display:block;margin-top:4px;font:700 11px/1 var(--jp);letter-spacing:.1em}
 .v2 .bdb{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 0 0;font-size:12px;color:var(--sub)}
 .v2 .bdb span{white-space:nowrap}.v2 .bdb b{font:400 14px/1 var(--mono);color:var(--ink);margin-left:4px}
-/* 使用記録（シート） */
-.v2 .spl{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
-.v2 .spl li{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.v2 .spl .dt{font-size:13px;color:var(--sub)}
-.v2 .spl .mm{overflow-wrap:anywhere}
-.v2 .spl .v{display:flex;gap:10px;font-size:12px;color:var(--sub);white-space:nowrap}
-.v2 .spl .v b{font:400 16px/1 var(--mono);color:var(--ink);margin-left:3px}
-/* 使用記録（編集）：日付・内容・予算・余暇を1行に、狭い画面では2行に */
 .v2 .spe .nok{margin:8px 0 0}
-.v2 .spr{grid-template-columns:150px minmax(0,1fr) 72px 72px;align-items:end;gap:8px}
-.v2 .spr .n input{text-align:right;font-family:var(--mono);padding:0 8px}
-.v2 .spr .elb{grid-column:1/-1}
-@media(max-width:600px){.v2 .spr{grid-template-columns:repeat(2,minmax(0,1fr))}.v2 .spr .mm{grid-column:1/-1;order:-1}}
+/* 成長の履歴：記録ごとの消費（予算・余暇） */
+.v2 .hssp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--sub)}
+.v2 .hssp>span{font-weight:700;color:var(--ink)}
+.v2 .hssp label{display:inline-flex;align-items:center;gap:6px}
+.v2 .hssp input{width:76px;min-height:40px;border:1px solid var(--line);border-radius:0;background:#fff;padding:0 8px;font-size:16px;text-align:right;color:var(--ink)}
+.v2 .hssp input:focus{outline:2px solid var(--sumi);outline-offset:-1px}
+.v2 .hssp.ro{margin:0}.v2 .hssp.ro b{font:400 16px/1 var(--mono);color:var(--ink);margin:0 10px 0 3px}
+.v2 .hshint{flex-basis:100%;margin:0;font-size:12px;color:var(--sub)}
+.v2 .hshint button{margin-left:8px;min-height:32px;padding:0 10px;border:1px solid var(--sumi);background:#fff;font-size:12px;color:var(--ink);cursor:pointer}
 /* 台帳：予算・余暇の範囲 */
 .v2 .bdf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 18px;margin:10px 0 6px}
 .v2 .bdr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;font-size:13px}
