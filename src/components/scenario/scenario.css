@@ -434,3 +434,14 @@ em.bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled
   .scp-toc button.on{border-left-color:var(--ink);color:var(--ink);font-weight:700}
   .scp-jump{display:none}
 }
+/* 上の帯に、起票・公開と書き出す をいつも出す */
+.sc-top{grid-template-columns:auto minmax(0,1fr) auto auto 7.5em}
+.sc-topact{display:inline-flex;gap:6px}
+.sc-topact button{min-height:40px;padding:0 12px;border:1px solid var(--line);background:#fff;font:700 14px/1 var(--jp);color:var(--ink);cursor:pointer;white-space:nowrap;transition:border-color .12s,background-color .12s}
+.sc-topact button:hover{border-color:var(--ink)}
+.sc-topact button.on{border-color:var(--ink);background:#f3f4f6}
+.sc-topact button:active{transform:scale(.96)}
+@media(max-width:900px){.sc-top{grid-template-columns:auto minmax(0,1fr) 7.5em}.sc-ed .sc-top .sc-title{grid-column:2/-1}.sc-top .sc-mode{grid-column:1/2}.sc-topact{grid-column:2/3;justify-self:start}}
+@media(max-width:700px){.sc-top{grid-template-columns:auto minmax(0,1fr) auto}.sc-top>a,.sc-ed .sc-top .sc-title{grid-column:1/-1}.sc-top .sc-mode{grid-column:1/2}.sc-topact{grid-column:2/3}.sc-saved{grid-column:3/4}}
+@media(max-width:700px){.sc-top>a{grid-column:1/3;grid-row:1}.sc-saved{grid-column:3/4;grid-row:1}.sc-ed .sc-top .sc-title{grid-row:2}.sc-top .sc-mode{grid-row:3}.sc-topact{grid-column:2/-1;grid-row:3}}
+@media(max-width:380px){.sc-topact button,.sc-mode button{padding:0 9px;font-size:13px}.sc-mode button{min-width:0}}

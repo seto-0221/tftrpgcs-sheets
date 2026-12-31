@@ -401,6 +401,10 @@ function Editor({ id }) {
           <button type="button" aria-pressed={!play} className={play ? "" : "on"} onClick={() => setPlay(false)}>書く</button>
           <button type="button" aria-pressed={play} className={play ? "on" : ""} onClick={() => setPlay(true)}>進行</button>
         </div>
+        <div className="sc-topact">
+          <button type="button" className={view === "share" ? "on" : ""} onClick={() => { setPlay(false); setView("share"); }}>起票・公開</button>
+          <button type="button" className={view === "export" ? "on" : ""} onClick={() => { setPlay(false); setView("export"); }}>書き出す</button>
+        </div>
         <span className={`sc-saved${saved ? "" : " ing"}`} role="status"><i aria-hidden="true" />{saved ? "保存済み" : "保存中"}</span>
       </div>
       {!play && <Toolbar field={field} onFind={() => setModal("find")} onHistory={() => setModal("history")} />}
