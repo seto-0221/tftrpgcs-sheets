@@ -983,3 +983,4 @@ min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:v
 .v2 .bdr input{min-width:0;width:100%;min-height:40px;border:1px solid var(--line);border-radius:0;background:#fff;padding:0 8px;font:400 16px/1 var(--mono);text-align:right;color:var(--ink)}
 .v2 .bdr input::placeholder{font:400 12px/1 var(--jp);color:#9a9ea8}
 .v2 .bdr input:focus{outline:2px solid var(--sumi);outline-offset:-1px}
+.v2 .ptyt .who .th{position:relative}
