@@ -19,6 +19,7 @@ const Missions = lazy(() => import("./pages/Missions"));
 const Card = lazy(() => import("./pages/Card"));
 const MapPage = lazy(() => import("./pages/Map"));
 const ScenarioPage = lazy(() => import("./pages/Scenario"));
+const ScenariosPage = lazy(() => import("./pages/Scenarios"));
 import V2Frame from "./components/V2Frame";
 import V2Loading from "@/components/V2Loading";
 
@@ -59,6 +60,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/card" element={<Card />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/scenario" element={<ScenarioPage />} />
+        <Route path="/scenarios" element={<ScenariosPage />} />
         <Route path="/claim" element={<Claim />} />
         <Route path="/terms" element={<Policy kind="terms" />} />
         <Route path="/privacy" element={<Policy kind="privacy" />} />

@@ -401,3 +401,36 @@ em.bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled
 .pl-rels span{color:var(--sub);font-weight:700}
 .pl-rels em{font-style:normal;color:#3c3f48;margin-left:6px}
 .pl-wide{max-width:none}
+/* 起票・公開 */
+.sc-shareln{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;margin:0 0 14px;border:1px solid var(--ink);border-left-width:4px;font-size:14px;font-weight:700}
+.sc-pub{display:grid;gap:8px;margin-top:18px;padding:14px;border:1px solid var(--line)}
+.sc-pubh{display:flex;align-items:center;gap:8px}.sc-pubh b{font-size:15px}
+.sc-chk small{flex-basis:100%;font-size:12px;color:var(--sub);margin-left:28px}
+.sc-publink{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;word-break:break-all}
+/* 公開シナリオ */
+.scp-list{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.scp-card{display:grid;gap:8px;text-decoration:none;color:inherit;border:1px solid var(--line);transition:border-color .12s}
+.scp-card:hover{border-color:var(--ink)}
+.scp-card:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.scp-th{display:block;aspect-ratio:16/9;background:#f3f4f6;overflow:hidden}
+.scp-th img{width:100%;height:100%;object-fit:cover;display:block}
+.scp-th i{display:grid;place-items:center;height:100%;font:400 11px/1 var(--mono);font-style:normal;color:var(--sub);letter-spacing:.08em}
+.scp-tx{display:grid;gap:4px;padding:0 12px 12px}
+.scp-tx b{font-size:16px;line-height:1.4;text-wrap:balance}
+.scp-tx small{font-size:12px;color:var(--sub)}
+.scp-sum{font-size:13px;line-height:1.7;color:#3c3f48;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.scp-read{padding-top:18px;padding-bottom:40px}
+.scp-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid var(--ink)}
+.scp-top p{margin:0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;flex:1 1 16em}
+.scp-top b{font-size:20px}.scp-top small{font-size:12px;color:var(--sub)}
+.scp-body{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.scp-toc{display:none}
+.scp-jump{margin-bottom:14px}
+@media(min-width:1000px){
+  .scp-body{grid-template-columns:220px minmax(0,1fr)}
+  .scp-toc{display:grid;align-content:start;gap:2px;position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto}
+  .scp-toc button{text-align:left;min-height:36px;padding:4px 10px;border:0;border-left:2px solid transparent;background:none;font-size:13px;color:var(--sub);cursor:pointer}
+  .scp-toc button:hover{color:var(--ink)}
+  .scp-toc button.on{border-left-color:var(--ink);color:var(--ink);font-weight:700}
+  .scp-jump{display:none}
+}

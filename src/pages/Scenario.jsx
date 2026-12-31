@@ -17,6 +17,7 @@ import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fil
 import { FlowView, PlotView } from "@/components/scenario/Diagrams";
 import { urlOk, siteOf } from "@/lib/links";
 import { DRAFT_KEY } from "@/components/mission/MissionForm";
+import { publish, getMine, setListed, unpublish, countImages, publicPath } from "@/lib/scenario/publish";
 import PlayView from "@/components/scenario/Play";
 
 
@@ -57,6 +58,7 @@ function List() {
   return (
     <div className="wrap sc-list">
       <h1>作戦立案</h1>
+      <p className="sc-note"><Link className="ulink" to="/scenarios">公開シナリオを読む →</Link></p>
       <p className="sc-lead">タクティカル祓魔師TRPGのシナリオを、公式の作法（ブリーフィング→ミッション→査定、描写・解説・処理・台詞）で書けます。セッション中は「進行」に切り替えて読みながら回せて、テキスト・pixiv・印刷にも書き出せます。</p>
       <p className="sc-note sc-local">書いたシナリオは、この端末のブラウザにだけ保存されます（サーバーには送られず、ログインも要りません）。別の端末で続きを書くときや控えを取るときは、「書き出す」の「シナリオファイル」で保存してください。ブラウザのデータを消すと、シナリオも消えます。</p>
       <div className="sc-acts">
@@ -380,6 +382,7 @@ function Editor({ id }) {
           {p.key === "assess" && <button type="button" className={view === "rewards" ? "on" : ""} onClick={() => setView("rewards")}><span className="num">¥</span>報酬・評価</button>}
         </div>
       ))}
+      <button type="button" className={`sc-ex${view === "share" ? " on" : ""}`} onClick={() => setView("share")}>起票・公開</button>
       <button type="button" className={`sc-ex${view === "export" ? " on" : ""}`} onClick={() => setView("export")}>書き出す</button>
     </nav>
   );
@@ -387,7 +390,7 @@ function Editor({ id }) {
     ...s.chapters.filter((c) => c.phase === p.key).map((c) => [c.id, `${chapterLabel(s, c)}`]),
     ...(p.key === "briefing" && s.meta.spotPlanning ? [["planning", "プランニングフェイズ"]] : []),
     ...(p.key === "assess" ? [["rewards", "報酬・評価"]] : []),
-  ]), ["export", "書き出す"]];
+  ]), ["share", "起票・公開"], ["export", "書き出す"]];
 
   return (
     <div className={`sc-ed${play ? " sc-playing" : ""}`}>
@@ -407,13 +410,14 @@ function Editor({ id }) {
         <aside className="sc-side">{outline}</aside>
         <select className="sc-jump" value={view} onChange={(e) => setView(e.target.value)} aria-label="開く場所">{allViews.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
         {play ? <main className="sc-main"><PlayView s={s} view={view} setView={setView} /></main> : <main className="sc-main" onFocus={(e) => { const t = e.target; if (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (!t.type || t.type === "text" || t.type === "search"))) field.current = t; }}>
-          {view === "meta" && <MetaView s={s} setMeta={setMeta} up={up} />}
+          {view === "meta" && <MetaView s={s} setMeta={setMeta} up={up} setView={setView} />}
           {view === "background" && <section className="sc-sec"><h2>シナリオ背景<small>GM向け：事件の真相、裏で起きていること</small></h2><Area rows={10} value={s.background} onChange={(v) => up((x) => ({ ...x, background: v }))} placeholder="PLには明かさない、事件の経緯や真相" /></section>}
           {view === "npcs" && <NpcView s={s} up={up} />}
           {view === "enemies" && <EnemyView s={s} up={up} />}
           {view === "planning" && <PlanningView s={s} up={up} />}
           {view === "rewards" && <RewardView s={s} up={up} />}
           {view === "export" && <ExportView s={s} />}
+          {view === "share" && <ShareView s={s} />}
           {view === "flow" && <FlowView s={s} setView={setView} />}
           {view === "plot" && <PlotView s={s} up={up} Area={Area} Mini={Mini} />}
           {ch && <ChapterView key={ch.id} s={s} ch={ch} up={up} setView={setView} focusId={focusId} setFocusId={setFocusId} />}
@@ -423,11 +427,12 @@ function Editor({ id }) {
   );
 }
 
-function MetaView({ s, setMeta, up }) {
+function MetaView({ s, setMeta, up, setView }) {
   const m = s.meta;
   return (
     <section className="sc-sec">
       <h2>概要・レギュレーション</h2>
+      <div className="sc-shareln"><span>このシナリオで募集を出す・サイトで公開する</span><button type="button" className="btn press" onClick={() => setView("share")}>起票・公開へ</button></div>
       <h3>サムネイル<small className="sc-h3s">一覧や印刷の表紙に入ります。横長（16:9くらい）がおすすめ</small></h3>
       <ImageBlock b={s.thumb || {}} set={(patch) => up((x) => ({ ...x, thumb: { ...(x.thumb || {}), ...patch } }))} />
       {s.thumb?.src && <button type="button" className="sc-link" onClick={() => up((x) => ({ ...x, thumb: { src: "", img: "", url: "", map: "", floor: "" } }))}>サムネイルを外す</button>}
@@ -756,6 +761,84 @@ function ChapterView({ s, ch, up, setView, focusId, setFocusId }) {
   );
 }
 
+// 任務依頼票の下書きを渡して、起票画面へ
+async function goMission(s, nav) {
+  const m = s.meta, r = s.rewards || {};
+  const n = String(m.pcs || "").match(/\d+/)?.[0];
+  const budget = String(r.items?.[0]?.budget || "").match(/^\d{1,3}$/)?.[0] || "";
+  const leisure = String(r.leisure || "").match(/^\d{1,3}$/)?.[0] || "";
+  const link = (s.links || []).find((l) => urlOk(l.url))?.url || "";
+  const conditions = [`PC：${m.pcs}`, `作成：${m.build}`, `難易度：${m.diff}`, `キャラロスト：${m.lost}`, m.time && `予定プレイ時間：${m.time}`, s.regulation?.trim()].filter(Boolean).join("\n").slice(0, 1000);
+  let thumb = "";
+  if (s.thumb?.src) { try { thumb = (await imageDataOf(s.thumb)) || ""; } catch { /* 画像なしで続ける */ } }
+  const draft = { at: Date.now(), title: s.title.slice(0, 80), scenario_name: s.title.slice(0, 80), summary: (s.trailer || "").slice(0, 4000), conditions, slots: n && Number(n) <= 12 ? n : "", reward_budget: budget, reward_leisure: leisure, scenario_url: link, thumb };
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
+  catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, thumb: "" })); toast("サムネイルが大きすぎたので、画像は依頼票で選び直してください"); } catch { return toast.error("下書きを渡せませんでした"); } }
+  nav("/missions?new=1");
+  }
+
+// 起票・公開：このシナリオで募集を出す／サイトで公開する
+function ShareView({ s }) {
+  const nav = useNavigate();
+  return (
+    <section className="sc-sec">
+      <h2>起票・公開</h2>
+      <div className="sc-mis">
+        <div><b>任務依頼票を起票する</b><small>このシナリオでPLを募集します。シナリオ名・あらすじ・PC数・レギュレーション・報酬・サムネイル・掲載先を依頼票に写し、起票の画面を開きます。中身を確かめてから起票してください（ログインが要ります）。</small></div>
+        <button type="button" className="btn fill press" onClick={() => goMission(s, nav)}>依頼票に写す</button>
+      </div>
+      <PublishPanel s={s} />
+    </section>
+  );
+}
+
+function PublishPanel({ s }) {
+  const { user, ready } = useSession();
+  const [pub, setPub] = useState(undefined); // undefined：確認中、null：未公開
+  const [listed, setListedS] = useState(true);
+  const [author, setAuthor] = useState(() => { try { return localStorage.getItem("tfcs.scn.author") || ""; } catch { return ""; } });
+  const [busy, setBusy] = useState("");
+  useEffect(() => { if (!ready) return; if (!user) { setPub(null); return; } getMine(s.id).then((r) => { setPub(r); if (r) { setListedS(r.listed); if (r.author) setAuthor(r.author); } }, () => setPub(null)); }, [ready, user, s.id]);
+  const url = pub ? `${location.origin}${publicPath(pub.id)}` : "";
+  const n = countImages(s);
+  const go = async () => {
+    if (!pub && !window.confirm(`「${s.title}」をサイトで公開します。${listed ? "公開シナリオの一覧に載り、誰でも読めます。" : "リンクを知っている人だけが読めます。"}GMメモと、テーマ・プロット・相関図の下書きは公開しません。${n ? `画像${n}枚もサイトに上げます。` : ""}`)) return;
+    setBusy("公開しています…");
+    try { localStorage.setItem("tfcs.scn.author", author); } catch { /* 続ける */ }
+    try {
+      const r = await publish(s, { listed, author }, (i, t) => setBusy(`画像を上げています（${i}/${t}）…`));
+      setPub(r); toast.success(pub ? "公開中の内容を、今の版に更新しました" : "公開しました");
+    } catch (e) { toast.error(e.message || "公開できませんでした"); } finally { setBusy(""); }
+  };
+  const toggle = async (v) => {
+    setListedS(v);
+    if (!pub) return;
+    try { await setListed(pub.id, v); setPub({ ...pub, listed: v }); toast.success(v ? "一覧に載せました" : "一覧から外しました（リンクからは読めます）"); } catch { setListedS(!v); toast.error("切り替えられませんでした"); }
+  };
+  const down = async () => {
+    if (!window.confirm("公開をやめます。リンクからも一覧からも読めなくなり、公開のために上げた画像も消えます。端末の中のシナリオはそのまま残ります。")) return;
+    setBusy("取り下げています…");
+    try { await unpublish(s.id); setPub(null); toast.success("公開をやめました"); } catch { toast.error("取り下げられませんでした"); } finally { setBusy(""); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success("URLをコピーしました"); } catch { toast.error("コピーできませんでした"); } };
+  return (
+    <div className="sc-pub">
+      <div className="sc-pubh"><b>サイトで公開する</b>{pub && <span className="sc-tag">{pub.listed ? "一覧に掲載中" : "リンクのみで公開中"}</span>}</div>
+      <p className="sc-note">シナリオを読む画面（進行モードと同じ見た目）をサイトに置きます。GMメモと、テーマ・プロット・相関図の下書きは公開しません。挿入した画像も一緒に上げます（{n}枚、30枚まで）。</p>
+      {!ready || pub === undefined ? <p className="sc-note">確認しています…</p> : !user ? <p className="sc-note">公開するには<Link className="ulink" to={`/login?next=${encodeURIComponent(`/scenario?id=${s.id}`)}`}>ログイン</Link>してください。</p> : <>
+        <label className="sc-chk"><input type="checkbox" checked={listed} onChange={(e) => toggle(e.target.checked)} />公開シナリオの一覧に載せる<small>外すと、リンクを知っている人だけが読めます</small></label>
+        <Field label="作者名（任意）"><input value={author} maxLength={40} onChange={(e) => setAuthor(e.target.value)} placeholder="一覧と読む画面に出ます" /></Field>
+        {pub && <div className="sc-publink"><a href={url} target="_blank" rel="noopener noreferrer" className="ulink">{url}</a><button type="button" className="btn press" onClick={copy}>URLをコピー</button></div>}
+        <div className="sc-acts">
+          <button type="button" className="btn fill press" onClick={go} disabled={!!busy}>{busy || (pub ? "今の版で更新する" : "公開する")}</button>
+          {pub && <button type="button" className="btn press" onClick={down} disabled={!!busy}>公開をやめる</button>}
+        </div>
+        {pub && <p className="sc-note">端末で直した内容は、「今の版で更新する」を押すまで公開中のものには反映されません。</p>}
+      </>}
+    </div>
+  );
+}
+
 function ExportView({ s }) {
   const [mode, setMode] = useState("text");
   const text = useMemo(() => scenarioText(s, mode), [s, mode]);
@@ -769,21 +852,6 @@ function ExportView({ s }) {
     setTimeout(() => w.print(), 900);
   };
   const saveFile = async () => download(scenarioJson(s, await collectImages(s)), fileName(s, "tfscenario.json"), "application/json");
-  const nav = useNavigate();
-  const toMission = async () => {
-    const m = s.meta, r = s.rewards || {};
-    const n = String(m.pcs || "").match(/\d+/)?.[0];
-    const budget = String(r.items?.[0]?.budget || "").match(/^\d{1,3}$/)?.[0] || "";
-    const leisure = String(r.leisure || "").match(/^\d{1,3}$/)?.[0] || "";
-    const link = (s.links || []).find((l) => urlOk(l.url))?.url || "";
-    const conditions = [`PC：${m.pcs}`, `作成：${m.build}`, `難易度：${m.diff}`, `キャラロスト：${m.lost}`, m.time && `予定プレイ時間：${m.time}`, s.regulation?.trim()].filter(Boolean).join("\n").slice(0, 1000);
-    let thumb = "";
-    if (s.thumb?.src) { try { thumb = (await imageDataOf(s.thumb)) || ""; } catch { /* 画像なしで続ける */ } }
-    const draft = { at: Date.now(), title: s.title.slice(0, 80), scenario_name: s.title.slice(0, 80), summary: (s.trailer || "").slice(0, 4000), conditions, slots: n && Number(n) <= 12 ? n : "", reward_budget: budget, reward_leisure: leisure, scenario_url: link, thumb };
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
-    catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, thumb: "" })); toast("サムネイルが大きすぎたので、画像は依頼票で選び直してください"); } catch { return toast.error("下書きを渡せませんでした"); } }
-    nav("/missions?new=1");
-  };
   const sceneZip = async () => {
     const z = await sceneImagesZip(s, await collectImages(s));
     if (!z) return toast("画像ブロックに画像が入っていません");
@@ -794,10 +862,6 @@ function ExportView({ s }) {
   return (
     <section className="sc-sec">
       <h2>書き出す</h2>
-      <div className="sc-mis">
-        <div><b>任務依頼票を起票する</b><small>シナリオ名・あらすじ・PC数・レギュレーション・報酬・サムネイル・掲載先を、依頼票に写します。起票の前に中身を確かめられます（ログインが要ります）。</small></div>
-        <button type="button" className="btn fill press" onClick={toMission}>依頼票に写す</button>
-      </div>
       <div className="sc-seg">{Object.entries(modes).map(([k, [n]]) => <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => setMode(k)}>{n}</button>)}</div>
       <p className="sc-note">{mode === "text" ? "見出しを■◆◇で付けた汎用のテキスト。TALTOの本文などに。画像は［画像：キャプション］の目印になります。" : mode === "md" ? "Markdownの見出し付き。対応しているエディタやGitHubに。" : "pixivの [chapter:] で目次ができ、フェイズごとに [newpage] で改ページします。"}</p>
       <div className="sc-acts">

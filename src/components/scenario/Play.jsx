@@ -127,7 +127,9 @@ function RelList({ rels, nameOf }) {
 
 export default function PlayView({ s, view, setView }) {
   // 読む順番：概要 → 背景 → 登場人物 → エネミー → 相関図 → 章（ブリーフィングの後にプランニング）→ 報酬
-  const pages = [["meta", "概要"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ["plot", "テーマ・プロット・相関図"]];
+  const pl = s.plot || {};
+  const hasPlot = [pl.theme, pl.goal].some(has) || (pl.beats || []).length || (pl.rels || []).length;
+  const pages = [["meta", "概要"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ...(hasPlot ? [["plot", "テーマ・プロット・相関図"]] : [])];
   for (const p of PHASES) {
     for (const c of s.chapters.filter((x) => x.phase === p.key)) pages.push([c.id, chapterLabel(s, c)]);
     if (p.key === "briefing" && s.meta.spotPlanning) pages.push(["planning", "プランニングフェイズ"]);
