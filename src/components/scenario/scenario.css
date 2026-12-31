@@ -385,3 +385,19 @@ em.bt{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled
 .sc-mis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--ink);border-left-width:4px}
 .sc-mis>div{display:grid;gap:4px}.sc-mis b{font-size:15px}.sc-mis small{font-size:12px;line-height:1.7;color:var(--sub)}
 @media(max-width:600px){.sc-mis{grid-template-columns:minmax(0,1fr)}}
+.sc-rel{grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto minmax(0,1fr) auto}
+.sc-relar{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+@media(max-width:600px){.sc-rel{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}.sc-rel input{grid-column:1/-1;grid-row:2}.sc-rel .sc-relar:first-of-type{display:none}}
+/* 進行モードの追加ページ */
+.pl-meta{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(10em,1fr));gap:0 16px;border-top:1px solid var(--line)}
+.pl-meta>div{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pl-meta dt{font-size:12px;font-weight:700;color:var(--sub);min-width:5em}.pl-meta dd{margin:0}
+.pl-en{display:grid;gap:6px}
+.pl-s small{margin-left:10px;font-size:12px;color:var(--sub)}
+.pl-beats{margin:0;padding-left:1.4em;display:grid;gap:8px;font-size:15px}
+.pl-beats li{line-height:1.7}.pl-beats b{display:block}
+.pl-rels{list-style:none;margin:0;padding:0;display:grid}
+.pl-rels li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pl-rels span{color:var(--sub);font-weight:700}
+.pl-rels em{font-style:normal;color:#3c3f48;margin-left:6px}
+.pl-wide{max-width:none}

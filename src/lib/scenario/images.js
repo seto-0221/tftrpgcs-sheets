@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { getImage, putImage } from "./store";
 import { getMap } from "@/lib/map/store";
-import { drawBoard } from "@/lib/map/render";
+import { renderFloor } from "@/lib/map/export";
 
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; });
 const toBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
@@ -29,10 +29,8 @@ export async function renderMapFloor(mapId, floorId, cell = 48) {
   const m = await getMap(mapId);
   if (!m) return null;
   const f = m.floors.find((x) => x.id === floorId) || m.floors[0];
-  const under = f.under?.src ? await loadImg(f.under.src).catch(() => null) : null;
-  const c = document.createElement("canvas");
-  c.width = m.w * cell; c.height = m.h * cell;
-  drawBoard(c.getContext("2d"), m, f, cell, { underImg: under });
+  // 作戦図の「図面」書き出しと同じ見た目（座標と表題欄つき、書体の読み込みを待ってから描く）
+  const c = await renderFloor(m, f, cell, true);
   return { url: c.toDataURL("image/png"), name: `${m.name} ${f.name}` };
 }
 

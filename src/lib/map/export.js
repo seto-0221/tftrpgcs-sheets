@@ -15,7 +15,7 @@ function download(blob, name) {
 }
 const toBlob = (c) => new Promise((ok) => c.toBlob(ok, "image/png"));
 
-async function renderFloor(map, floor, cell, framed) {
+export async function renderFloor(map, floor, cell, framed) {
   await fontsReady();
   const underImg = await loadImg(floor.under?.src);
   const c = document.createElement("canvas");

@@ -105,12 +105,14 @@ export function PlotView({ s, up, Area, Mini }) {
         </li>
       ))}</ol>
       <button type="button" className="sc-link" onClick={() => setP({ beats: [...p.beats, { id: newId(), title: "", text: "" }] })}>＋ プロットを足す</button>
-      <h3>相関図<small className="sc-h3s">登場人物・エネミーに名前を付けると選べます</small></h3>
+      <h3>相関図<small className="sc-h3s">「Aから → Bへ」の向きで書きます。お互いの関係は2行に分けてください。登場人物・エネミーに名前を付けると選べます</small></h3>
       <div className="sc-rels">{p.rels.map((r, i) => (
         <div key={r.id} className="sc-rel">
-          <select value={r.a} aria-label="誰が" onChange={(e) => setRel(i, { a: e.target.value })}><option value="">誰が</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-          <input value={r.label} maxLength={60} placeholder="関係（例：恩人、隠している）" aria-label="関係" onChange={(e) => setRel(i, { label: e.target.value })} />
-          <select value={r.b} aria-label="誰に" onChange={(e) => setRel(i, { b: e.target.value })}><option value="">誰に</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <select value={r.a} aria-label="誰から" onChange={(e) => setRel(i, { a: e.target.value })}><option value="">誰から</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <span className="sc-relar" aria-hidden="true">から</span>
+          <input value={r.label} maxLength={60} placeholder="関係（例：恩人だと思っている）" aria-label="関係" onChange={(e) => setRel(i, { label: e.target.value })} />
+          <span className="sc-relar" aria-hidden="true">→</span>
+          <select value={r.b} aria-label="誰へ" onChange={(e) => setRel(i, { b: e.target.value })}><option value="">誰へ</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
           <Mini onDel={() => setP({ rels: p.rels.filter((_, n) => n !== i) })} />
         </div>
       ))}</div>
@@ -120,7 +122,7 @@ export function PlotView({ s, up, Area, Mini }) {
   );
 }
 
-function RelChart({ rels, nameOf }) {
+export function RelChart({ rels, nameOf }) {
   if (!rels.length) return null;
   const ids = [...new Set(rels.flatMap((r) => [r.a, r.b]))];
   const VW = 520, VH = ids.length > 6 ? 460 : 380, cx = VW / 2, cy = VH / 2, R = Math.min(VW, VH) / 2 - 54;
@@ -140,20 +142,25 @@ function RelChart({ rels, nameOf }) {
       <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="相関図">
         <defs><marker id="sc-ar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#16181d" /></marker></defs>
         {rels.map((r) => {
+          // 双方向は2本の線を左右に離し、どちらも矢印の先を相手に向ける。線の真ん中にも向きの三角を置く
           const both = rels.some((x) => x.a === r.b && x.b === r.a);
           const A = pt.get(r.a), B = pt.get(r.b);
           const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-          const off = both ? 22 : 0, nx = (-(B[1] - A[1]) / len) * off, ny = ((B[0] - A[0]) / len) * off;
+          const ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len; // 向き
+          const off = both ? 30 : 0, nx = -uy * off, ny = ux * off;
           const c = [mx + nx * 2, my + ny * 2];
           const s0 = clip(c, A, r.a), e0 = clip(c, B, r.b);
+          const px = 0.25 * s0[0] + 0.5 * c[0] + 0.25 * e0[0], py = 0.25 * s0[1] + 0.5 * c[1] + 0.25 * e0[1]; // 曲線の真ん中
+          const ang = (Math.atan2(e0[1] - s0[1], e0[0] - s0[0]) * 180) / Math.PI;
+          // 文字は線の外側へ。双方向なら自分の線の側、片方向なら上側
+          const sx = both ? -uy : (-uy || 0) * (uy > 0 ? 1 : -1) || 0, sy = both ? ux : -Math.abs(ux) || -1;
+          const lw = (r.label || "").length * 13;
+          const d = 14 + Math.abs(sx) * (lw / 2 + 6);
           return (
             <g key={r.id}>
-              <path d={`M${s0[0]} ${s0[1]}Q${c[0]} ${c[1]} ${e0[0]} ${e0[1]}`} fill="none" stroke="#16181d" strokeWidth="1.4" markerEnd="url(#sc-ar2)" />
-              {r.label && (() => {
-                // 双方向のときは、線の外側へ文字の幅の半分だけ逃がして重ならないようにする
-                const lw = r.label.length * 13, ux = off ? nx / off : 0, uy = off ? ny / off : 0, d = off ? off + Math.abs(ux) * (lw / 2 + 4) + Math.abs(uy) * 10 : 0;
-                return <text x={mx + ux * d} y={my + uy * d + 4} textAnchor="middle" fontSize="13" className="sc-rell">{r.label}</text>;
-              })()}
+              <path d={`M${s0[0]} ${s0[1]}Q${c[0]} ${c[1]} ${e0[0]} ${e0[1]}`} fill="none" stroke="#16181d" strokeWidth="1.5" markerEnd="url(#sc-ar2)" />
+              <path d="M-6 -5L6 0L-6 5z" fill="#16181d" transform={`translate(${px} ${py}) rotate(${ang})`} />
+              {r.label && <text x={px + sx * d} y={py + sy * d + 4} textAnchor="middle" fontSize="13" className="sc-rell">{r.label}</text>}
             </g>
           );
         })}

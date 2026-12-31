@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { PHASES, chapterNo, chapterLabel } from "@/lib/scenario/model";
 import { para, statLines, isBlank } from "@/lib/scenario/export";
 import { useImageUrl } from "@/lib/scenario/images";
+import { FlowView, RelChart } from "@/components/scenario/Diagrams";
 
 const Rich = ({ t, as: Tag = "p", className }) => <Tag className={className} dangerouslySetInnerHTML={{ __html: para(t) }} />;
 const has = (x) => String(x || "").trim() !== "";
@@ -64,41 +65,95 @@ function Block({ s, b, go }) {
   }
 }
 
-function Overview({ s }) {
-  const ens = s.enemies.filter((e) => e.name);
-  const npcs = s.npcs.filter((n) => n.name);
-  return (
-    <article className="pl">
-      <h1 className="pl-h">{s.title}</h1>
-      {has(s.background) && <><h2 className="pl-s">シナリオ背景（GM向け）</h2><Rich t={s.background} className="pl-gmtext" /></>}
-      {npcs.length > 0 && <><h2 className="pl-s">登場人物</h2><ul className="pl-npcs">{npcs.map((n) => <li key={n.id}><b>{n.name}</b>{n.ruby && <small>{n.ruby}</small>}{has(n.role) && <span>{n.role}</span>}</li>)}</ul></>}
-      {ens.length > 0 && <><h2 className="pl-s">エネミー</h2>{ens.map((e) => (
-        <Reveal key={e.id} label={`${e.name}${e.grade ? `　${e.grade}` : ""}`}>
-          <p className="pl-st num">{statLines(e).map((l, i) => <span key={i}>{l}</span>)}</p>
-          {[...(e.attacks || []), ...(e.specials || [])].filter((a) => has(a.name) || has(a.text)).map((a) => <p key={a.id} className="pl-ab">{has(a.name) && <b>【{a.name}】</b>}{a.text}</p>)}
-          {has(e.behavior) && <Rich t={e.behavior} className="pl-gmtext" />}
-        </Reveal>
-      ))}</>}
-      <p className="pl-hint">左の目次（スマホは上の選択）から章を開きます。←→キーで前後の章へ移れます。</p>
-    </article>
-  );
+// 章以外のページ（概要・背景・登場人物・エネミー・相関図・プランニング・報酬・分岐図）
+function Page({ s, view, go }) {
+  const npcs = s.npcs.filter((n) => n.name), ens = s.enemies.filter((e) => e.name);
+  const m = s.meta || {};
+  if (view === "background") return <><h1 className="pl-h">シナリオ背景</h1>{has(s.background) ? <Rich t={s.background} className="pl-gmtext" /> : <p className="pl-hint">まだ書かれていません。</p>}</>;
+  if (view === "npcs") return <><h1 className="pl-h">登場人物</h1>{npcs.length ? <ul className="pl-npcs">{npcs.map((n) => <li key={n.id}><b>{n.name}</b>{n.ruby && <small>{n.ruby}</small>}{has(n.role) && <span>{n.role}</span>}{has(n.text) && <span>{n.text}</span>}</li>)}</ul> : <p className="pl-hint">まだいません。</p>}</>;
+  if (view === "enemies") return <><h1 className="pl-h">エネミー</h1>{ens.length ? ens.map((e) => (
+    <section key={e.id} className="pl-en">
+      <h2 className="pl-s">{e.name}{e.grade && <small>{e.grade}</small>}</h2>
+      <p className="pl-st num">{statLines(e).map((l, i) => <span key={i}>{l}</span>)}</p>
+      {[...(e.attacks || []), ...(e.specials || [])].filter((a) => has(a.name) || has(a.text)).map((a) => <p key={a.id} className="pl-ab">{has(a.name) && <b>【{a.name}】</b>}{a.text}</p>)}
+      {has(e.behavior) && <Rich t={e.behavior} className="pl-gmtext" />}
+    </section>)) : <p className="pl-hint">まだいません。</p>}</>;
+  if (view === "plot") {
+    const p = s.plot || {};
+    const people = [{ id: "PC", name: "PC" }, ...npcs, ...ens];
+    const nameOf = (id) => people.find((x) => x.id === id)?.name || "";
+    const rels = (p.rels || []).filter((r) => r.a && r.b && r.a !== r.b && nameOf(r.a) && nameOf(r.b));
+    return <>
+      <h1 className="pl-h">テーマ・プロット・相関図</h1>
+      {has(p.theme) && <><h2 className="pl-s">テーマ</h2><Rich t={p.theme} className="pl-gmtext" /></>}
+      {has(p.goal) && <><h2 className="pl-s">PLに持ち帰ってほしいもの</h2><Rich t={p.goal} className="pl-gmtext" /></>}
+      {(p.beats || []).some((b) => has(b.title) || has(b.text)) && <><h2 className="pl-s">プロット</h2><ol className="pl-beats">{p.beats.filter((b) => has(b.title) || has(b.text)).map((b) => <li key={b.id}><b>{b.title}</b>{has(b.text) && <Rich t={b.text} />}</li>)}</ol></>}
+      {rels.length > 0 && <><h2 className="pl-s">相関図</h2><RelChart rels={rels} nameOf={nameOf} /><RelList rels={rels} nameOf={nameOf} /></>}
+    </>;
+  }
+  if (view === "planning") {
+    const pl = s.planning || { tasks: [] };
+    const nm = (id) => pl.tasks.find((t) => t.id === id)?.name || "";
+    return <>
+      <h1 className="pl-h">プランニングフェイズ</h1>
+      <p className="pl-gmtext">リミット <b className="num">{pl.limit}</b> ターン</p>
+      {pl.tasks.length ? <div className="pl-tbl"><table><thead><tr><th>タスク</th><th>難易度</th><th>必要成功</th><th>前提</th><th>報酬・効果</th></tr></thead>
+        <tbody>{pl.tasks.map((t) => <tr key={t.id}><td><b>{t.name || "（名前なし）"}</b></td><td className="num">{t.diff}</td><td className="num">{t.need}</td><td>{nm(t.pre) || "—"}</td><td dangerouslySetInnerHTML={{ __html: para(t.reward) }} /></tr>)}</tbody></table></div> : <p className="pl-hint">タスクがありません。</p>}
+    </>;
+  }
+  if (view === "rewards") {
+    const r = s.rewards || {};
+    return <>
+      <h1 className="pl-h">報酬・評価</h1>
+      {(r.items || []).length > 0 && <div className="pl-tbl"><table><thead><tr><th>項目</th><th>予算</th><th>内容</th></tr></thead><tbody>{r.items.map((t) => <tr key={t.id}><td><b>{t.label}</b></td><td className="num">{t.budget}</td><td dangerouslySetInnerHTML={{ __html: para(t.text) }} /></tr>)}</tbody></table></div>}
+      {has(r.leisure) && <p className="pl-gmtext">余暇 <b className="num">{r.leisure}</b></p>}
+      {(r.grades || []).length > 0 && <><h2 className="pl-s">評価</h2><div className="pl-tbl"><table><thead><tr><th>評価</th><th>条件</th><th>内容</th></tr></thead><tbody>{r.grades.map((g) => <tr key={g.id}><td><b>{g.grade}</b></td><td>{g.cond}</td><td dangerouslySetInnerHTML={{ __html: para(g.text) }} /></tr>)}</tbody></table></div></>}
+      {has(r.text) && <Rich t={r.text} className="pl-gmtext" />}
+    </>;
+  }
+  // 概要
+  return <>
+    <h1 className="pl-h">{s.title}</h1>
+    <dl className="pl-meta">{[["PC", m.pcs], ["作成", m.build], ["難易度", m.diff], ["キャラロスト", m.lost], ["サイド", m.side], ["予定時間", m.time]].filter(([, v]) => has(v)).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    {has(s.trailer) && <><h2 className="pl-s">あらすじ・トレーラー</h2><Rich t={s.trailer} className="pl-desc" /></>}
+    {has(s.regulation) && <><h2 className="pl-s">レギュレーション</h2><Rich t={s.regulation} className="pl-gmtext" /></>}
+    <p className="pl-hint">←→キーか、下のボタンで前後のページへ移れます。</p>
+  </>;
+}
+
+function RelList({ rels, nameOf }) {
+  return <ul className="pl-rels">{rels.map((r) => <li key={r.id}><b>{nameOf(r.a)}</b><span aria-label="から">→</span><b>{nameOf(r.b)}</b>{has(r.label) && <em>{r.label}</em>}</li>)}</ul>;
 }
 
 export default function PlayView({ s, view, setView }) {
-  const order = PHASES.flatMap((p) => s.chapters.filter((c) => c.phase === p.key));
-  const i = order.findIndex((c) => c.id === view);
-  const ch = order[i];
+  // 読む順番：概要 → 背景 → 登場人物 → エネミー → 相関図 → 章（ブリーフィングの後にプランニング）→ 報酬
+  const pages = [["meta", "概要"], ["background", "シナリオ背景"], ["npcs", "登場人物"], ["enemies", "エネミー"], ["plot", "テーマ・プロット・相関図"]];
+  for (const p of PHASES) {
+    for (const c of s.chapters.filter((x) => x.phase === p.key)) pages.push([c.id, chapterLabel(s, c)]);
+    if (p.key === "briefing" && s.meta.spotPlanning) pages.push(["planning", "プランニングフェイズ"]);
+  }
+  pages.push(["rewards", "報酬・評価"]);
+  const known = pages.findIndex(([k]) => k === view);
+  const i = known < 0 ? 0 : known;
   const go = (id) => { setView(id); window.scrollTo({ top: 0 }); };
   useEffect(() => {
     const k = (e) => {
       if (e.target.closest?.("input,textarea,select")) return;
-      if (e.key === "ArrowRight" && order[i + 1]) go(order[i + 1].id);
-      if (e.key === "ArrowLeft" && i > 0) go(order[i - 1].id);
+      if (e.key === "ArrowRight" && pages[i + 1]) go(pages[i + 1][0]);
+      if (e.key === "ArrowLeft" && i > 0) go(pages[i - 1][0]);
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   });
-  if (!ch) return <Overview s={s} />;
+  const ch = s.chapters.find((c) => c.id === view);
+  const nav = (
+    <nav className="pl-nav" aria-label="前後のページ">
+      {i > 0 ? <button type="button" onClick={() => go(pages[i - 1][0])}><small>前へ</small>{pages[i - 1][1]}</button> : <span />}
+      {pages[i + 1] && <button type="button" className="next" onClick={() => go(pages[i + 1][0])}><small>次へ</small>{pages[i + 1][1]}</button>}
+    </nav>
+  );
+  if (view === "flow") return <article className="pl pl-wide"><FlowView s={s} setView={go} />{nav}</article>;
+  if (!ch) return <article className="pl" key={view}><Page s={s} view={view} go={go} />{nav}</article>;
   const phase = PHASES.find((p) => p.key === ch.phase);
   const blocks = ch.blocks.filter((b) => !isBlank(b));
   return (
@@ -106,10 +161,7 @@ export default function PlayView({ s, view, setView }) {
       <p className="pl-ph">{phase.no}. {phase.n}</p>
       <h1 className="pl-h"><span className="num">{chapterNo(s, ch)}</span>{ch.title || "無題の章"}</h1>
       {blocks.length ? blocks.map((b) => <Block key={b.id} s={s} b={b} go={go} />) : <p className="pl-hint">この章にはまだ何も書かれていません。</p>}
-      <nav className="pl-nav" aria-label="前後の章">
-        {i > 0 ? <button type="button" onClick={() => go(order[i - 1].id)}><small>前の章</small>{chapterLabel(s, order[i - 1])}</button> : <span />}
-        {order[i + 1] && <button type="button" className="next" onClick={() => go(order[i + 1].id)}><small>次の章</small>{chapterLabel(s, order[i + 1])}</button>}
-      </nav>
+      {nav}
     </article>
   );
 }
