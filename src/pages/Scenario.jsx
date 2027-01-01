@@ -17,7 +17,7 @@ import { scenarioText, scenarioHtml, scenarioJson, sceneImagesZip, download, fil
 import { FlowView, PlotView } from "@/components/scenario/Diagrams";
 import { urlOk, siteOf } from "@/lib/links";
 import { DRAFT_KEY } from "@/components/mission/MissionForm";
-import { publish, getMine, setListed, unpublish, countImages, publicPath } from "@/lib/scenario/publish";
+import { publish, getMine, getMineData, mergePublic, setListed, unpublish, countImages, publicPath } from "@/lib/scenario/publish";
 import PlayView from "@/components/scenario/Play";
 
 
@@ -421,7 +421,7 @@ function Editor({ id }) {
           {view === "planning" && <PlanningView s={s} up={up} />}
           {view === "rewards" && <RewardView s={s} up={up} />}
           {view === "export" && <ExportView s={s} />}
-          {view === "share" && <ShareView s={s} />}
+          {view === "share" && <ShareView s={s} up={up} />}
           {view === "flow" && <FlowView s={s} setView={setView} />}
           {view === "plot" && <PlotView s={s} up={up} Area={Area} Mini={Mini} />}
           {ch && <ChapterView key={ch.id} s={s} ch={ch} up={up} setView={setView} focusId={focusId} setFocusId={setFocusId} />}
@@ -782,7 +782,7 @@ async function goMission(s, nav) {
   }
 
 // 起票・公開：このシナリオで募集を出す／サイトで公開する
-function ShareView({ s }) {
+function ShareView({ s, up }) {
   const nav = useNavigate();
   return (
     <section className="sc-sec">
@@ -791,12 +791,12 @@ function ShareView({ s }) {
         <div><b>任務依頼票を起票する</b><small>このシナリオでPLを募集します。シナリオ名・あらすじ・PC数・レギュレーション・報酬・サムネイル・掲載先を依頼票に写し、起票の画面を開きます。中身を確かめてから起票してください（ログインが要ります）。</small></div>
         <button type="button" className="btn fill press" onClick={() => goMission(s, nav)}>依頼票に写す</button>
       </div>
-      <PublishPanel s={s} />
+      <PublishPanel s={s} up={up} />
     </section>
   );
 }
 
-function PublishPanel({ s }) {
+function PublishPanel({ s, up }) {
   const { user, ready } = useSession();
   const [pub, setPub] = useState(undefined); // undefined：確認中、null：未公開
   const [listed, setListedS] = useState(true);
@@ -824,6 +824,17 @@ function PublishPanel({ s }) {
     setBusy("取り下げています…");
     try { await unpublish(s.id); setPub(null); toast.success("公開をやめました"); } catch { toast.error("取り下げられませんでした"); } finally { setBusy(""); }
   };
+  const pull = async () => {
+    if (!window.confirm(`この端末の下書きを、公開中の版（${fmt(pub.updated_at)}）の内容に置き換えます。GMメモと、テーマ・プロット・相関図はそのまま残ります。今の下書きは版の履歴に残すので、元に戻せます。`)) return;
+    setBusy("取り込んでいます…");
+    try {
+      const d = await getMineData(s.id);
+      if (!mergePublic(s, d)) throw new Error();
+      await putSnapshot(s, "公開中の版を取り込む前");
+      up((x) => mergePublic(x, d));
+      toast.success("公開中の版を下書きに取り込みました。版の履歴から元に戻せます");
+    } catch { toast.error("取り込めませんでした。下書きは変わっていません"); } finally { setBusy(""); }
+  };
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success("URLをコピーしました"); } catch { toast.error("コピーできませんでした"); } };
   return (
     <div className="sc-pub">
@@ -835,6 +846,7 @@ function PublishPanel({ s }) {
         {pub && <div className="sc-publink"><a href={url} target="_blank" rel="noopener noreferrer" className="ulink">{url}</a><button type="button" className="btn press" onClick={copy}>URLをコピー</button></div>}
         <div className="sc-acts">
           <button type="button" className="btn fill press" onClick={go} disabled={!!busy}>{busy || (pub ? "今の版で更新する" : "公開する")}</button>
+          {pub && <button type="button" className="btn press" onClick={pull} disabled={!!busy}>公開中の版を下書きに取り込む</button>}
           {pub && <button type="button" className="btn press" onClick={down} disabled={!!busy}>公開をやめる</button>}
         </div>
         {pub && <p className="sc-note">端末で直した内容は、「今の版で更新する」を押すまで公開中のものには反映されません。</p>}

@@ -56,6 +56,36 @@ export async function getMine(localId) {
   return data || null;
 }
 
+// 公開中の版の中身（自分のもの）
+export async function getMineData(localId) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from(TABLE).select("title,data").eq("owner_id", user.id).eq("local_id", localId).maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+// 公開中の版を、端末の下書きに重ねる。公開していないもの（GMメモ、テーマ・プロット・相関図）と、端末の中の画像は下書きのものを残す
+export function mergePublic(local, pub) {
+  const d = pub?.data;
+  if (!d || !Array.isArray(d.chapters)) return null;
+  const chapters = d.chapters.map((c) => {
+    const old = local.chapters.find((x) => x.id === c.id)?.blocks || [];
+    const blocks = (c.blocks || []).map((b) => {
+      const o = b.t === "image" && old.find((x) => x.id === b.id && x.t === "image" && x.src);
+      return o ? { ...b, src: o.src, img: o.img, map: o.map, floor: o.floor, url: o.url } : b;
+    });
+    old.forEach((m, i) => { // GMメモは、下書きで直前にあったブロックの後ろへ
+      if (m.t !== "memo") return;
+      let at = 0;
+      for (let k = i - 1; k >= 0; k--) { const n = blocks.findIndex((b) => b.id === old[k].id); if (n >= 0) { at = n + 1; break; } }
+      blocks.splice(at, 0, m);
+    });
+    return { ...c, blocks };
+  });
+  return { ...local, ...d, id: local.id, created: local.created, plot: local.plot, title: pub.title || local.title, thumb: local.thumb?.src ? local.thumb : d.thumb || local.thumb, chapters };
+}
+
 export async function publish(s, { listed, author }, onStep) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id) throw new Error("公開するにはログインしてください");
