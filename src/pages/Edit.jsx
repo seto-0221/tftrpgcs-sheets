@@ -30,6 +30,7 @@ import { loadNote, mergeSections, splitSections, saveNote } from "@/lib/privateN
 import { mergeTags, normalizeTags, rebuildAutoTags, tagsToStrings } from "@/lib/tagUtils";
 import V2Loading from "@/components/V2Loading";
 import { isSiteSheetUrl } from "@/lib/links";
+import { canReiken } from "@/lib/reiken";
 
 const HUMAN_LISTS = [["支給装備", "supply_equipment", true], ["攻性祭具", "offensive_implements"], ["防性祭具", "defensive_implements"], ["祓魔術", "exorcism", false, EXORCISM_ATTACH], ["特技", "skills"], ["奥義", "secret_techniques", false, null, "advanced"], ["式法絶印", "ritual_seal", false, null, "advanced"]];
 const KAI_LISTS = [["支給装備", "supply_equipment", true], ["攻撃能力", "attack_abilities"], ["特殊能力", "special_abilities"]];
@@ -69,6 +70,7 @@ export default function V2Edit() {
     loaded.current = id;
     (async () => {
       const x = await getSheet(id);
+      if (x?.t === "reiken") return nav(`/reiken?id=${id}`, { replace: true }); // 霊剣シートは専用の編集画面
       if (!x || x.t !== t) return setState("missing");
       const r = x.r;
       if (!data.isOwner(r) && !demo) return setState("denied");
@@ -199,6 +201,19 @@ export default function V2Edit() {
                   badgeFirst={proto} badges={proto ? (it) => <><ImplantBadge it={it} d={d} /><ProtoBadge it={it} d={d} /></> : k === "skills" ? (it) => <><ImplantBadge it={it} d={d} /><SkillBadges it={it} exorcism={d.exorcism || []} /></> : k === "exorcism" ? (it) => <ExorcismLinks ex={it} skills={d.skills || []} badgeOnly /> : null} />
               );
             })}
+            {t === "human" && canReiken(d) && (
+              <>
+                <h3 className="bar">REIKEN<span>霊剣</span></h3>
+                <VisRow d={d} set={set} sec="reiken" label="霊剣" />
+                <div className="rk-sel">
+                  <label className="fl">使う霊剣<select value={d.reiken_id || ""} onChange={(e) => set("reiken_id", e.target.value || undefined)}>
+                    <option value="">なし</option>
+                    {(data?.mineReiken || []).map((x) => <option key={x.r.id} value={x.r.id}>{x.r.name}{[x.r.sugata, x.r.koshirae, x.r.irodori].some(Boolean) ? `（${[x.r.sugata, x.r.koshirae, x.r.irodori].filter(Boolean).join("・")}）` : ""}</option>)}
+                  </select></label>
+                  <p className="nok">自分の霊剣シートから選びます（Ex-16：霊剣解放）。{(data?.mineReiken || []).length ? "" : "まだ霊剣シートがありません。"}<Link className="ulink" to="/reiken">霊剣台帳で作る</Link></p>
+                </div>
+              </>
+            )}
             {t === "human" && (
               <>
                 <h3 className="bar">MISSION<span>任務歴</span></h3>

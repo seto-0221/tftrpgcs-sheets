@@ -7,6 +7,7 @@ export const FLAGS = [
   ["kyoku", "極式持ち", (r) => (r.exorcism || []).some((x) => x?.kyokushiki)],
   ["arcana", "奥義あり", (r) => (r.secret_techniques || []).some((x) => x?.name)],
   ["seal", "式法絶印あり", (r) => (r.ritual_seal || []).some((x) => x?.name)],
+  ["reiken", "霊剣あり", (r) => !!r.reiken_id],
   ["proto", "試作型祭具あり", (r) => [...(r.offensive_implements || []), ...(r.defensive_implements || [])].some((x) => x?.prototype)],
   ["implant", "異植あり", (r) => [...(r.offensive_implements || []), ...(r.defensive_implements || []), ...(r.skills || [])].some((x) => x?.implant)],
 ];

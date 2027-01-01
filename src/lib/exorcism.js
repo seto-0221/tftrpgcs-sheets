@@ -1,7 +1,7 @@
 // 祓魔術1つごとに付く項目と、奥義・式法絶印・極式・制約・強化を持てる条件
 // 祓魔術の項目の中に { kyokushiki: { name, description }, constraints: [{ name, description }], enhancements: [同じ] } として持つ
 export const EXORCISM_ATTACH = [
-  { key: "kyokushiki", label: "極式", named: true, need: "kyokushiki" }, // 1つの祓魔術に1つまで
+  { key: "kyokushiki", label: "極式", named: true, need: "kyokushiki", num: { key: "repair", label: "修復補正" } }, // 1つの祓魔術に1つまで。修復補正（Ex-15-4-1）は ±の整数
   { key: "constraints", label: "制約", multi: true, need: "advanced" },   // いくつでも
   { key: "enhancements", label: "強化", multi: true, need: "advanced" },
 ];
@@ -15,6 +15,7 @@ export const PROTO_MARK = { key: "prototype", label: "試作型" };
 const asItem = (x) => (typeof x === "string" ? { name: "", description: x } : x && typeof x === "object" ? x : { name: "", description: "" });
 export const valuesOf = (it, a) => (a.multi ? (Array.isArray(it?.[a.key]) ? it[a.key].map(asItem) : []) : it?.[a.key]);
 const filled = (v) => !!((v?.name || "").trim() || (v?.description || "").trim());
+export const signed = (n) => (Number(n) > 0 ? `+${Number(n)}` : String(Number(n)));
 
 // 札に出す1つずつ：[定義, 値]。制約・強化は1つずつ別の札にする
 export const badgesOf = (it, defs = EXORCISM_ATTACH) =>

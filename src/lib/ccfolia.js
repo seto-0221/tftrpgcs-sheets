@@ -369,6 +369,12 @@ export function buildCommands(sheetType, selected, customText, character, units)
     lines.push(unit.text);
   });
 
+  // 霊剣（Ex-16）：人物シートで霊剣を選んでいれば、その攻撃を足す
+  if (!isKaii) {
+    const rk = character.__reiken || reikenOf(character.reiken_id);
+    if (rk && canReiken(character)) { lines.push(""); lines.push(...reikenCommands(rk)); }
+  }
+
   // custom text
   if (customText && customText.trim()) {
     lines.push("");
@@ -382,6 +388,7 @@ export function buildCommands(sheetType, selected, customText, character, units)
 // ---------- Main export functions ---------------------------
 
 import { encodeTfcsMemo } from "./tfcsData.js";
+import { reikenOf, reikenCommands, canReiken } from "./reiken";
 
 export function toCcfoliaCharacter(character, sheetType, selected, customText, memoText) {
   const units = getAvailableCommandUnits(sheetType);

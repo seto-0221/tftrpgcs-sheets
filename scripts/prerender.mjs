@@ -64,9 +64,11 @@ const items = rows.map((r) => {
   // 共有カードと説明文には、公開の部分だけを使う（隠した分類・所属・PL名は出さない）
   const d = redact({ ...(r.data || {}), classification: r.classification }, { owner: false });
   r = { ...r, classification: d.classification };
-  const human = r.kind === "human";
-  const label = human ? (r.classification === "呪詛犯罪者" ? "呪詛犯罪者台帳" : "祓魔師台帳") : "界異台帳";
-  const line1 = human
+  const human = r.kind === "human", reiken = r.kind === "reiken";
+  const label = reiken ? "霊剣台帳" : human ? (r.classification === "呪詛犯罪者" ? "呪詛犯罪者台帳" : "祓魔師台帳") : "界異台帳";
+  const line1 = reiken
+    ? ["霊剣", d.sugata, d.koshirae, d.irodori].filter(Boolean).join("　")
+    : human
     ? [other(r.classification, d.classification_custom) || "分類未設定", other(d.affiliation, d.affiliation_custom)].filter(Boolean).join("／")
     : ["界異", d.rank].filter(Boolean).join("　");
   const line2 = d.player_name ? `PL ${d.player_name}` : "";
@@ -90,7 +92,7 @@ if (!drawn.length) console.warn("共有カードは描きませんでした（�
 const siteImage = ogOf("default") || `${ROOT_URL}og/default.jpg`;
 // トップと各画面
 writeFileSync(join(dist, "index.html"), page({ title: SITE_TITLE, desc: SITE_DESC, url: ROOT_URL, image: siteImage }));
-const routes = { ledger: "台帳", party: "合同照会", missions: "任務依頼票", card: "紹介カード", map: "作戦図", scenario: "作戦立案", scenarios: "公開シナリオ", import: "シートを取り込む", login: "ログイン", me: "マイページ", claim: "旧サイトからの引き継ぎ", terms: "利用規約", privacy: "プライバシーポリシー", edit: "シートの編集", sheet: "シート", CharacterSheet: "シート", KaiSheet: "シート" };
+const routes = { ledger: "台帳", party: "合同照会", missions: "任務依頼票", card: "紹介カード", map: "作戦図", scenario: "作戦立案", scenarios: "公開シナリオ", reiken: "霊剣台帳", import: "シートを取り込む", login: "ログイン", me: "マイページ", claim: "旧サイトからの引き継ぎ", terms: "利用規約", privacy: "プライバシーポリシー", edit: "シートの編集", sheet: "シート", CharacterSheet: "シート", KaiSheet: "シート" };
 for (const [path, name] of Object.entries(routes)) {
   write(path, page({ title: `${name}｜人物照会DB`, desc: SITE_DESC, url: `${ROOT_URL}${path}/`, image: siteImage }));
 }

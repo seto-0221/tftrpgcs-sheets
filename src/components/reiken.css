@@ -1,0 +1,71 @@
+/* 霊剣シート */
+.v2 .rk{padding-top:20px;padding-bottom:48px}
+.v2 .rk-crumb{margin:0 0 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+.v2 .rk-priv{font-size:11px;font-weight:700;padding:2px 8px;border:1px solid var(--ink)}
+.v2 .rk-head{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:860px){.v2 .rk-head{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}}
+.v2 .rk-art{aspect-ratio:3/4;background:#f3f4f6;display:grid;place-items:center;overflow:hidden;outline:1px solid rgba(0,0,0,.1);outline-offset:-1px}
+.v2 .rk-art img{width:100%;height:100%;object-fit:contain}
+.v2 .rk-art i{font:400 11px/1 var(--mono);font-style:normal;color:var(--sub);letter-spacing:.08em}
+.v2 .rk-art.small{width:120px;aspect-ratio:3/4}
+.v2 .rk-kind{margin:0;font:700 12px/1 var(--mono);letter-spacing:.2em;color:var(--sub)}
+.v2 .rk-main h1{margin:6px 0 16px;font-size:30px;line-height:1.3;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;text-wrap:balance}
+.v2 .rk-main h1 small{font-size:14px;font-weight:500;color:var(--sub)}
+.v2 .rk-spec{display:grid;gap:12px}
+.v2 .rk-base{margin:0;padding:12px 14px;border-left:3px solid var(--ink);background:#f6f7f9;font-size:14px;line-height:1.8}
+.v2 .rk-base b{display:block;font-size:12px;letter-spacing:.06em;color:var(--sub)}
+.v2 .rk-parts{margin:0;display:grid;border-top:2px solid var(--ink)}
+.v2 .rk-parts>div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.v2 .rk-parts dt{font-size:18px;font-weight:800}
+.v2 .rk-parts dd{margin:0;display:grid;gap:2px}
+.v2 .rk-parts dd b{font-size:16px}
+.v2 .rk-parts dd span{font-size:13px;line-height:1.7;color:#3c3f48}
+.v2 .rk-spec.compact .rk-parts{border-top-width:1px}
+.v2 .rk-spec.compact .rk-parts dt{font-size:15px}
+.v2 .rk-none{color:var(--sub)!important}
+.v2 .rk-src{margin:0;font-size:12px;color:var(--sub)}
+.v2 .rk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.v2 .rk-note{font-size:13px;line-height:1.7;color:var(--sub);margin:10px 0 0}
+.v2 .rk-edit h1{font-size:24px;margin:0 0 6px}
+.v2 .rk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:18px 0}
+.v2 .rk-f{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
+.v2 .rk-f input{min-height:44px;padding:0 12px;border:1px solid var(--rule);font-size:16px;color:var(--ink);background:#fff}
+.v2 .rk-imged{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+.v2 .rk-imgb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v2 .rk-imgb small{flex-basis:100%;font-size:12px;color:var(--sub)}
+.v2 .rk-pick{border:0;padding:0;margin:0 0 18px}
+.v2 .rk-pick legend{font-size:18px;font-weight:800;margin-bottom:8px}
+.v2 .rk-pick legend small{margin-left:10px;font-size:12px;font-weight:500;color:var(--sub)}
+.v2 .rk-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.v2 .rk-opts label{display:grid;gap:4px;padding:10px 12px 10px 38px;position:relative;border:1px solid var(--rule);cursor:pointer;transition:border-color .12s,background-color .12s}
+.v2 .rk-opts label:hover{border-color:var(--ink)}
+.v2 .rk-opts label.on{border-color:var(--ink);background:#f6f7f9;box-shadow:inset 3px 0 0 var(--ink)}
+.v2 .rk-opts input{position:absolute;left:12px;top:13px;width:16px;height:16px;accent-color:#16181d}
+.v2 .rk-opts b{font-size:15px}
+.v2 .rk-opts span{font-size:12px;line-height:1.65;color:#3c3f48}
+.v2 .rk-chk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;font-weight:700;min-height:44px;cursor:pointer}
+.v2 .rk-chk input{width:18px;height:18px;accent-color:#16181d}
+.v2 .rk-chk small{flex-basis:100%;margin-left:28px;font-size:12px;font-weight:500;color:var(--sub)}
+/* 人物シートの霊剣の欄 */
+.v2 .rk-use{display:grid;gap:10px;margin:8px 0 4px}
+.v2 .rk-useh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.v2 .rk-useh b{font-size:18px}
+.v2 .rk-useh small{font-size:12px;color:var(--sub)}
+.v2 .rk-rel{margin:0;display:grid;border-top:1px solid var(--rule)}
+.v2 .rk-rel>div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.v2 .rk-rel dt{font-weight:700;color:var(--sub);font-size:13px}
+.v2 .rk-rel dd{margin:0;font-variant-numeric:tabular-nums}
+.v2 .rk-rel dd s{color:var(--sub);text-decoration:none}
+.v2 .rk-rel dd s::after{content:" → ";color:var(--sub)}
+.v2 .rk-rel dd b{font-weight:800}
+.v2 .rk-sel{display:grid;gap:6px;margin:6px 0 10px}
+.v2 .rk-sel select{min-height:44px;max-width:420px}
+.v2 .rk-lh{margin:6px 0 4px;font-size:28px}
+.v2 .rk-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.v2 .rk-list a{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border:1px solid var(--rule);color:inherit;text-decoration:none;transition:border-color .12s}
+.v2 .rk-list a:hover{border-color:var(--ink)}
+.v2 .rk-list .rk-art.small{width:72px}
+.v2 .rk-lt{display:grid;gap:2px;min-width:0}
+.v2 .rk-lt b{font-size:16px;overflow-wrap:anywhere}
+.v2 .rk-lt small,.v2 .rk-lt span{font-size:12px;color:var(--sub)}
+.v2 .rk-lt em{justify-self:start;font-style:normal;margin-top:2px}

@@ -79,6 +79,12 @@ export default function EditList({ label, items, onChange, withQty, withBudget, 
                             {!ok && <p className="nok">条件を満たしていません。{needText[a.need]}。</p>}
                             <div className="elnr">
                               <input type="text" value={x.name || ""} placeholder={`${a.label}の名前`} aria-label={`${label2}の名前`} onChange={(e) => put("name", e.target.value)} />
+                              {a.num && (
+                                <label className="slt">{a.num.label}
+                                  <input type="text" inputMode="numeric" value={x[a.num.key] ?? ""} placeholder="±0" aria-label={`${label2}の${a.num.label}`}
+                                    onChange={(e) => { const v = e.target.value.replace(/[＋]/g, "+").replace(/[－ー−]/g, "-").trim(); put(a.num.key, v === "" ? undefined : /^[+-]?\d{1,2}$/.test(v) ? Number(v) : x[a.num.key]); }} />
+                                </label>
+                              )}
                               {a.slots && (
                                 <label className="slt">消費<br />スロット
                                   <input type="text" inputMode="numeric" value={x.slots ?? ""} placeholder="必須" aria-label={`${label2}の消費スロット`} aria-invalid={!(Number(x.slots) > 0)}

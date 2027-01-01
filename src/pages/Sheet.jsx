@@ -14,6 +14,7 @@ import { LockCtx } from "@/components/Secret";
 import { hashPw, redact } from "@/lib/vis";
 import V2Loading from "@/components/V2Loading";
 import { altTarget } from "@/lib/links";
+import { ReikenView } from "@/pages/Reiken";
 
 // 人物照会DB v2 シート（閲覧・共有・コマ出力）
 export default function V2Sheet() {
@@ -34,7 +35,7 @@ export default function V2Sheet() {
 
   useEffect(() => {
     if (!data) return;
-    const hit = data.items.find((x) => x.r.id === id);
+    const hit = data.items.find((x) => x.r.id === id) || data.reiken?.find((x) => x.r.id === id);
     if (hit) { setT(hit.t); setR(hit.r); return; }
     getSheet(id).then((x) => (x ? (setT(x.t), setR(x.r)) : setMissing(true)), () => setMissing(true));
   }, [data, id]);
@@ -86,7 +87,8 @@ export default function V2Sheet() {
           <Link className="btn press" to="/">ホームへ戻る</Link>
         </div>
       )}
-      {r && !blocked && (
+      {r && !blocked && t === "reiken" && <ReikenView r={r} isOwner={isOwner} onChanged={() => { setR({ ...r, is_public: !r.is_public }); reload(); }} />}
+      {r && !blocked && t !== "reiken" && (
         <div className="sh">
           <V2Stage imgs={imgsOf(r)} name={r.name} rec={r.is_public && no ? `${pad(no)} / ${pad(list.length)}` : "非公開"} />
           <div className="pane">

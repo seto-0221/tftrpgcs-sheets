@@ -105,6 +105,7 @@ export default function V2() {
                 <button type="button" className="btn fill press" onClick={() => create("kaii")} disabled={busy}>界異を新規作成</button>
                 <Link className="btn press" to="/import">JSON・コマから取り込む</Link>
               </div>
+              <p className="rk-hl"><Link className="ulink" to="/reiken">霊剣台帳</Link>　八雲大社の霊剣（Ex-16）を作って、人物シートで選べます{data?.reiken?.length ? `（${data.reiken.length}振）` : ""}</p>
             </section>
             <section className="sec ledg">
               <h2>台帳</h2>

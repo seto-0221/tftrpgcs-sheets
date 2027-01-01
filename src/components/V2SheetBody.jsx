@@ -8,7 +8,7 @@ import { Secret, VisMark, useSee } from "@/components/Secret";
 import { secLv, fieldLv, itemLv, bgLv } from "@/lib/vis";
 import { totals, showDate } from "@/lib/scenarios";
 import { tagNames, blank } from "@/lib/sheets";
-import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK } from "@/lib/exorcism";
+import { badgesOf, EXORCISM_ATTACH, PROTO_ATTACH, PROTO_MARK, signed } from "@/lib/exorcism";
 const PROTO_WARN = { key: "warn", label: "注意" };
 import { groupSkills, extensionsOf, isExtension } from "@/lib/skills";
 import { humanSecondary } from "@/lib/koma";
@@ -17,6 +17,8 @@ import SheetHistory from "@/components/SheetHistory";
 import { IMPLANT_MARK, isImplanter, implantCount, implantVessel } from "@/lib/implant";
 import { BUDGET_KEYS, hasBudget, budgetOf } from "@/lib/budget";
 import { BudgetPanel } from "@/components/budget/Budget";
+import { canReiken, releasedStats } from "@/lib/reiken";
+import { ReikenSpec } from "@/pages/Reiken";
 
 // 札の並び：異植 → 試作型 → 極式 → 制約 → 強化 → 改造 → 拡張スキル（知らないものは最後）
 const ORDER = ["implant", "prototype", "kyokushiki", "constraints", "enhancements", "mods", "extension"];
@@ -74,7 +76,7 @@ function ItemSection({ en, ja, items, attach, more, groups, r, sk, budget }) {
                       {bd.filter(([, , o]) => o !== false).map(([a, v], j) => (
                         <li key={j} className={a.key}>
                           <em>{a.label}</em>
-                          <div>{v.name && <b>{v.name}{v.slots ? <small className="slv">消費スロット {v.slots}</small> : null}</b>}{v.description && <span><Linkify>{v.description}</Linkify></span>}</div>
+                          <div>{v.name && <b>{v.name}{v.slots ? <small className="slv">消費スロット {v.slots}</small> : null}{a.num && Number.isFinite(v[a.num.key]) && v[a.num.key] !== 0 ? <small className="slv">{a.num.label}{signed(v[a.num.key])}</small> : null}</b>}{v.description && <span><Linkify>{v.description}</Linkify></span>}</div>
                         </li>
                       ))}
                     </ul>
@@ -113,6 +115,7 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
     .filter((s) => s.content || bgLv(s) !== "public");
   const tags = tagNames(r.tags);
   const sec = kai ? null : humanSecondary(r); // 分類の補正と個別の補正を含んだ最終値
+  const spSee = see(secLv(r, "spec")); // 霊剣解放時の値は、能力値が見られるときだけ
   // 予算・余暇：何か書いてあるときだけ出す（獲得・項目の予算・使用記録のどれか）
   const bud = kai ? null : budgetOf(r);
   const showBudget = !kai && ((bud.got && (bud.got.budget || bud.got.leisure)) || r.spent_total || secLv(r, "budget") !== "public");
@@ -148,6 +151,23 @@ export default function V2SheetBody({ t, r, isOwner, sections }) {
           more={k === "offensive_implements" || k === "defensive_implements" ? (x) => [...imp(x), ...(x.prototype ? [[PROTO_MARK, { name: r.affiliation === "祭具開発課" ? "" : "対象外" }, false], ...(r.affiliation === "祭具開発課" ? [] : [[PROTO_WARN, { description: "所属先が祭具開発課ではないため、試作型祭具の対象外です。" }]])] : [])] : k === "exorcism" ? (ex) => (see(secLv(r, "skills")) ? extensionsOf(r.skills, ex).filter((s) => see(itemLv(r, "skills", s))).map((s) => [EXT, see(itemLv(r, "skills", s, "name")) ? s : { ...s, name: "機密情報" }]) : []) : k === "skills" ? (s) => [...imp(s), ...(isExtension(s) ? [[TARGET, { name: (r.exorcism || []).find((x) => x.id === s.extends)?.name || "" }, false]] : [])] : null}
           groups={k === "skills" ? groupSkills : null} />
       ))}
+      {!kai && r.reiken_id && canReiken(r) && (() => {
+        // 霊剣（Ex-16）：選んだ霊剣シートの性能と、霊剣解放時の値
+        const lv = secLv(r, "reiken");
+        const rk = data?.reiken?.find((z) => z.r.id === r.reiken_id);
+        const rr = rk ? (rk.view || rk.r) : null;
+        const rel = rr ? releasedStats(rr, r, sec) : [];
+        return <>
+          <h3 className="bar">REIKEN<span>霊剣</span><VisMark level={lv} /></h3>
+          {!see(lv) ? <Secret level={lv} block /> : !rr ? <p className="sum">{data ? "霊剣シートが見つからないか、非公開です。" : "照会しています…"}</p> : (
+            <div className="rk-use">
+              <p className="rk-useh"><Link className="ulink" to={sheetPath("reiken", rr.id)}><b>{rr.name}</b></Link>{rr.name_furigana && <small>{rr.name_furigana}</small>}<small>【霊】参照・近接攻撃 NORMAL・1d6+{2 + (rr.sugata === "大太刀" ? 3 : 0)}の霊的ダメージ{rr.sugata === "弓" ? "（遠隔）" : ""}</small></p>
+              <ReikenSpec r={rr} compact />
+              {rel.length > 0 && spSee && <dl className="rk-rel">{rel.map(([n, a, b]) => <div key={n}><dt>霊剣解放時の{n}</dt><dd>{a !== "" && <s>{a}</s>}<b>{b}</b></dd></div>)}</dl>}
+            </div>
+          )}
+        </>;
+      })()}
       {!kai && log.length > 0 && !see(secLv(r, "log")) && (
         <>
           <h3 className="bar">MISSION<span>任務歴</span></h3>
