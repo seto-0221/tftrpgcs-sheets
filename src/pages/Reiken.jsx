@@ -38,7 +38,7 @@ export function ReikenView({ r, isOwner, onChanged }) {
   };
   return (
     <div className="wrap rk">
-      <p className="rk-crumb"><Link to="/ledger/?l=reiken" className="ulink">霊剣台帳</Link>{!r.is_public && <span className="rk-priv">非公開</span>}</p>
+      <p className="rk-crumb"><Link to="/reiken" className="ulink">霊剣台帳</Link>{!r.is_public && <span className="rk-priv">非公開</span>}</p>
       <div className="rk-head">
         <div className="rk-art">{img ? <img src={img} alt={r.name} referrerPolicy="no-referrer" /> : <i>NO IMAGE</i>}</div>
         <div className="rk-main">
@@ -151,7 +151,7 @@ function ReikenEdit() {
   };
   let body;
   if (state === "loading") body = <V2Loading msg="照会しています" />;
-  else if (state !== "ready") body = <div className="wrap rk"><h1>{state === "denied" ? "この霊剣は編集できません" : "霊剣が見つかりません"}</h1><Link className="btn press" to="/ledger/?l=reiken">霊剣台帳へ</Link></div>;
+  else if (state !== "ready") body = <div className="wrap rk"><h1>{state === "denied" ? "この霊剣は編集できません" : "霊剣が見つかりません"}</h1><Link className="btn press" to="/reiken">霊剣台帳へ</Link></div>;
   else {
     const img = imgsOf(d)[0];
     body = (
