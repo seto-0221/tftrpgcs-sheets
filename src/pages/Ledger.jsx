@@ -88,6 +88,7 @@ export default function V2Ledger() {
               {LEDGERS[k].n}<b>{data ? pad(inLedger(withStubs, k).length) : "---"}</b>
             </Link>
           ))}
+          <Link to="/reiken">霊剣<b>{data ? pad((data.reiken || []).filter((x) => x.r.is_public || x.r.owner_id === data.user?.id).length) : "---"}</b></Link>
         </nav>
       </div></div>
       <div className="wrap ledw">

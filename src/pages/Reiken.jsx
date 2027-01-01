@@ -10,6 +10,7 @@ import { createSheet, getSheet, updateSheet, deleteSheet, setPublic, sheetPath, 
 import { uploadImage, removeImages } from "@/lib/images";
 import { SUGATA, KOSHIRAE, IRODORI, REIKEN_BASE, REIKEN_SOURCE, partOf } from "@/lib/reiken";
 import "@/components/reiken.css";
+import { LEDGERS, inLedger, ledgerRows, pad } from "@/lib/sheets";
 
 const PARTS = [["姿", "sugata", SUGATA, "形状。攻撃の届く範囲や重さ"], ["拵", "koshirae", KOSHIRAE, "装具一式。能力値や副能力値の補正"], ["彩", "irodori", IRODORI, "特殊な能力"]];
 
@@ -85,6 +86,14 @@ function ReikenList() {
     </Link></li>); };
   return (
     <V2Frame user={data?.user} active="ledger">
+      <div className="lh"><div className="wrap">
+        <nav className="tabs" aria-label="台帳" ref={(el) => { const on = el?.querySelector(".on"); if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - el.clientWidth + on.offsetWidth + 16; }}>
+          {Object.keys(LEDGERS).map((k) => (
+            <Link key={k} to={`/ledger?l=${k}`}>{LEDGERS[k].n}<b>{data ? pad(inLedger(ledgerRows(data), k).length) : "---"}</b></Link>
+          ))}
+          <Link to="/reiken" className="on" aria-current="page">霊剣<b>{data ? pad(mine.length + pub.length) : "---"}</b></Link>
+        </nav>
+      </div></div>
       <div className="wrap rk">
         <p className="rk-kind">REIKEN LEDGER</p>
         <h1 className="rk-lh">霊剣台帳</h1>
